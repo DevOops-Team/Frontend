@@ -3,7 +3,6 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { Field } from '@astryxdesign/core/Field';
 import { FileInput } from '@astryxdesign/core/FileInput';
 import { Grid } from '@astryxdesign/core/Grid';
@@ -65,7 +64,6 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
   const [shapes, setShapes] = useState<Record<string, number[]> | null | undefined>(undefined);
   const [gpus, setGpus] = useState(0);
   const [hyper, setHyper] = useState<Record<string, string>>({});
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [issue, setIssue] = useState('');
   const folderInput = useRef<HTMLInputElement>(null);
@@ -177,7 +175,7 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
     if (step === 1 && (!data || data.pick.errors.length > 0)) { setIssue(data?.pick.errors.join(' ') ?? '학습 데이터(.jsonl)를 선택해 주세요.'); return; }
     if (step === 2 && (!train || train.pick.errors.length > 0)) { setIssue(train?.pick.errors.join(' ') ?? '학습 코드(.py) 파일 하나를 선택해 주세요.'); return; }
     if (step === 3 && qloraProblem) { setIssue(qloraProblem); return; }
-    if (step === 3 && parsed.errors.length > 0) { setAdvancedOpen(true); setIssue(parsed.errors.join(' ')); return; }
+    if (step === 3 && parsed.errors.length > 0) { setIssue(parsed.errors.join(' ')); return; }
     if (step === 3 && fileCount > limits.maxFiles) { setIssue(`파일이 너무 많습니다 (최대 ${limits.maxFiles}개).`); return; }
     if (step === 4) { submit(); return; }
     setIssue('');
@@ -270,12 +268,10 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
       </Grid>
       {everySteps > 0 ? <Text type="supporting">체크포인트 {everySteps} step마다 (고정 간격)</Text> : ckpt ? <Text type="supporting">체크포인트 약 {formatDuration(ckpt.intervalSeconds)}마다 (저장 파라미터 {(params / 1e6).toFixed(1)}M, 저장 약 {formatDuration(ckpt.saveSeconds)})</Text> : null}
       <Selector label="총 GPU 개수 (노드당 1개)" value={String(gpus)} onChange={(v) => setGpus(Number(v))} width={320} options={gpuOptions.map(({ n, reason }) => ({ value: String(n), label: `${n}개${reason ? ` (${reason})` : ''}`, disabled: Boolean(reason) }))} />
-      <Collapsible trigger={<Text weight="medium">상세 설정</Text>} isOpen={advancedOpen} onOpenChange={setAdvancedOpen}>
-        <VStack gap={3} paddingBlockStart={2}>
-          <Text type="supporting">비워 두면 기본값으로 학습합니다.</Text>
-          <Grid columns={{ minWidth: 200 }} gap={3}>{options?.hyperparameters.map((h) => <TextInput key={h.key} label={h.key} inputMode="decimal" autoComplete="off" placeholder={h.default === null ? '없음' : String(h.default)} value={hyper[h.key] ?? ''} description={rangeText(h)} onChange={(v) => { setHyper({ ...hyper, [h.key]: v }); setIssue(''); }} />)}</Grid>
-        </VStack>
-      </Collapsible>
+      <VStack gap={3} paddingBlockStart={2}>
+        <VStack gap={1}><Heading level={3}>상세 설정</Heading><Text type="supporting">비워 두면 기본값으로 학습합니다.</Text></VStack>
+        <Grid columns={{ minWidth: 200 }} gap={3}>{options?.hyperparameters.map((h) => <TextInput key={h.key} label={h.key} inputMode="decimal" autoComplete="off" placeholder={h.default === null ? '없음' : String(h.default)} value={hyper[h.key] ?? ''} description={rangeText(h)} onChange={(v) => { setHyper({ ...hyper, [h.key]: v }); setIssue(''); }} />)}</Grid>
+      </VStack>
     </VStack>}
     {step === 4 && <VStack gap={4}>
       <VStack gap={1}><Heading level={2}>이 설정으로 학습을 시작할까요?</Heading><Text color="secondary">{named ? `파일을 올리지 않고 S3 ${namedPath}에 있는 모델 · 데이터 · 학습 코드로 학습을 시작합니다.` : '파일을 S3로 올린 뒤 학습을 시작합니다. 올리는 동안 다른 화면으로 가도 되고, 개요의 학습 목록에서 진행을 확인하거나 취소할 수 있습니다.'}</Text></VStack>
