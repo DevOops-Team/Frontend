@@ -1,0 +1,43 @@
+import { useSyncExternalStore } from 'react';
+
+// 주소창 경로 = 화면 (GPU-319). 라이브러리 없이 History API만 쓴다.
+// nginx는 모르는 경로를 index.html로 돌려주므로(try_files) 새로고침 · 북마크도 된다.
+export type Route =
+  | { name: 'list' }
+  | { name: 'create' }
+  | { name: 'run'; id: string }
+  | { name: 'upload'; key: string };
+
+export const PATHS = {
+  list: '/trainings',
+  create: '/trainings/new',
+  run: (id: string) => `/trainings/${encodeURIComponent(id)}`,
+  upload: (key: string) => `/uploads/${encodeURIComponent(key)}`,
+};
+
+export function parseRoute(pathname: string): Route {
+  const parts = pathname.replace(/\/+$/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  if (parts[0] === 'trainings' && parts[1] === 'new' && parts.length === 2) return { name: 'create' };
+  if (parts[0] === 'trainings' && parts.length === 2) return { name: 'run', id: parts[1] };
+  if (parts[0] === 'uploads' && parts.length === 2) return { name: 'upload', key: parts[1] };
+  return { name: 'list' }; // "/", "/trainings", 모르는 경로
+}
+
+const EVENT = 'devoops:navigate';
+
+export function navigate(path: string, { replace = false } = {}) {
+  if (path === window.location.pathname) return;
+  if (replace) window.history.replaceState(null, '', path);
+  else window.history.pushState(null, '', path);
+  window.dispatchEvent(new Event(EVENT));
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener('popstate', onChange);
+  window.addEventListener(EVENT, onChange);
+  return () => { window.removeEventListener('popstate', onChange); window.removeEventListener(EVENT, onChange); };
+}
+
+export function usePathname() {
+  return useSyncExternalStore(subscribe, () => window.location.pathname);
+}
