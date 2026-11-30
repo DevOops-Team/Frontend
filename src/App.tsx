@@ -18,6 +18,7 @@ import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { useTheme } from '@/features/theme';
 import { CreatePipeline, JOB_LIST_POLL_MS, RestartJobButton, RunPage, STATUS_LABEL, StopJobButton, UPLOAD_LABEL, UploadPage, UploadToasts, deleteJob, deleteJobs, errorMessage, isDeletable, isUploadActive, listJobs, runProgress, uiState, uploadStats, uploadUiState, useUploads, type Job, type PendingUpload } from '@/features/training';
 import { formatBytes } from '@/features/training/lib/format';
+import { PATHS, navigate, parseRoute, usePathname } from '@/shared/lib/router';
 import { Icon } from '@/shared/ui/Icon';
 import { ChipIcon, DocIcon, GridIcon } from '@/shared/ui/navIcons';
 import { StateBadge } from '@/shared/ui/StateBadge';
@@ -25,8 +26,7 @@ import { StateBadge } from '@/shared/ui/StateBadge';
 // 목록 한 줄 = 실제 학습 또는 아직 S3로 올리는 중인 학습 (GPU-195). 업로드는 Backend가 201을 줘야 job id가 생긴다.
 type Row = { id: string; name: string; strategy: string; finetune?: string; gpus: number } & ({ kind: 'job'; job: Job } | { kind: 'upload'; upload: PendingUpload });
 
-const UPLOAD_VIEW = 'upload:';
-const uploadView = (key: string) => `${UPLOAD_VIEW}${key}`;
+const openRow = (r: Row) => navigate(r.kind === 'upload' ? PATHS.upload(r.upload.key) : PATHS.run(r.id));
 
 function UploadProgress({ upload }: { upload: PendingUpload }) {
   const { percent } = uploadStats(upload, upload.updatedAt);
@@ -50,12 +50,12 @@ function RowProgress({ job }: { job: Job }) {
   </HStack>;
 }
 
-function Overview({ jobs, pending, listError, open, reload }: { jobs: Job[]; pending: PendingUpload[]; listError: string; open: (view: string) => void; reload: () => void }) {
+function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: PendingUpload[]; listError: string; reload: () => void }) {
   const count = (...statuses: Job['status'][]) => jobs.filter((j) => statuses.includes(j.status)).length;
   // 올리는 중인 학습을 맨 위에. 제출이 끝난(done) 업로드는 실제 학습 줄로 대신한다.
   const shown = useMemo(() => pending.filter((u) => u.state !== 'done'), [pending]);
   const rows: Row[] = useMemo(() => [
-    ...shown.slice().reverse().map((u): Row => ({ kind: 'upload', id: uploadView(u.key), name: u.summary.name, strategy: u.summary.strategy, finetune: u.summary.finetune, gpus: u.summary.gpus, upload: u })),
+    ...shown.slice().reverse().map((u): Row => ({ kind: 'upload', id: `upload:${u.key}`, name: u.summary.name, strategy: u.summary.strategy, finetune: u.summary.finetune, gpus: u.summary.gpus, upload: u })),
     ...jobs.map((j): Row => ({ kind: 'job', id: j.id, name: j.name, strategy: j.strategy, finetune: j.finetune, gpus: j.gpus, job: j })),
   ], [shown, jobs]);
   const uploading = shown.filter((u) => isUploadActive(u.state)).length;
@@ -90,7 +90,7 @@ function Overview({ jobs, pending, listError, open, reload }: { jobs: Job[]; pen
     reload();
   }
   const columns = useMemo(() => [
-    { key: 'name', header: '학습 이름', width: proportional(2, { minWidth: 160 }), renderCell: (r: Row) => <Button label={r.name} variant="ghost" size="sm" onClick={() => open(r.id)} /> },
+    { key: 'name', header: '학습 이름', width: proportional(2, { minWidth: 160 }), renderCell: (r: Row) => <Button label={r.name} variant="ghost" size="sm" onClick={() => openRow(r)} /> },
     { key: 'strategy', header: '방식', width: pixel(128), renderCell: (r: Row) => <Badge variant="neutral" label={r.finetune === 'qlora' ? `${r.strategy.toUpperCase()} · QLoRA` : r.strategy.toUpperCase()} /> },
     { key: 'gpus', header: '사용 GPU', width: pixel(96), renderCell: (r: Row) => <Text hasTabularNumbers>{r.gpus}개</Text> },
     { key: 'progress', header: '진행', width: proportional(2, { minWidth: 200 }), renderCell: (r: Row) => r.kind === 'upload' ? <UploadProgress upload={r.upload} /> : <RowProgress job={r.job} /> },
@@ -98,9 +98,9 @@ function Overview({ jobs, pending, listError, open, reload }: { jobs: Job[]; pen
     { key: 'detail', header: '', width: pixel(220), align: 'end' as const, renderCell: (r: Row) => <HStack gap={2} hAlign="end">
       {r.kind === 'job' && <StopJobButton job={r.job} onStopped={reload} />}
       {r.kind === 'job' && <RestartJobButton job={r.job} onRestarted={reload} />}
-      <Button label={r.kind === 'upload' ? '업로드 보기' : '상세 보기'} aria-label={`${r.name} ${r.kind === 'upload' ? '업로드' : '상세'} 보기`} variant="secondary" size="sm" onClick={() => open(r.id)} />
+      <Button label={r.kind === 'upload' ? '업로드 보기' : '상세 보기'} aria-label={`${r.name} ${r.kind === 'upload' ? '업로드' : '상세'} 보기`} variant="secondary" size="sm" onClick={() => openRow(r)} />
     </HStack> },
-  ], [open, reload]);
+  ], [reload]);
 
   return <><Layout
     height="fill"
@@ -113,7 +113,7 @@ function Overview({ jobs, pending, listError, open, reload }: { jobs: Job[]; pen
             <Text color="secondary">내 컴퓨터의 Hugging Face 모델과 학습 데이터를 올려 GPU 클러스터에서 학습합니다.</Text>
           </VStack>
         </StackItem>
-        <Button label="새 학습 만들기" variant="primary" icon={<Icon name="add" size={18} />} onClick={() => open('create')} />
+        <Button label="새 학습 만들기" variant="primary" icon={<Icon name="add" size={18} />} onClick={() => navigate(PATHS.create)} />
       </HStack>
     </LayoutHeader>}
     content={<LayoutContent>
@@ -154,27 +154,30 @@ function Overview({ jobs, pending, listError, open, reload }: { jobs: Job[]; pen
 export function App() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [listError, setListError] = useState('');
-  const [view, setView] = useState('home');
+  const route = parseRoute(usePathname());
   const { theme, setTheme } = useTheme();
   const pending = useUploads();
   // 업로드가 끝나 학습이 만들어지면 목록을 바로 다시 읽는다.
   const submitted = pending.filter((u) => u.state === 'done').length;
-  const goHome = useCallback(() => setView('home'), []);
+  const goHome = useCallback(() => navigate(PATHS.list), []);
+  const openJob = useCallback((id: string) => navigate(PATHS.run(id)), []);
+  // "/"이나 모르는 주소는 학습 목록 주소로 바꿔 둔다.
+  useEffect(() => { if (route.name === 'list' && window.location.pathname !== PATHS.list) navigate(PATHS.list, { replace: true }); }, [route.name]);
   const [refresh, setRefresh] = useState(0);
   const reload = useCallback(() => setRefresh((n) => n + 1), []);
 
   useEffect(() => {
-    if (view !== 'home') return undefined;
+    if (route.name !== 'list') return undefined;
     let live = true;
     const load = () => listJobs().then((items) => { if (live) { setJobs(items); setListError(''); } }).catch((e: unknown) => { if (live) setListError(errorMessage(e)); });
     void load();
     const timer = setInterval(() => { void load(); }, JOB_LIST_POLL_MS);
     return () => { live = false; clearInterval(timer); };
-  }, [view, submitted, refresh]);
+  }, [route.name, submitted, refresh]);
 
   const sideNav = <SideNav
     aria-label="주 메뉴"
-    header={<HStack paddingInline={2}><Button label="DevOops" variant="ghost" icon={<Icon name="layers" size={22} />} onClick={() => setView('home')}><Text type="large" weight="semibold">DevOops</Text></Button></HStack>}
+    header={<HStack paddingInline={2}><Button label="DevOops" variant="ghost" icon={<Icon name="layers" size={22} />} onClick={goHome}><Text type="large" weight="semibold">DevOops</Text></Button></HStack>}
     footer={<VStack gap={3} paddingInline={2}>
       <SegmentedControl label="화면 모드" value={theme} onChange={(v) => setTheme(v === 'dark' ? 'dark' : 'light')} size="sm" layout="fill">
         <SegmentedControlItem value="light" label="화이트" />
@@ -183,8 +186,8 @@ export function App() {
       <VStack gap={0}><Text weight="medium">DevOops 프로젝트</Text><Text type="supporting">GPU Failover</Text></VStack>
     </VStack>}>
     <SideNavSection title="워크스페이스">
-      <SideNavItem label="개요" icon={GridIcon} isSelected={view === 'home'} onClick={() => setView('home')} />
-      <SideNavItem label="학습 실행" icon={ChipIcon} isSelected={view !== 'home'} onClick={() => setView('create')} />
+      <SideNavItem label="개요" icon={GridIcon} isSelected={route.name === 'list'} onClick={goHome} />
+      <SideNavItem label="학습 실행" icon={ChipIcon} isSelected={route.name !== 'list'} onClick={() => navigate(PATHS.create)} />
       <SideNavItem label="API 문서" icon={DocIcon} href="/swagger/" {...{ target: '_blank', rel: 'noreferrer' }} />
     </SideNavSection>
   </SideNav>;
@@ -192,12 +195,13 @@ export function App() {
   return <Theme theme={neutralTheme} mode={theme}>
     {/* 학습 생성 · 삭제 · S3 업로드 알림은 오른쪽 아래 토스트로 (GPU-302) */}
     <ToastViewport position="bottomEnd">
-    <UploadToasts onOpenJob={setView} />
+    <UploadToasts onOpenJob={openJob} />
     <AppShell height="fill" sideNav={sideNav}>
-      {view === 'create' ? <CreatePipeline onSubmitted={(key) => setView(uploadView(key))} onCancel={goHome} />
-        : view.startsWith(UPLOAD_VIEW) ? <UploadPage key={view} uploadKey={view.slice(UPLOAD_VIEW.length)} onBack={goHome} onCreated={setView} />
-          : view !== 'home' ? <RunPage key={view} id={view} onBack={goHome} />
-            : <Overview jobs={jobs} pending={pending} listError={listError} open={setView} reload={reload} />}
+      {route.name === 'create' ? <CreatePipeline onSubmitted={(key) => navigate(PATHS.upload(key))} onCancel={goHome} />
+        // 업로드가 끝나 학습이 생기면 업로드 주소를 학습 주소로 바꾼다(뒤로 가기 = 목록).
+        : route.name === 'upload' ? <UploadPage key={route.key} uploadKey={route.key} onBack={goHome} onCreated={(id) => navigate(PATHS.run(id), { replace: true })} />
+          : route.name === 'run' ? <RunPage key={route.id} id={route.id} onBack={goHome} />
+            : <Overview jobs={jobs} pending={pending} listError={listError} reload={reload} />}
     </AppShell>
     </ToastViewport>
   </Theme>;

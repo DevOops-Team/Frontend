@@ -65,7 +65,6 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
   const [gpus, setGpus] = useState(0);
   const [hyper, setHyper] = useState<Record<string, string>>({});
   const [step, setStep] = useState(0);
-  const [issue, setIssue] = useState('');
   const folderInput = useRef<HTMLInputElement>(null);
   const shapesFor = useRef(0); // 폴더를 다시 고르면 앞선 헤더 읽기 결과는 버린다
   const strategyGroup = useId();
@@ -115,7 +114,7 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
     const pick = pickModel(picked, limits);
     const files = pick.files.map((f) => ({ path: f.path, file: byPath.get(f.path) as File }));
     setModel({ pick, uploads: files });
-    setIssue('');
+   
     // 저장 간격 미리보기 · QLoRA 어댑터 크기용 텐서 모양 (safetensors 헤더만 읽음, GPU-261)
     const token = ++shapesFor.current;
     setShapes(undefined);
@@ -128,14 +127,14 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
     const { picked, byPath } = toPicked(list, false);
     const pick = pickData(picked, limits);
     setData({ pick, uploads: pick.files.map((f) => ({ path: f.path, file: byPath.get(f.path) as File })) });
-    setIssue('');
+   
   }
 
   function chooseTrain(list: FileList | File | File[] | null) {
     const { picked, byPath } = toPicked(list, false);
     const pick = pickTrain(picked, limits);
     setTrain({ pick, upload: pick.file ? { path: pick.file.path, file: byPath.get(pick.file.path) as File } : null });
-    setIssue('');
+   
   }
 
   function chooseStrategy(next: string) {
@@ -149,12 +148,12 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
   function submit() {
     const spec = buildSpec({ name, strategy, finetune: options?.finetunes ? finetune : undefined, gpus }, parsed.values);
     if (named) {
-      setIssue('');
+     
       onSubmitted(uploads.start({ name: named.name, spec: { ...spec, dataset: { id: named.id, version: named.version } }, model: { folder: named.id, files: [] }, data: [], train: null }));
       return;
     }
     if (!model || !data || !train?.upload) return;
-    setIssue('');
+   
     onSubmitted(uploads.start({
       name: name.trim() || `${model.pick.folder}-(자동)`,
       // 옛 백엔드(finetunes 없음)는 spec의 모르는 칸을 거절하므로 보내지 않는다
@@ -165,21 +164,30 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
     }));
   }
 
+  // 단계는 아무 순서로 오가도 되고, 비어 있는 단계도 건너뛸 수 있다. 검사는 마지막 단계에서 한 번에 한다 (GPU-319).
+  // step: 고칠 단계(없으면 null), invalid: 고른 값이 잘못됨(그 단계에서도 바로 보여 줌). 아니면 아직 안 고른 것.
+  const missing: { step: number | null; message: string; invalid?: boolean }[] = [];
+  if (!options) missing.push({ step: null, message: loadError ? '학습 설정을 불러오지 못했습니다.' : '설정을 불러오는 중입니다.' });
+  if (nameError) missing.push({ step: 0, message: nameError, invalid: true });
+  if (!named) {
+    if (!model) missing.push({ step: 0, message: '모델 폴더를 선택해 주세요.' });
+    else if (model.pick.errors.length > 0) missing.push({ step: 0, message: model.pick.errors.join(' '), invalid: true });
+    if (!data) missing.push({ step: 1, message: '학습 데이터(.jsonl)를 선택해 주세요.' });
+    else if (data.pick.errors.length > 0) missing.push({ step: 1, message: data.pick.errors.join(' '), invalid: true });
+    if (!train) missing.push({ step: 2, message: '학습 코드(.py) 파일 하나를 선택해 주세요.' });
+    else if (train.pick.errors.length > 0) missing.push({ step: 2, message: train.pick.errors.join(' '), invalid: true });
+  }
+  if (qloraProblem) missing.push({ step: 3, message: qloraProblem, invalid: true });
+  if (parsed.errors.length > 0) missing.push({ step: 3, message: parsed.errors.join(' '), invalid: true });
+  if (options && fileCount > limits.maxFiles) missing.push({ step: null, message: `파일이 너무 많습니다 (최대 ${limits.maxFiles}개).`, invalid: true });
+  const skipped = (i: number) => named !== null && i > 0 && i < 3; // S3 데이터셋이면 모델 · 데이터 · 학습 코드 단계가 없다
+  const stepIssues = (i: number) => missing.filter((m) => m.step === i);
+  const invalidHere = stepIssues(step).filter((m) => m.invalid && m.message !== nameError); // 이름 오류는 입력 칸 아래에 이미 보인다
+
+  function go(i: number) { if (!skipped(i)) setStep(i); }
   function next() {
-    if (step === 0) {
-      if (!options) { setIssue(loadError || '설정을 불러오는 중입니다.'); return; }
-      if (nameError) { setIssue(nameError); return; }
-      if (named) { setIssue(''); setStep(3); return; }
-      if (!model || model.pick.errors.length > 0) { setIssue(model?.pick.errors.join(' ') ?? '모델 폴더를 선택해 주세요.'); return; }
-    }
-    if (step === 1 && (!data || data.pick.errors.length > 0)) { setIssue(data?.pick.errors.join(' ') ?? '학습 데이터(.jsonl)를 선택해 주세요.'); return; }
-    if (step === 2 && (!train || train.pick.errors.length > 0)) { setIssue(train?.pick.errors.join(' ') ?? '학습 코드(.py) 파일 하나를 선택해 주세요.'); return; }
-    if (step === 3 && qloraProblem) { setIssue(qloraProblem); return; }
-    if (step === 3 && parsed.errors.length > 0) { setIssue(parsed.errors.join(' ')); return; }
-    if (step === 3 && fileCount > limits.maxFiles) { setIssue(`파일이 너무 많습니다 (최대 ${limits.maxFiles}개).`); return; }
-    if (step === 4) { submit(); return; }
-    setIssue('');
-    setStep(step + 1);
+    if (step === 4) { if (missing.length === 0) submit(); return; }
+    setStep(named && step === 0 ? 3 : step + 1);
   }
 
   const STEPS = [
@@ -189,9 +197,10 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
     { label: '방식·GPU', description: '분산 · 학습 방식' },
     { label: '최종 확인', description: '업로드하고 시작' },
   ];
-  const problem = loadError || issue;
+  const problem = loadError;
 
   const body = <VStack gap={5}>
+    {step < 4 && invalidHere.length > 0 && <Banner status="warning" title="이 단계의 값을 확인해 주세요" description={invalidHere.map((m) => m.message).join(' ')} />}
     {step === 0 && <VStack gap={4}>
       <VStack gap={1}><Heading level={2}>어떤 모델을 학습할까요?</Heading><Text color="secondary">config.json이 들어 있는 Hugging Face 모델 폴더를 통째로 고르세요.</Text></VStack>
       <Grid columns={{ minWidth: 260 }} gap={4}>
@@ -254,7 +263,7 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
           const reason = allowed(f, strategy) ? '' : `${f.strategies.map((s) => s.toUpperCase()).join(' · ')}에서만`;
           return <Card key={f.name} className="strategy-card" padding={4}>
             <input id={id} className="strategy-card-input" type="radio" name={finetuneGroup} checked={finetune === f.name} disabled={Boolean(reason)}
-              aria-label={text.label} aria-describedby={`${id}-description`} onChange={() => { setFinetune(f.name); setIssue(''); }} />
+              aria-label={text.label} aria-describedby={`${id}-description`} onChange={() => setFinetune(f.name)} />
             <label className="strategy-card-hit-area" htmlFor={id} />
             <VStack gap={2}>
               <HStack gap={2} vAlign="center"><Heading level={3}>{text.label}</Heading><Badge variant="neutral" label={reason || text.tag} /></HStack>
@@ -270,7 +279,7 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
       <Selector label="총 GPU 개수 (노드당 1개)" value={String(gpus)} onChange={(v) => setGpus(Number(v))} width={320} options={gpuOptions.map(({ n, reason }) => ({ value: String(n), label: `${n}개${reason ? ` (${reason})` : ''}`, disabled: Boolean(reason) }))} />
       <VStack gap={3} paddingBlockStart={2}>
         <VStack gap={1}><Heading level={3}>상세 설정</Heading><Text type="supporting">비워 두면 기본값으로 학습합니다.</Text></VStack>
-        <Grid columns={{ minWidth: 200 }} gap={3}>{options?.hyperparameters.map((h) => <TextInput key={h.key} label={h.key} inputMode="decimal" autoComplete="off" placeholder={h.default === null ? '없음' : String(h.default)} value={hyper[h.key] ?? ''} description={rangeText(h)} onChange={(v) => { setHyper({ ...hyper, [h.key]: v }); setIssue(''); }} />)}</Grid>
+        <Grid columns={{ minWidth: 200 }} gap={3}>{options?.hyperparameters.map((h) => <TextInput key={h.key} label={h.key} inputMode="decimal" autoComplete="off" placeholder={h.default === null ? '없음' : String(h.default)} value={hyper[h.key] ?? ''} description={rangeText(h)} onChange={(v) => setHyper({ ...hyper, [h.key]: v })} />)}</Grid>
       </VStack>
     </VStack>}
     {step === 4 && <VStack gap={4}>
@@ -279,12 +288,17 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
         <MetadataListItem label="학습 이름">{name.trim() || `${model?.pick.folder ?? ''}-(자동)`}</MetadataListItem>
         {named && <MetadataListItem label="데이터셋"><Text type="code">S3 {namedPath}</Text></MetadataListItem>}
         <MetadataListItem label="방식, GPU">{strategy.toUpperCase()} · {finetuneLabel(finetune)} · {gpus}개</MetadataListItem>
-        {!named && <MetadataListItem label="모델">{model?.pick.folder} ({formatBytes(model?.pick.bytes ?? 0)})</MetadataListItem>}
-        {!named && <MetadataListItem label="데이터">파일 {data?.pick.files.length}개 ({formatBytes(data?.pick.bytes ?? 0)})</MetadataListItem>}
-        {!named && <MetadataListItem label="학습 코드">{train?.upload?.path} ({formatBytes(train?.upload?.file.size ?? 0)})</MetadataListItem>}
+        {!named && <MetadataListItem label="모델">{model ? `${model.pick.folder} (${formatBytes(model.pick.bytes)})` : '선택 안 함'}</MetadataListItem>}
+        {!named && <MetadataListItem label="데이터">{data ? `파일 ${data.pick.files.length}개 (${formatBytes(data.pick.bytes)})` : '선택 안 함'}</MetadataListItem>}
+        {!named && <MetadataListItem label="학습 코드">{train?.upload ? `${train.upload.path} (${formatBytes(train.upload.file.size)})` : '선택 안 함'}</MetadataListItem>}
         {everySteps > 0 ? <MetadataListItem label="체크포인트 간격">{everySteps} step마다</MetadataListItem> : ckpt ? <MetadataListItem label="체크포인트 간격">약 {formatDuration(ckpt.intervalSeconds)}마다</MetadataListItem> : null}
         <MetadataListItem label="상세 설정">{changed.length === 0 ? '기본값' : changed.map(([k, v]) => `${k} ${v}`).join(', ')}</MetadataListItem>
       </MetadataList>
+      {missing.length > 0 && <Card padding={0}>
+        <List density="compact" hasDividers header={<VStack gap={1} paddingInline={4} paddingBlock={3}><Text weight="medium">시작하기 전에 채워야 할 항목 {missing.length}개</Text><Text type="supporting">해당 단계로 가서 채운 뒤 다시 최종 확인으로 오세요.</Text></VStack>}>
+          {missing.map((m) => <ListItem key={m.message} label={m.message} endContent={m.step === null ? undefined : <Button label={`${STEPS[m.step].label} 단계로`} variant="secondary" size="sm" onClick={() => go(m.step as number)} />} />)}
+        </List>
+      </Card>}
     </VStack>}
     {problem && <Banner status="error" role="alert" title="진행할 수 없습니다" description={problem} />}
   </VStack>;
@@ -294,17 +308,17 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
     header={<LayoutHeader hasDivider>
       <VStack gap={4}>
         <Heading level={1}>새 학습 만들기</Heading>
-        <Stepper activeStep={step} label="새 학습 단계" onStepClick={(i) => { if (i < step && !(named && i > 0 && i < 3)) { setIssue(''); setStep(i); } }}>
-          {STEPS.map((s, i) => <Step key={s.label} step={i} label={s.label} description={s.description} isDisabled={i > step || (named !== null && i > 0 && i < 3)} />)}
+        <Stepper activeStep={step} label="새 학습 단계" onStepClick={go}>
+          {STEPS.map((s, i) => <Step key={s.label} step={i} label={s.label} description={s.description} isDisabled={skipped(i)} status={i < step && stepIssues(i).length > 0 ? 'warning' : undefined} />)}
         </Stepper>
       </VStack>
     </LayoutHeader>}
     content={<LayoutContent label="단계 내용">{body}</LayoutContent>}
     footer={<LayoutFooter hasDivider>
       <HStack gap={2} vAlign="center">
-        <Button label={step === 0 ? '취소' : '이전'} variant="secondary" onClick={() => { if (step === 0) onCancel(); else { setIssue(''); setStep(named && step === 3 ? 0 : step - 1); } }} />
+        <Button label={step === 0 ? '취소' : '이전'} variant="secondary" onClick={() => { if (step === 0) onCancel(); else setStep(named && step === 3 ? 0 : step - 1); }} />
         <StackItem size="fill" />
-        <Button label={(named ? ['다음: 학습 방식', '', '', '다음: 최종 확인', '학습 시작'] : ['다음: 학습 데이터', '다음: 학습 코드', '다음: 학습 방식', '다음: 최종 확인', '업로드하고 학습 시작'])[step]} variant="primary" onClick={next} />
+        <Button label={(named ? ['다음: 학습 방식', '', '', '다음: 최종 확인', '학습 시작'] : ['다음: 학습 데이터', '다음: 학습 코드', '다음: 학습 방식', '다음: 최종 확인', '업로드하고 학습 시작'])[step]} variant="primary" isDisabled={step === 4 && missing.length > 0} onClick={next} />
       </HStack>
     </LayoutFooter>}
     end={isWide ? <LayoutPanel hasDivider width={300} label="실행 전 요약">
