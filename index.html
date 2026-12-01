@@ -1,14 +1,18 @@
 <!doctype html>
-<html lang="ko" data-theme="light">
+<html lang="ko">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <script>
+      /* 첫 그림 전에 저장된 화면 모드만 적용한다. 저장값이 없으면 OS 설정(light dark)을 따른다. 나머지는 useTheme. */
       try {
-        const savedTheme = localStorage.getItem('devoops-google-theme');
-        document.documentElement.dataset.theme = savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : 'light';
-      } catch { /* React applies the default if storage is unavailable. */ }
+        const saved = localStorage.getItem('devoops-google-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = saved;
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch { /* Storage may be blocked; the page follows the system scheme. */ }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

@@ -13,3 +13,14 @@ body { word-break: keep-all; }
 .strategy-card-hit-area { position: absolute; inset: 0; cursor: pointer; }
 .strategy-card:has(.strategy-card-input:checked) { box-shadow: inset 0 0 0 2px var(--color-accent); border-color: var(--color-accent); }
 .strategy-card:has(.strategy-card-input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* 화면 모드: <meta name="color-scheme">(index.html · useTheme가 맞춤)을 CSS color-scheme으로 옮긴다. 기본은 OS 설정. */
+:root {
+  color-scheme: light dark;
+  &:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+  &:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+}
+
+/* 긴 파일 이름: 앞부분만 말줄임표로 줄이고 끝(샤드 번호 · 확장자)은 항상 보인다. 글자는 DOM에 그대로 남는다. */
+.filename { display: flex; min-inline-size: 0; white-space: nowrap; }
+.filename > span { overflow: hidden; text-overflow: ellipsis; }
