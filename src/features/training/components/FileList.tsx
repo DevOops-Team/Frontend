@@ -7,6 +7,7 @@ import { HStack, Layout, LayoutContent, VStack } from '@astryxdesign/core/Layout
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { Text } from '@astryxdesign/core/Text';
+import { FileName } from '@/shared/ui/FileName';
 import { errorMessage } from '../api';
 import { formatBytes } from '../lib/format';
 import type { FilePreview } from '../types';
@@ -55,7 +56,7 @@ function FileRow({ name, size, load, mode, label }: { name: string; size: number
     ? <Button label={inlineOpen ? '닫기' : '미리보기'} variant="ghost" size="sm" aria-label={`${name} 미리보기`} aria-expanded={mode === 'inline' ? open : undefined} aria-haspopup={mode === 'modal' ? 'dialog' : undefined} tooltip={`${name} 미리보기`} onClick={() => { if (inlineOpen) setOpen(false); else void show(); }} />
     : undefined;
   return <>
-    <ListItem label={<Text type="code" maxLines={1}><span title={name}>{name}</span></Text>} description={<Text type="supporting" hasTabularNumbers>{formatBytes(size)}</Text>} endContent={action} />
+    <ListItem label={<Text type="code"><FileName name={name} /></Text>} description={<Text type="supporting" hasTabularNumbers>{formatBytes(size)}</Text>} endContent={action} />
     {inlineOpen && body}
     {mode === 'modal' && <Dialog purpose="info" isOpen={open} onOpenChange={setOpen} width={880}>
       <Layout
