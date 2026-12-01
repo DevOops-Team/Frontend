@@ -220,7 +220,13 @@ export function submitJob(spec: SubmitSpec, model: UploadFile[], data: UploadFil
       }
     }
     const loaded = new Array<number>(puts.length).fill(0);
-    const report = () => onProgress(Math.min(loaded.reduce((a, b) => a + b, 0), total - 1), total);
+    // 화면 진행률은 뒤로 가지 않는다 (GPU-333). 실패한 PUT을 다시 보낼 때 그 PUT의 값이 0으로 돌아가
+    // 진행률이 최대 64MiB × 동시 4개만큼 떨어졌다 다시 오르며 튀었다. 다시 보낸 양이 앞선 값을 넘을 때까지 머문다.
+    let shown = 0;
+    const report = () => {
+      shown = Math.max(shown, Math.min(loaded.reduce((a, b) => a + b, 0), total - 1));
+      onProgress(shown, total);
+    };
     let next = 0;
     const worker = async () => {
       while (next < puts.length) {
