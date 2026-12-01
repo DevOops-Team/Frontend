@@ -1,5 +1,6 @@
 import type { CreatedJob, FilePreview, Job, JobEvent, JobFile, JobStatus, SubmitSpec, TrainedModel, TrainingOptions, UploadTicket } from './types';
 import { hashFile, type FileHash } from './lib/sha256';
+import { forgetHeldProgress, holdProgress } from './lib/progress';
 
 // 백엔드 API 클라이언트. 개발 서버에서는 Vite 프록시가 /api를 백엔드로 넘긴다(vite.config.ts).
 // 실패를 가짜 데이터로 덮지 않고 ApiError로 화면까지 올린다.
@@ -56,8 +57,8 @@ async function preview(url: string): Promise<FilePreview> {
 
 const seg = encodeURIComponent;
 
-export const listJobs = () => items<Job>('/api/jobs');
-export const getJob = (id: string) => request<Job>(`/api/jobs/${seg(id)}`);
+export const listJobs = async () => (await items<Job>('/api/jobs')).map(holdProgress);
+export const getJob = async (id: string) => holdProgress(await request<Job>(`/api/jobs/${seg(id)}`));
 export const jobEvents = (id: string) => request<JobEvent[]>(`/api/jobs/${seg(id)}/events`);
 export const jobFiles = (id: string) => request<JobFile[]>(`/api/jobs/${seg(id)}/files`);
 export const jobFile = (id: string, kind: string, name: string) => preview(`/api/jobs/${seg(id)}/files/${seg(kind)}/${seg(name)}`);
@@ -73,6 +74,7 @@ export const getOptions = () => request<TrainingOptions>('/api/training/options'
 export async function deleteJob(id: string): Promise<void> {
   const res = await fetch(`/api/jobs/${seg(id)}`, { method: 'DELETE' });
   if (!res.ok) throw await failure(res);
+  forgetHeldProgress(id);
 }
 
 // 학습 중단 (GPU-204): 대기 · 실행 중인 학습의 JobSet을 지운다. 성공은 202이고 상태는 STOPPING → CANCELLED로 바뀐다.

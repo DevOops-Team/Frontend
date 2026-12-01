@@ -97,12 +97,11 @@ export function RunOverview({ job, events, files, onBack, onChanged }: { job: Jo
                 {progress.stages.map((st, i) => <Step key={st.label} step={i} label={st.label} status={stageStatus(st.state)} description={st.state === 'done' ? '완료' : st.state === 'active' ? (job.status === 'QUEUED' ? '대기 중' : '진행 중') : st.state === 'error' ? '실패' : '대기'} />)}
               </Stepper>
               <Text color="secondary">{caption}</Text>
-              <MetadataList columns={5}>
+              <MetadataList columns={4}>
                 <MetadataListItem label="Step"><Text hasTabularNumbers>{p && p.totalSteps > 0 ? `${p.step} / ${p.totalSteps}` : '-'}</Text></MetadataListItem>
                 <MetadataListItem label="Loss"><Text hasTabularNumbers>{p && p.step > 0 ? p.loss.toFixed(4) : '-'}</Text></MetadataListItem>
                 <MetadataListItem label="마지막 체크포인트"><Text hasTabularNumbers>{p && p.lastCheckpointStep > 0 ? p.lastCheckpointStep : '-'}</Text></MetadataListItem>
                 <MetadataListItem label="클러스터"><Text type="code">{job.cluster ?? '-'}</Text></MetadataListItem>
-                <MetadataListItem label="rank 0 노드"><Text type="code">{p?.nodeName ?? '-'}</Text></MetadataListItem>
               </MetadataList>
             </VStack>
           </Card>
