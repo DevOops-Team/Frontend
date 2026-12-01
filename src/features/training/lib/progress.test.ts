@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Job } from '../types';
 import { isTerminal } from '../api';
-import { STATUS_LABEL, runProgress, uiState } from './progress';
+import { STATUS_LABEL, forgetHeldProgress, holdProgress, runProgress, uiState } from './progress';
 
 function job(over: Partial<Job>): Job {
   return {
@@ -47,5 +47,47 @@ describe('statuses from Kafka job.lifecycle (GPU-146)', () => {
     const p = runProgress(job({ progress: { status: 'RUNNING', generation: 1, step: 104, totalSteps: 208, loss: 3, lastCheckpointStep: 69, updatedAt: '2026-11-13T00:16:00Z' } }));
     expect(p.percent).toBe(50);
     expect(p.active).toBe(2);
+  });
+});
+
+describe('keeps progress through a failure until the next generation resumes (GPU-327)', () => {
+  const at = (generation: number, step: number, lastCheckpointStep = 0) =>
+    ({ status: 'RUNNING', generation, step, totalSteps: 200, loss: 2.5, lastCheckpointStep, updatedAt: '2026-11-30T08:00:00Z' });
+
+  it('holds the last step while the new generation has not reported one, then follows the restored step', () => {
+    const id = 'gpu327-a';
+    forgetHeldProgress(id);
+    holdProgress(job({ id, progress: at(1, 120, 100) }));
+
+    // 장애: 새 세대 행에는 step이 없고 승인 체크포인트만 있다 → 0%가 아니라 장애 시점 값
+    const failed = holdProgress(job({ id, status: 'FAILED', progress: { ...at(1, 120, 100), step: 0, totalSteps: 0 } }));
+    expect(runProgress(failed).percent).toBe(60);
+    expect(failed.progress?.step).toBe(120);
+
+    const queued = holdProgress(job({ id, status: 'QUEUED', generation: 2, progress: { ...at(2, 0, 100), totalSteps: 0 } }));
+    expect(runProgress(queued).percent).toBe(60);
+    expect(runProgress(queued).active).toBe(0); // 단계는 실제 상태대로: 새 세대는 아직 대기 중
+    expect(queued.progress?.lastCheckpointStep).toBe(100);
+
+    // 복구: 새 세대가 복원한 step 100부터 보낸다
+    const resumed = holdProgress(job({ id, generation: 2, progress: at(2, 100, 100) }));
+    expect(runProgress(resumed).percent).toBe(50);
+    expect(resumed.progress?.held).toBeUndefined();
+    forgetHeldProgress(id);
+  });
+
+  it('remembers across page reloads through localStorage', () => {
+    const id = 'gpu327-b';
+    forgetHeldProgress(id);
+    holdProgress(job({ id, progress: at(1, 50) }));
+    expect(localStorage.getItem('devoops.heldProgress.' + id)).toContain('"step":50');
+    forgetHeldProgress(id);
+    expect(holdProgress(job({ id, progress: null })).progress).toBeNull();
+  });
+
+  it('leaves a job with no progress yet untouched', () => {
+    const j = job({ id: 'gpu327-c', status: 'QUEUED', progress: null });
+    expect(holdProgress(j)).toBe(j);
+    expect(runProgress(j).percent).toBe(0);
   });
 });

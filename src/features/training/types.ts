@@ -84,6 +84,7 @@ export interface Progress {
   lastCheckpointStep: number;
   nodeName?: string;
   updatedAt: string;
+  held?: boolean; // 화면에서만: 새 세대가 아직 진행률을 보내지 않아 이전 세대의 마지막 값을 보여 주는 중 (GPU-327)
 }
 
 export interface Job {
