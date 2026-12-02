@@ -39,16 +39,16 @@
 .admin-legend .empty { color: var(--node-empty); }
 .admin-legend .fault { color: var(--node-fault); }
 .admin-clusters { display: grid; gap: 24px; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 10px; padding: 24px; }
-.admin-cluster { display: grid; grid-template-columns: 130px minmax(0, 440px); align-items: center; gap: 20px; }
+.admin-cluster { display: grid; grid-template-columns: 130px minmax(0, 204px); align-items: center; gap: 20px; }
 .admin-cluster-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .admin-cluster-heading h3 { font-size: 15px; font-weight: 600; margin: 0; }
 .admin-cluster-heading > span, .admin-cluster-spec { font-size: 11px; opacity: .65; }
 .admin-cluster-spec { padding-top: 4px; }
-.admin-node-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
+.admin-node-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
 .admin-node-block { --node-color: var(--node-busy); border: 0; border-radius: 5px; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; color: inherit; background: transparent; cursor: pointer; font: inherit; }
 .admin-node-empty { --node-color: var(--node-empty); }
 .admin-node-fault { --node-color: var(--node-fault); }
-.admin-node-color { width: 100%; aspect-ratio: 1; max-height: 68px; border: 1px solid var(--node-color); border-radius: 5px; background: var(--node-color); }
+.admin-node-color { width: 28px; height: 28px; border: 1px solid var(--node-color); border-radius: 3px; background: var(--node-color); }
 .admin-node-block small { font-size: 11px; font-variant-numeric: tabular-nums; opacity: .7; }
 .admin-node-block[aria-pressed="true"], .admin-node-block:focus-visible { outline: 2px solid var(--node-color); outline-offset: 3px; }
 .admin-node-detail { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px; font-size: 12px; }
