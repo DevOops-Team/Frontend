@@ -45,19 +45,17 @@
 .admin-cluster-heading > span, .admin-cluster-spec { font-size: 11px; opacity: .65; }
 .admin-cluster-spec { margin-top: 12px; }
 .admin-node-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.admin-node-block { --node-color: var(--node-busy); border: 1px solid var(--node-color); border-radius: 6px; padding: 14px 2px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--node-color); background: color-mix(in srgb, var(--node-color) 10%, transparent); cursor: pointer; font: inherit; }
+.admin-node-block { --node-color: var(--node-busy); border: 0; border-radius: 5px; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; color: inherit; background: transparent; cursor: pointer; font: inherit; }
 .admin-node-empty { --node-color: var(--node-empty); }
 .admin-node-fault { --node-color: var(--node-fault); }
-.admin-node-block strong { font-size: 11px; }
-.admin-node-block > span:not(.admin-node-symbol) { font-size: 10px; }
-.admin-node-block small { font-size: 10px; font-variant-numeric: tabular-nums; }
-.admin-node-symbol { font-size: 22px; }
+.admin-node-color { width: 100%; aspect-ratio: 1; max-height: 68px; border: 1px solid var(--node-color); border-radius: 5px; background: var(--node-color); }
+.admin-node-block small { font-size: 11px; font-variant-numeric: tabular-nums; opacity: .7; }
 .admin-node-block[aria-pressed="true"], .admin-node-block:focus-visible { outline: 2px solid var(--node-color); outline-offset: 3px; }
 .admin-node-detail { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px; font-size: 12px; }
 .admin-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) {
-  .admin-node-block { transition: background-color .4s, border-color .4s, color .4s; }
+  .admin-node-color { transition: background-color .4s, border-color .4s; }
 }
 @media (forced-colors: active) {
-  .admin-node-block { border-color: CanvasText; }
+  .admin-node-color { border-color: CanvasText; }
 }
