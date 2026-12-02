@@ -176,6 +176,10 @@ export function App() {
     return () => { live = false; clearInterval(timer); };
   }, [route.name, submitted, refresh]);
 
+  if (route.name === 'admin') return <Theme theme={neutralTheme} mode={theme}>
+    <main className="admin-standalone"><AdminPage /></main>
+  </Theme>;
+
   const sideNav = <SideNav
     aria-label="주 메뉴"
     header={<HStack paddingInline={2}><Button label="DevOops" variant="ghost" icon={<Icon name="layers" size={22} />} onClick={goHome}><Text type="large" weight="semibold">DevOops</Text></Button></HStack>}
@@ -191,9 +195,6 @@ export function App() {
       <SideNavItem label="학습 실행" icon={ChipIcon} isSelected={['create', 'run', 'upload'].includes(route.name)} onClick={() => navigate(PATHS.create)} />
       <SideNavItem label="API 문서" icon={DocIcon} href="/swagger/" {...{ target: '_blank', rel: 'noreferrer' }} />
     </SideNavSection>
-    <SideNavSection title="관리">
-      <SideNavItem label="관리자" icon={ChipIcon} isSelected={route.name === 'admin'} onClick={() => navigate(PATHS.admin)} />
-    </SideNavSection>
   </SideNav>;
 
   return <Theme theme={neutralTheme} mode={theme}>
@@ -201,7 +202,7 @@ export function App() {
     <ToastViewport position="bottomEnd">
     <UploadToasts onOpenJob={openJob} />
     <AppShell height="fill" sideNav={sideNav}>
-      {route.name === 'admin' ? <AdminPage /> : route.name === 'create' ? <CreatePipeline onSubmitted={(key) => navigate(PATHS.upload(key))} onCancel={goHome} />
+      {route.name === 'create' ? <CreatePipeline onSubmitted={(key) => navigate(PATHS.upload(key))} onCancel={goHome} />
         // 업로드가 끝나 학습이 생기면 업로드 주소를 학습 주소로 바꾼다(뒤로 가기 = 목록).
         : route.name === 'upload' ? <UploadPage key={route.key} uploadKey={route.key} onBack={goHome} onCreated={(id) => navigate(PATHS.run(id), { replace: true })} />
           : route.name === 'run' ? <RunPage key={route.id} id={route.id} onBack={goHome} />

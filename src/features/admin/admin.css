@@ -6,10 +6,6 @@
 .admin-stages { display: flex; gap: 8px; flex-wrap: wrap; }
 .admin-stages span { padding: 6px 10px; border-radius: 6px; opacity: .45; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); font-size: 12px; }
 .admin-stages .is-reached { opacity: 1; background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
-.admin-gpus { display: flex; gap: 5px; }
-.admin-gpus span { flex: 1; text-align: center; padding: 10px 0; border-radius: 4px; background: color-mix(in srgb, currentColor 8%, transparent); font-size: 12px; }
-.admin-gpus .allocated { background: var(--color-accent); color: white; }
-.admin-gpus .offline { background: light-dark(#fae9d3, #52391b); }
 .admin-table-wrap { overflow-x: auto; }
 .admin-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; font-size: 14px; }
 .admin-table caption { text-align: left; padding: 16px; font-size: 12px; opacity: .7; }
@@ -28,12 +24,12 @@
 .admin-diagnosis { padding: 20px; border: 1px solid light-dark(#e7c388, #7b5d29); border-radius: 8px; background: light-dark(#fffbf1, #282317); font-size: 14px; line-height: 1.8; }
 @media (prefers-reduced-motion: no-preference) {
   .admin-history li { animation: admin-enter .3s ease-out; }
-  .admin-gpus span { transition: background-color .5s; }
   @keyframes admin-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 }
 
-/* 상태 색상은 슬롯·범례·Node 카드에서 같은 의미를 가진다. */
-.admin-legend, .admin-capacity, .admin-node {
+
+.admin-standalone { height: 100%; }
+.admin-legend, .admin-clusters {
   --node-busy: light-dark(#167044, #79d4a6);
   --node-empty: light-dark(#245dc1, #8fbaff);
   --node-fault: light-dark(#b62e38, #ff959e);
@@ -42,29 +38,26 @@
 .admin-legend .busy { color: var(--node-busy); }
 .admin-legend .empty { color: var(--node-empty); }
 .admin-legend .fault { color: var(--node-fault); }
-.admin-capacity { display: flex; gap: 4px; }
-.admin-capacity span { flex: 1; height: 22px; border-radius: 3px; }
-.admin-capacity span:nth-child(8n):not(:last-child) { margin-right: 12px; }
-.admin-capacity .busy { background: var(--node-busy); }
-.admin-capacity .empty { background: color-mix(in srgb, var(--node-empty) 18%, transparent); border: 1px solid var(--node-empty); }
-.admin-capacity .fault { background: var(--node-fault); }
-.admin-node { --node-color: var(--node-busy); border: 1px solid var(--node-color); border-top-width: 4px; border-radius: 10px; padding: 20px; background: color-mix(in srgb, var(--node-color) 6%, transparent); }
+.admin-clusters { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
+.admin-cluster { border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 10px; padding: 20px; }
+.admin-cluster-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.admin-cluster-heading h3 { font-size: 15px; font-weight: 600; margin: 0; }
+.admin-cluster-heading > span, .admin-cluster-spec { font-size: 11px; opacity: .65; }
+.admin-cluster-spec { margin-top: 12px; }
+.admin-node-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.admin-node-block { --node-color: var(--node-busy); border: 1px solid var(--node-color); border-radius: 6px; padding: 14px 2px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--node-color); background: color-mix(in srgb, var(--node-color) 10%, transparent); cursor: pointer; font: inherit; }
 .admin-node-empty { --node-color: var(--node-empty); }
 .admin-node-fault { --node-color: var(--node-fault); }
-.admin-node-status { font-size: 12px; font-weight: 600; color: var(--node-color); white-space: nowrap; }
-.admin-node-count { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--node-color); }
-.admin-node-count strong { font-size: 32px; font-variant-numeric: tabular-nums; }
-.admin-node-count small { font-size: 18px; font-weight: 400; }
-.admin-node-count > span { font-size: 12px; }
-.admin-node .admin-gpus .allocated { background: light-dark(#167044, #217649); color: white; }
-.admin-node .admin-gpus .free { color: var(--node-empty); border: 1px solid var(--node-empty); background: color-mix(in srgb, var(--node-empty) 10%, transparent); }
-.admin-node .admin-gpus .offline { background: light-dark(#b62e38, #a12d38); color: white; font-size: 16px; }
+.admin-node-block strong { font-size: 11px; }
+.admin-node-block > span:not(.admin-node-symbol) { font-size: 10px; }
+.admin-node-block small { font-size: 10px; font-variant-numeric: tabular-nums; }
+.admin-node-symbol { font-size: 22px; }
+.admin-node-block[aria-pressed="true"], .admin-node-block:focus-visible { outline: 2px solid var(--node-color); outline-offset: 3px; }
+.admin-node-detail { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px; font-size: 12px; }
 .admin-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) {
-  .admin-node { transition: background-color .4s, border-color .4s; }
+  .admin-node-block { transition: background-color .4s, border-color .4s, color .4s; }
 }
 @media (forced-colors: active) {
-  .admin-node { border-color: CanvasText; }
-  .admin-capacity span { border: 1px solid CanvasText; }
-  .admin-node .admin-gpus span { border: 1px solid CanvasText; }
+  .admin-node-block { border-color: CanvasText; }
 }
