@@ -49,7 +49,7 @@
 .admin-node-empty { --node-color: var(--node-empty); }
 .admin-node-fault { --node-color: var(--node-fault); }
 .admin-node-color { width: 28px; height: 28px; border: 1px solid var(--node-color); border-radius: 3px; background: var(--node-color); }
-.admin-node-block small { font-size: 11px; font-variant-numeric: tabular-nums; opacity: .7; }
+.admin-column-header .admin-node-grid > span { text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; opacity: .7; }
 .admin-node-block[aria-pressed="true"], .admin-node-block:focus-visible { outline: 2px solid var(--node-color); outline-offset: 3px; }
 .admin-node-detail { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px; font-size: 12px; }
 .admin-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -62,6 +62,6 @@
 
 @media (max-width: 540px) {
   .admin-clusters { padding: 16px; }
-  .admin-cluster { grid-template-columns: 1fr; gap: 12px; }
-  .admin-node-grid { gap: 12px; }
+  .admin-cluster { grid-template-columns: 90px minmax(0, 204px); gap: 12px; }
+  .admin-node-grid { gap: 8px; }
 }

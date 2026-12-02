@@ -53,14 +53,15 @@ export function AdminPage() {
       ['전체 GPU', data.total], ['할당 GPU', data.allocated], ['사용 가능 GPU', data.available], ['사용 불가 GPU', data.unavailable],
     ].map(([label, value]) => <Card padding={4} key={label}><VStack gap={2}><Text type="supporting">{label}</Text><Text type="display-2" hasTabularNumbers>{value}<small className="admin-unit"> 개</small></Text></VStack></Card>)}</Grid>
     <VStack gap={3}><HStack gap={3} wrap="wrap" vAlign="center"><StackItem size="fill"><Heading level={2}>Node별 GPU 배치</Heading></StackItem><div className="admin-legend"><span className="busy">● 정상 사용 중</span><span className="empty">● 비어 있음</span><span className="fault">● 장애</span></div></HStack>
-      <section className="admin-clusters" aria-label="클러스터별 Node 배치">{data.clusters.map(cluster => <section key={cluster.name} className="admin-cluster" aria-label={cluster.name}>
+      <section className="admin-clusters" aria-label="클러스터별 Node 배치">
+        <div className="admin-cluster admin-column-header" aria-label="Node 번호"><span /><div className="admin-node-grid">{[1, 2, 3, 4, 5].map(n => <span key={n}>{n}</span>)}</div></div>
+        {data.clusters.map(cluster => <section key={cluster.name} className="admin-cluster" aria-label={cluster.name}>
         <div className="admin-cluster-heading"><h3>{cluster.name}</h3></div>
         <div className="admin-node-grid">{cluster.nodes.map(n => {
           const state = !n.ready ? 'fault' : n.used ? 'busy' : 'empty';
           const label = !n.ready ? '장애' : n.used ? '정상 사용 중' : '비어 있음';
           return <button type="button" key={n.name} className={`admin-node-block admin-node-${state}`} aria-label={`${n.name} ${label} GPU ${n.used} / 1`} title={`${n.name} · ${label}`} aria-pressed={selectedNode === n.name} onClick={() => setSelectedNode(selectedNode === n.name ? null : n.name)}>
             <span className="admin-node-color" aria-hidden="true" />
-            <small aria-hidden="true">{n.name.split('-').at(-1)}</small>
           </button>;
         })}</div>
       </section>)}<div className="admin-cluster-spec">g4dn.xlarge · Node당 GPU 1개</div></section>
