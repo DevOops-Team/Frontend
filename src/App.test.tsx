@@ -158,3 +158,11 @@ describe('job list restart (GPU-240)', () => {
     expect(await screen.findByText(/재개하지 못했습니다: the job is still stopping/)).toBeInTheDocument();
   });
 });
+
+it('관리자는 주 메뉴 없이 독립 페이지로 표시한다', () => {
+  window.history.replaceState(null, '', '/admin');
+  render(<App />);
+  expect(screen.getByRole('heading', { name: '클러스터 관리자' })).toBeInTheDocument();
+  expect(screen.queryByRole('navigation', { name: '주 메뉴' })).not.toBeInTheDocument();
+  expect(screen.queryByText('API 문서')).not.toBeInTheDocument();
+});
