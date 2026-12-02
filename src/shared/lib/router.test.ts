@@ -3,6 +3,8 @@ import { PATHS, parseRoute } from './router';
 
 describe('parseRoute (GPU-319)', () => {
   it('maps paths to screens', () => {
+    expect(parseRoute('/admin')).toEqual({ name: 'admin' });
+    expect(parseRoute('/admin/')).toEqual({ name: 'admin' });
     expect(parseRoute('/')).toEqual({ name: 'list' });
     expect(parseRoute('/trainings')).toEqual({ name: 'list' });
     expect(parseRoute('/trainings/')).toEqual({ name: 'list' });

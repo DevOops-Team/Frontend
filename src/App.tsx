@@ -1,3 +1,4 @@
+import { AdminPage } from '@/features/admin/AdminPage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { AppShell } from '@astryxdesign/core/AppShell';
@@ -187,8 +188,11 @@ export function App() {
     </VStack>}>
     <SideNavSection title="워크스페이스">
       <SideNavItem label="개요" icon={GridIcon} isSelected={route.name === 'list'} onClick={goHome} />
-      <SideNavItem label="학습 실행" icon={ChipIcon} isSelected={route.name !== 'list'} onClick={() => navigate(PATHS.create)} />
+      <SideNavItem label="학습 실행" icon={ChipIcon} isSelected={['create', 'run', 'upload'].includes(route.name)} onClick={() => navigate(PATHS.create)} />
       <SideNavItem label="API 문서" icon={DocIcon} href="/swagger/" {...{ target: '_blank', rel: 'noreferrer' }} />
+    </SideNavSection>
+    <SideNavSection title="관리">
+      <SideNavItem label="관리자" icon={ChipIcon} isSelected={route.name === 'admin'} onClick={() => navigate(PATHS.admin)} />
     </SideNavSection>
   </SideNav>;
 
@@ -197,7 +201,7 @@ export function App() {
     <ToastViewport position="bottomEnd">
     <UploadToasts onOpenJob={openJob} />
     <AppShell height="fill" sideNav={sideNav}>
-      {route.name === 'create' ? <CreatePipeline onSubmitted={(key) => navigate(PATHS.upload(key))} onCancel={goHome} />
+      {route.name === 'admin' ? <AdminPage /> : route.name === 'create' ? <CreatePipeline onSubmitted={(key) => navigate(PATHS.upload(key))} onCancel={goHome} />
         // 업로드가 끝나 학습이 생기면 업로드 주소를 학습 주소로 바꾼다(뒤로 가기 = 목록).
         : route.name === 'upload' ? <UploadPage key={route.key} uploadKey={route.key} onBack={goHome} onCreated={(id) => navigate(PATHS.run(id), { replace: true })} />
           : route.name === 'run' ? <RunPage key={route.id} id={route.id} onBack={goHome} />
