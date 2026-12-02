@@ -58,9 +58,9 @@ export function AdminPage() {
         <div className="admin-node-grid">{cluster.nodes.map(n => {
           const state = !n.ready ? 'fault' : n.used ? 'busy' : 'empty';
           const label = !n.ready ? '장애' : n.used ? '정상 사용 중' : '비어 있음';
-          return <button type="button" key={n.name} className={`admin-node-block admin-node-${state}`} aria-label={`${n.name} ${label} GPU ${n.used} / 1`} aria-pressed={selectedNode === n.name} onClick={() => setSelectedNode(selectedNode === n.name ? null : n.name)}>
-            <span className="admin-node-symbol" aria-hidden="true">{!n.ready ? '⚠' : n.used ? '●' : '○'}</span>
-            <strong>{n.name.split('-').slice(-2).join('-')}</strong><span>{label}</span><small>{n.used} / 1 GPU</small>
+          return <button type="button" key={n.name} className={`admin-node-block admin-node-${state}`} aria-label={`${n.name} ${label} GPU ${n.used} / 1`} title={`${n.name} · ${label}`} aria-pressed={selectedNode === n.name} onClick={() => setSelectedNode(selectedNode === n.name ? null : n.name)}>
+            <span className="admin-node-color" aria-hidden="true" />
+            <small aria-hidden="true">{n.name.split('-').at(-1)}</small>
           </button>;
         })}</div>
         <div className="admin-cluster-spec">g4dn.xlarge · Node당 GPU 1개</div>
