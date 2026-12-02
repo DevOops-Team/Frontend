@@ -3,12 +3,14 @@ import { useSyncExternalStore } from 'react';
 // 주소창 경로 = 화면 (GPU-319). 라이브러리 없이 History API만 쓴다.
 // nginx는 모르는 경로를 index.html로 돌려주므로(try_files) 새로고침 · 북마크도 된다.
 export type Route =
+  | { name: 'admin' }
   | { name: 'list' }
   | { name: 'create' }
   | { name: 'run'; id: string }
   | { name: 'upload'; key: string };
 
 export const PATHS = {
+  admin: '/admin',
   list: '/trainings',
   create: '/trainings/new',
   run: (id: string) => `/trainings/${encodeURIComponent(id)}`,
@@ -16,6 +18,7 @@ export const PATHS = {
 };
 
 export function parseRoute(pathname: string): Route {
+  if (pathname.replace(/\/+$/, '') === PATHS.admin) return { name: 'admin' };
   const parts = pathname.replace(/\/+$/, '').split('/').filter(Boolean).map(decodeURIComponent);
   if (parts[0] === 'trainings' && parts[1] === 'new' && parts.length === 2) return { name: 'create' };
   if (parts[0] === 'trainings' && parts.length === 2) return { name: 'run', id: parts[1] };
