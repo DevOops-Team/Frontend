@@ -1,0 +1,9 @@
+export interface IncidentEvent {
+ topic:string; suggestedAction:string;
+ id: string; type: string; time: string; jobId?: string; generation: number | null;
+ cluster: string; node: string; source: string; class: string;
+ origin: 'user' | 'platform' | 'injected' | 'unknown'; category: string;
+ recoveryId: string; phase: string; reason: string; message: string;
+}
+
+export const ORIGINS: Record<string,string> = { user:'사용자 거절', platform:'플랫폼', injected:'직접 주입', unknown:'미확정' };
