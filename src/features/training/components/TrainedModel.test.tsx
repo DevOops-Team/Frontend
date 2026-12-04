@@ -67,3 +67,13 @@ describe('TrainedModelPanel (GPU-190)', () => {
     expect(await screen.findByText('step 694')).toBeInTheDocument();
   });
 });
+
+it('shows all five fixed YOLO before/after comparison pairs', async () => {
+  const files = Array.from({ length: 5 }, (_, i) => String(i + 1).padStart(2, '0'))
+    .flatMap((id) => ['before', 'after'].map((phase) => ({ name: `yolo-${phase}-${id}.jpg`, size: 100, sha256: 'cc' })));
+  respond({ status: 200, body: { ...trained, files } });
+  render(<TrainedModelPanel job={job({})} />);
+  expect(await screen.findByRole('heading', { name: '학습 전후 비교' })).toBeInTheDocument();
+  expect(screen.getAllByRole('img')).toHaveLength(10);
+  expect(screen.getByRole('img', { name: '검증 사진 01 학습 전' })).toHaveAttribute('src', '/api/jobs/0cb3b0c3/model/files/yolo-before-01.jpg');
+});
