@@ -28,7 +28,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
   const state = uiState(job.status);
   const p = job.progress;
   // 인프라 진단 원문은 Admin에서 보고, 사용자 오류는 오른쪽 타임라인에서 확인한다.
-  const failure = job.status === 'FAILED' ? '학습을 완료하지 못했습니다. 확인된 사용자 거절 사유는 사용자 오류 타임라인에서 볼 수 있습니다.' : undefined;
+  const failure = job.status === 'FAILED' ? '학습을 완료하지 못했습니다. 확인된 사용자 거절 사유는 타임라인에서 볼 수 있습니다.' : undefined;
   const caption = failure ?? (progress.complete ? '학습과 결과 저장을 마쳤습니다.' : `${progress.stages[progress.active].label} 단계 · 상태가 자동으로 업데이트됩니다.`);
   const cfg = job.config;
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -36,7 +36,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
   const isWide = useMediaQuery('(min-width: 1100px)');
   const stageStatus = (st: string) => st === 'done' ? 'success' as const : st === 'error' ? 'error' as const : st === 'active' ? 'accent' as const : undefined;
 
-  const history = <IncidentFeed jobId={job.id} timeline title="사용자 오류 타임라인" />;
+  const history = <IncidentFeed jobId={job.id} timeline title="타임라인" />;
 
   return <>
     <Layout
@@ -86,7 +86,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
           {!isWide && history}
         </VStack>
       </LayoutContent>}
-      end={isWide ? <LayoutPanel hasDivider width={400} label="사용자 오류 타임라인" isScrollable>{history}</LayoutPanel> : undefined}
+      end={isWide ? <LayoutPanel hasDivider width={400} label="타임라인" isScrollable>{history}</LayoutPanel> : undefined}
     />
     <Dialog purpose="info" isOpen={settingsOpen} onOpenChange={setSettingsOpen} width={640}>
       <Layout

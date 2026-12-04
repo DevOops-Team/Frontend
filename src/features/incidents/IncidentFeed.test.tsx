@@ -24,7 +24,7 @@ it('the training right timeline never requests or renders infrastructure and nor
  });
  vi.stubGlobal('fetch',fetchMock);
  render(<RunPage id="abc123" onBack={()=>{}} />);
- expect(await screen.findByRole('heading',{name:'사용자 오류 타임라인'})).toBeInTheDocument();
+ expect(await screen.findByRole('heading',{name:'타임라인'})).toBeInTheDocument();
  expect(await screen.findByText('reduce batch size')).toBeInTheDocument();
  expect(screen.queryByText('private infrastructure failure')).not.toBeInTheDocument();
  expect(screen.queryByRole('heading',{name:'실행 기록'})).not.toBeInTheDocument();

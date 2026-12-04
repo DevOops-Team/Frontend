@@ -1,0 +1,3 @@
+.gpu-table { min-inline-size: 54rem; }
+.gpu-table tbody th { position: static; }
+.gpu-table ul { margin: 0; padding-inline-start: 1rem; }
