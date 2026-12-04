@@ -21,3 +21,16 @@ it('shows a data error without generating a simulated recovery', async () => {
  expect((await screen.findAllByRole('alert'))[0]).toHaveTextContent(/조회 실패|불러오지 못했습니다/);
  expect(screen.queryByText('다음 단계')).not.toBeInTheDocument();
 });
+
+it('opens the current EKS GPU Pod job flow inside Admin without going to Training', async()=>{
+ const gpu={cluster:'eks-a',clusters:['eks-a','eks-b'],inventoryStatus:'ok',observedAt:new Date().toISOString(),metricsStatus:'no_data',nodes:[{name:'gpu-node',ready:true,readyKnown:true,unschedulable:false,registered:true,product:'T4',capacity:2,allocatable:2,requested:1,unallocated:1,requestsKnown:true,pods:[{namespace:'training',name:'trainer-0',jobId:'abc123',generation:'2',phase:'Running',requested:1}]}],devices:[]};
+ const mock=vi.fn(async(url:string)=>new Response(JSON.stringify(url.startsWith('/api/admin/gpus')?gpu:{items:url.includes('jobId=abc123')?[{id:'flow',type:'recovery.completed',origin:'platform',time:'2026-12-04T00:00:00Z',jobId:'abc123',generation:2,message:'actual recovery flow'}]:[],nextCursor:null})));
+ vi.stubGlobal('fetch',mock);render(<AdminPage />);
+ await userEvent.click(await screen.findByRole('button',{name:'training/trainer-0 · abc123 흐름 보기'}));
+ expect(await screen.findByRole('heading',{name:'abc123 작업 전체 흐름'})).toBeInTheDocument();
+ expect(await screen.findByText('actual recovery flow')).toBeInTheDocument();
+ expect(screen.getByRole('dialog')).toBeInTheDocument();
+ expect(screen.getByText(/eks-a.*세대 2/)).toBeInTheDocument();
+ expect(mock.mock.calls.some(([url])=>url.includes('/api/admin/incidents?jobId=abc123&includeLifecycle=true'))).toBe(true);
+ expect(screen.queryByRole('link',{name:'abc123'})).not.toBeInTheDocument();
+});
