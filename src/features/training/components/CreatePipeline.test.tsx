@@ -58,3 +58,24 @@ describe('create training (GPU-319)', () => {
     expect(await screen.findByText('다음 모델을 함께 만들어 볼까요?')).toBeInTheDocument();
   });
 });
+
+describe('YOLO S3 preset (GPU-337)', () => {
+ it('typing yolo skips uploads and selects full DDP fine-tuning defaults', async () => {
+  const options = { ...OPTIONS, defaultStrategy: 'fsdp', gpus: { ...OPTIONS.gpus, default: 2 },
+   namedDatasets: [{ name: 'yolo', id: 'yolo26n-visdrone', version: 1 }],
+   hyperparameters: [{ key: 'learning_rate', level: 'advanced', type: 'number', default: 0.00003 }],
+  };
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith('/options') ? options : { items: [] }), { status: 200 })));
+  window.history.replaceState(null, '', '/trainings/new');
+  render(<App />);
+  await screen.findByText('어떤 모델을 학습할까요?');
+  await userEvent.type(screen.getByRole('textbox', { name: /학습 이름/ }), 'yolo');
+  expect(await screen.findByText(/yolo26n-visdrone/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /다음:/ }));
+  expect(screen.getByRole('radio', { name: 'DDP' })).toBeChecked();
+  expect(screen.getByRole('textbox', { name: 'learning_rate' })).toHaveValue('0.0001');
+  expect(screen.getByRole('radio', { name: 'FSDP' })).toBeDisabled();
+  await userEvent.clear(screen.getByRole('textbox', { name: 'learning_rate' }));
+  expect(screen.getByRole('textbox', { name: 'learning_rate' })).toHaveAttribute('placeholder', '0.0001');
+ });
+});

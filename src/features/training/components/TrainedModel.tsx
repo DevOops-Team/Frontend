@@ -3,6 +3,7 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
+import { Grid } from '@astryxdesign/core/Grid';
 import { Link } from '@astryxdesign/core/Link';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
@@ -70,6 +71,21 @@ export function TrainedModelPanel({ job }: { job: Job }) {
         <MetadataListItem label="저장 GPU">{model.worldSize}개</MetadataListItem>
         <MetadataListItem label="세대">{model.generation}</MetadataListItem>
       </MetadataList>
+      {model.files.some((f) => f.name === 'yolo-before-01.jpg') && <VStack gap={3}>
+        <Heading level={3}>학습 전후 비교</Heading>
+        <Text type="supporting">학습 전에 고정한 검증 사진 5장입니다. 같은 신뢰도 기준으로 비교합니다. 오탐 수와 재현율은 yolo-comparison.json에서 확인하세요.</Text>
+        {['01', '02', '03', '04', '05'].map((id) => <Grid key={id} columns={{ minWidth: 240 }} gap={3}>
+          {(['before', 'after'] as const).map((phase) => {
+            const name = `yolo-${phase}-${id}.jpg`;
+            if (!model.files.some((file) => file.name === name)) return null;
+            const label = phase === 'before' ? '학습 전' : '학습 후';
+            return <figure key={phase} style={{ margin: 0 }}>
+              <figcaption>검증 사진 {id} · {label}</figcaption>
+              <img src={modelFileUrl(job.id, name)} alt={`검증 사진 ${id} ${label}`} loading="lazy" style={{ width: '100%', height: 'auto' }} />
+            </figure>;
+          })}
+        </Grid>)}
+      </VStack>}
       <VStack gap={2}>
         <Heading level={3}>파일 {model.files.length}개</Heading>
         {model.files.length > 1 && <Text type="supporting">체크포인트는 모든 파일을 한 폴더에 받아야 불러올 수 있습니다.</Text>}

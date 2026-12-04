@@ -23,6 +23,8 @@ import { Icon } from '@/shared/ui/Icon';
 import { checkpointInterval, checkpointWriters, formatDuration, pickData, pickModel, pickTrain, readTensorShapes, savedParams, type PickedFile } from '../lib/upload';
 import { uploads } from '../uploads';
 
+const YOLO_DEFAULTS: Record<string, number> = { epochs: 20, batch_size_per_gpu: 4, learning_rate: 0.0001, warmup_steps: 0 };
+
 const NAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const STRATEGY_TEXT: Record<string, { tag: string; title: string; body: string; choice: string }> = {
   fsdp: { tag: '메모리 절약', title: '모델을 여러 GPU에 나눠 담을 때', body: '모델을 나눠 GPU 메모리를 절약합니다.', choice: '큰 모델을 여러 GPU에 나눠 담습니다.' },
@@ -99,6 +101,17 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
   const nameError = name.trim() && !NAME.test(name.trim()) ? '학습 이름은 1~63자의 소문자 · 숫자 · 하이픈만 쓸 수 있습니다.' : '';
   // 이 이름이면 S3에 올려 둔 고정 데이터셋(모델 · 데이터 · train.py)으로 낸다: 모델 · 데이터 · 학습 코드 단계를 건너뛴다 (GPU-160)
   const named = options?.namedDatasets?.find((d) => d.name === name.trim()) ?? null;
+  const isYolo = named?.id === 'yolo26n-visdrone';
+  function chooseName(value: string) {
+    setName(value);
+    const nextYolo = options?.namedDatasets?.some((d) => d.name === value.trim() && d.id === 'yolo26n-visdrone');
+    if (nextYolo && !isYolo) {
+      setStrategy('ddp');
+      setFinetune('full');
+      setGpus(1);
+      setHyper(Object.fromEntries(Object.entries(YOLO_DEFAULTS).map(([key, value]) => [key, String(value)])));
+    }
+  }
   const namedPath = named ? `datasets/${named.id}/v${named.version}/` : '';
   // 저장 간격 미리보기 (GPU-261, 백엔드와 같은 계산). 텐서 모양을 못 읽으면 Full은 폴더 크기 ÷ 2(16bit)로, QLoRA는 보여 주지 않는다
   const params = named ? 0 : shapes ? savedParams(shapes, finetuneInfo?.lora ?? null) : shapes === null && finetune === 'full' && model ? model.pick.bytes / 2 : 0;
@@ -204,7 +217,7 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
     {step === 0 && <VStack gap={4}>
       <VStack gap={1}><Heading level={2}>어떤 모델을 학습할까요?</Heading><Text color="secondary">config.json이 들어 있는 Hugging Face 모델 폴더를 통째로 고르세요.</Text></VStack>
       <Grid columns={{ minWidth: 260 }} gap={4}>
-        <TextInput label="학습 이름" isOptional placeholder="예: gpt2-demo" value={name} onChange={(v) => setName(v)} description="소문자, 숫자, 하이픈. 비워 두면 폴더 이름" status={nameError ? { type: 'error', message: nameError } : undefined} />
+        <TextInput label="학습 이름" isDisabled={!options} isOptional placeholder="예: gpt2-demo" value={name} onChange={chooseName} description="소문자, 숫자, 하이픈. 비워 두면 폴더 이름" status={nameError ? { type: 'error', message: nameError } : undefined} />
         {!named && <Field label="모델 폴더" inputID="model-folder" description={`최대 ${formatBytes(limits.maxModelBytes)}`}>
           <HStack gap={2} vAlign="center">
             <Button label="폴더 선택" variant="secondary" icon={<Icon name="layers" size={16} />} onClick={() => folderInput.current?.click()} />
@@ -246,7 +259,7 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
           const id = `${strategyGroup}-${i}`;
           return <Card key={s.name} className="strategy-card" padding={4}>
             <input id={id} className="strategy-card-input" type="radio" name={strategyGroup} checked={strategy === s.name}
-              aria-label={s.name.toUpperCase()} aria-describedby={`${id}-description`} onChange={() => chooseStrategy(s.name)} />
+              disabled={isYolo && s.name !== 'ddp'} aria-label={s.name.toUpperCase()} aria-describedby={`${id}-description`} onChange={() => chooseStrategy(s.name)} />
             <label className="strategy-card-hit-area" htmlFor={id} />
             <VStack gap={2}>
               <HStack gap={2} vAlign="center"><Heading level={3}>{s.name.toUpperCase()}</Heading><Badge variant="neutral" label={text.tag} /></HStack>
@@ -260,7 +273,7 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
         {finetunes.map((f, i) => {
           const text = FINETUNE_TEXT[f.name] ?? { label: f.name, tag: '', title: f.name, body: '' };
           const id = `${finetuneGroup}-${i}`;
-          const reason = allowed(f, strategy) ? '' : `${f.strategies.map((s) => s.toUpperCase()).join(' · ')}에서만`;
+          const reason = isYolo && f.name !== 'full' ? 'YOLO는 Full 학습' : allowed(f, strategy) ? '' : `${f.strategies.map((s) => s.toUpperCase()).join(' · ')}에서만`;
           return <Card key={f.name} className="strategy-card" padding={4}>
             <input id={id} className="strategy-card-input" type="radio" name={finetuneGroup} checked={finetune === f.name} disabled={Boolean(reason)}
               aria-label={text.label} aria-describedby={`${id}-description`} onChange={() => setFinetune(f.name)} />
@@ -279,7 +292,7 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
       <Selector label="총 GPU 개수 (노드당 1개)" value={String(gpus)} onChange={(v) => setGpus(Number(v))} width={320} options={gpuOptions.map(({ n, reason }) => ({ value: String(n), label: `${n}개${reason ? ` (${reason})` : ''}`, disabled: Boolean(reason) }))} />
       <VStack gap={3} paddingBlockStart={2}>
         <VStack gap={1}><Heading level={3}>상세 설정</Heading><Text type="supporting">비워 두면 기본값으로 학습합니다.</Text></VStack>
-        <Grid columns={{ minWidth: 200 }} gap={3}>{options?.hyperparameters.map((h) => <TextInput key={h.key} label={h.key} inputMode="decimal" autoComplete="off" placeholder={h.default === null ? '없음' : String(h.default)} value={hyper[h.key] ?? ''} description={rangeText(h)} onChange={(v) => setHyper({ ...hyper, [h.key]: v })} />)}</Grid>
+        <Grid columns={{ minWidth: 200 }} gap={3}>{options?.hyperparameters.map((h) => <TextInput key={h.key} label={h.key} inputMode="decimal" autoComplete="off" placeholder={isYolo && h.key in YOLO_DEFAULTS ? String(YOLO_DEFAULTS[h.key]) : h.default === null ? '없음' : String(h.default)} value={hyper[h.key] ?? ''} description={rangeText(h)} onChange={(v) => setHyper({ ...hyper, [h.key]: v })} />)}</Grid>
       </VStack>
     </VStack>}
     {step === 4 && <VStack gap={4}>
