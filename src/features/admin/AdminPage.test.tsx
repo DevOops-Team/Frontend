@@ -18,6 +18,6 @@ it('loads real incidents of every origin and opens the selected job flow', async
 it('shows a data error without generating a simulated recovery', async () => {
  vi.stubGlobal('fetch', vi.fn(async()=>new Response('{}',{status:502})));
  render(<AdminPage />);
- expect(await screen.findByRole('alert')).toHaveTextContent('불러오지 못했습니다');
+ expect((await screen.findAllByRole('alert'))[0]).toHaveTextContent(/조회 실패|불러오지 못했습니다/);
  expect(screen.queryByText('다음 단계')).not.toBeInTheDocument();
 });

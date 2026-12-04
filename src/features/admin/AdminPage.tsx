@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GPUOverview } from './GPUOverview';
 import { Card } from '@astryxdesign/core/Card';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -15,6 +16,7 @@ export function AdminPage(){
   <Heading level={1}>장애·복구 관리</Heading>
   <Text color="secondary">사용자 거절, 플랫폼 장애, 직접 주입, 미확정 사건과 복구 흐름을 확인합니다.</Text>
  </VStack></LayoutHeader>} content={<LayoutContent><VStack gap={5}>
+  <GPUOverview />
   <Card padding={4}><HStack gap={4} wrap="wrap">
    <Selector label="원인 구분" width={240} value={origin} onChange={value=>{setOrigin(value);setSelected(null);}} options={[{value:'',label:'전체'},...Object.entries(ORIGINS).map(([value,label])=>({value,label}))]} />
    <TextInput label="작업 ID 필터" value={jobId} onChange={value=>{setJobId(value);setSelected(null);}} placeholder="예: abc123" />
