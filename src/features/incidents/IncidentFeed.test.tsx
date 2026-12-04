@@ -1,0 +1,32 @@
+import { render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { IncidentFeed } from './IncidentFeed';
+afterEach(()=>vi.unstubAllGlobals());
+it('training uses the job-scoped refusal endpoint and hides non-refusal responses', async()=>{
+ const fetchMock=vi.fn(async()=>new Response(JSON.stringify({items:[
+  {id:'u',type:'fault.detected',topic:'gpu.fault',category:'app',suggestedAction:'refuse',origin:'user',time:'2026-12-04T00:00:00Z',generation:1,jobId:'abc123',message:'batch size too large'},
+  {id:'p',type:'job.failed',origin:'platform',time:'2026-12-04T00:00:00Z',message:'private node failure'},
+ ],nextCursor:null})));
+ vi.stubGlobal('fetch',fetchMock);
+ render(<IncidentFeed jobId="abc123" title="사용자 오류·거절 사유" />);
+ expect(await screen.findByText('batch size too large')).toBeInTheDocument();
+ expect(screen.queryByText('private node failure')).not.toBeInTheDocument();
+ expect(fetchMock).toHaveBeenCalledWith('/api/jobs/abc123/incidents',expect.anything());
+});
+
+it('the training right timeline never requests or renders infrastructure and normal lifecycle events', async()=>{
+ const { RunPage }=await import('../training/components/RunOverview');
+ const fetchMock=vi.fn(async(url:string)=>{
+  const body=url.endsWith('/incidents')?{items:[{id:'user-error',type:'fault.detected',topic:'gpu.fault',category:'app',suggestedAction:'refuse',origin:'user',jobId:'abc123',generation:1,time:'2026-12-04T00:00:00Z',message:'reduce batch size'}],nextCursor:null}:
+   url.endsWith('/files')?[]:
+   {id:'abc123',name:'demo',model:'gpt2',strategy:'ddp',gpus:1,status:'FAILED',generation:1,jobsetName:'job-abc123-g0001',queue:'queue-light',phase:'Failed',recoveryCount:1,createdAt:'2026-12-04T00:00:00Z',updatedAt:'2026-12-04T00:00:00Z',progress:null,statusMessage:'private infrastructure failure'};
+  return new Response(JSON.stringify(body));
+ });
+ vi.stubGlobal('fetch',fetchMock);
+ render(<RunPage id="abc123" onBack={()=>{}} />);
+ expect(await screen.findByRole('heading',{name:'사용자 오류 타임라인'})).toBeInTheDocument();
+ expect(await screen.findByText('reduce batch size')).toBeInTheDocument();
+ expect(screen.queryByText('private infrastructure failure')).not.toBeInTheDocument();
+ expect(screen.queryByRole('heading',{name:'실행 기록'})).not.toBeInTheDocument();
+ expect(fetchMock.mock.calls.some(([url])=>url.endsWith('/events'))).toBe(false);
+});

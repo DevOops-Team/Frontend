@@ -1,0 +1,10 @@
+.incident-table-wrap { overflow:auto; max-inline-size:100%; max-block-size:36rem; }
+.incident-table { width:100%; border-collapse:collapse; font-size:.875rem; }
+.incident-table th,.incident-table td { padding:.75rem; text-align:start; vertical-align:top; border-block-end:1px solid light-dark(#ddd,#444); }
+.incident-table th { position:sticky; inset-block-start:0; background:light-dark(#fff,#202020); }
+.incident-table caption { text-align:start; padding-block-end:.75rem; }
+.incident-table td:first-child { white-space:nowrap; }
+.incident-table td:last-child { min-inline-size:15rem; overflow-wrap:anywhere; }
+.incident-table code { overflow-wrap:anywhere; }
+.incident-refusals { margin:0; padding-inline-start:1.25rem; }
+.incident-refusals li { padding-block:.5rem; overflow-wrap:anywhere; }
