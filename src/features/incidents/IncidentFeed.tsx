@@ -101,7 +101,7 @@ function Feed({admin,holdOnly,jobId,includeLifecycle,timeline,title,filters,onSe
   </div>}
   {admin&&!holdOnly&&ordered.length>0&&<div className="incident-table-wrap admin-table-wrap" role="region" aria-label={title} tabIndex={0}>
    <table className="incident-table admin-table admin-incident-table"><caption>{includeLifecycle?'같은 작업의 전체 세대를 시간순으로 표시합니다.':'장애·복구 사건을 최신순으로 표시합니다.'}</caption>
-    <thead><tr>{['작업·세대','사건·판정','원인·사유','위치','발생 시각',...(onSelect?['상세']:[])].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+    <thead><tr>{['작업·세대','사건','결과','원인·사유','위치','발생 시각',...(onSelect?['상세']:[])].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
     <tbody>{ordered.map(event=>{
      const display=describeIncident(event);
      const held=event.type==='recovery.held';
@@ -110,9 +110,8 @@ function Feed({admin,holdOnly,jobId,includeLifecycle,timeline,title,filters,onSe
       <th scope="row"><Text type="code">{event.jobId||'작업 미연결'}</Text>
        <div className="admin-table-secondary">{event.generation==null?'세대 미기록':`세대 ${event.generation}`}</div>
       </th>
-      <td><div className="admin-incident-state"><strong>{display.type}</strong>
-       {display.phase&&<Badge variant={display.phase.tone} label={display.phase.label} />}
-      </div></td>
+      <td><strong>{display.type}</strong></td>
+      <td>{display.phase&&<Badge variant={display.phase.tone} label={display.phase.label} />}</td>
       <td className="admin-incident-reason">{!display.hideListReason&&<>
        <strong>{display.origin}</strong>
        <div className="admin-table-secondary">{display.reason}</div>

@@ -92,7 +92,11 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
  ));
  render(<AdminPage />);
  const row = await screen.findByRole('row',{name:/878e7ffa.*복구 판정/});
- expect(row).toHaveTextContent('복구 미실행');
+ expect(screen.getByRole('columnheader',{name:'사건',exact:true})).toBeInTheDocument();
+ expect(screen.getByRole('columnheader',{name:'결과',exact:true})).toBeInTheDocument();
+ const cells = within(row).getAllByRole('cell');
+ expect(cells[0]).toHaveTextContent(/^복구 판정$/);
+ expect(cells[1]).toHaveTextContent(/^미실행$/);
  expect(row).toHaveTextContent('사용자 요청');
  expect(row).toHaveTextContent('배치 전 사용자 취소');
  expect(row).toHaveTextContent('배치 전');
@@ -115,8 +119,11 @@ it('leaves the cause empty for a completed recovery with no classified origin', 
   url.startsWith('/api/admin/gpus') ? new Response('{}',{status:502}) : Response.json({items:[event],nextCursor:null}),
  ));
  render(<AdminPage />);
- const row = await screen.findByRole('row',{name:/0b24fea4.*복구 완료/});
- expect(within(row).getAllByRole('cell')[1]).toBeEmptyDOMElement();
+ const row = await screen.findByRole('row',{name:/0b24fea4.*복구 판정.*완료/});
+ const cells = within(row).getAllByRole('cell');
+ expect(cells[0]).toHaveTextContent(/^복구 판정$/);
+ expect(cells[1]).toHaveTextContent(/^완료$/);
+ expect(cells[2]).toBeEmptyDOMElement();
  expect(row).not.toHaveTextContent(/미확정|RECOVERED|recovery\.decided|verified placement/);
  await userEvent.click(within(row).getByRole('button',{name:'0b24fea4 자세히 보기'}));
  expect(await screen.findByText('배치·체크포인트 복원·첫 완료 step 확인')).toBeInTheDocument();
