@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -89,11 +89,18 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
       {label:'할당 가능 총량',value:totals.allocatable},
       {label:'컨테이너 요청량',value:requestsKnown?totals.requested:null},
       {label:'미할당 참고',value:requestsKnown?totals.unallocated:null},
-     ].map(({label,value})=><div key={label} className="admin-gpu-stat">
-      <dt><Text type="supporting" color="secondary">{label}</Text></dt>
-      <dd><Text type="large" weight="semibold" hasTabularNumbers>{value===null?'미확인':`${value}개`}</Text></dd>
-     </div>)}
+     ].map(({label,value})=>{
+      const percent=value===null||totals.capacity<=0?0:Math.min(100,Math.max(0,value/totals.capacity*100));
+      const ringStyle={'--gpu-ring-fill':`${percent}%`} as CSSProperties;
+      return <div key={label} className="admin-gpu-stat">
+       <dt><Text type="supporting" color="secondary">{label}</Text></dt>
+       <dd className="admin-gpu-ring" style={ringStyle}>
+        <Text type="large" weight="semibold" hasTabularNumbers>{value===null?'미확인':`${value}개`}</Text>
+       </dd>
+      </div>;
+     })}
     </dl>
+    {totals.capacity>0&&<Text type="supporting" color="secondary">원형 게이지는 등록 GPU 수를 기준으로 표시합니다.</Text>}
     <div className="admin-gpu-overview">
      <div className="admin-gpu-panel">
       <div className="admin-gpu-panel-header">
