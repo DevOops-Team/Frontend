@@ -1,5 +1,6 @@
 import { Fragment, useId, useState } from 'react';
 import { formatDateTime } from '../training/lib/format';
+import { groupIncidents } from './grouping';
 import { describeIncident } from './presentation';
 import type { IncidentEvent } from './types';
 
@@ -9,9 +10,16 @@ function generationLabel(generation: number | null) {
 
 function EventAction({ event, onSelect }: { event: IncidentEvent; onSelect: (event: IncidentEvent) => void }) {
   const held = event.type === 'recovery.held';
-  const label = held ? 'HOLD 상세·조치' : '자세히 보기';
+  const label = held ? '상세 조치' : '자세히 보기';
   return <button type="button" className="incident-event-action" data-hold={held || undefined}
     aria-label={`${event.jobId || event.id} ${label}`} onClick={() => onSelect(event)}>{label}</button>;
+}
+
+function EventTime({ value }: { value: string }) {
+  const [date, clock] = formatDateTime(value).split(' ');
+  return <time className="incident-event-time" dateTime={value}>
+    <span>{date}</span>{' '}<span>{clock}</span>
+  </time>;
 }
 
 function EventResult({ phase }: { phase: ReturnType<typeof describeIncident>['phase'] }) {
@@ -22,20 +30,14 @@ interface Props {
   events: IncidentEvent[];
   title: string;
   includeLifecycle?: boolean;
+  holdOnly?: boolean;
   onSelect?: (event: IncidentEvent) => void;
 }
 
-export function IncidentTable({ events, title, includeLifecycle, onSelect }: Props) {
+export function IncidentTable({ events, title, includeLifecycle, holdOnly, onSelect }: Props) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const id = useId();
-  const groups = new Map<string, IncidentEvent[]>();
-  // The feed is newest-first. Existing details and lifecycle views keep their chronological rows.
-  for (const event of events) {
-    const key = !includeLifecycle && onSelect && event.jobId ? `job:${event.jobId}` : `event:${event.id}`;
-    const group = groups.get(key);
-    if (group) group.push(event);
-    else groups.set(key, [event]);
-  }
+  const groups = groupIncidents(events, !includeLifecycle && Boolean(onSelect));
 
   function toggle(key: string) {
     setExpanded(current => {
@@ -48,14 +50,16 @@ export function IncidentTable({ events, title, includeLifecycle, onSelect }: Pro
 
   return <div className="incident-table-wrap admin-table-wrap" role="region" aria-label={title} tabIndex={0}>
     <table className="incident-table admin-table admin-incident-table">
-      <caption>{includeLifecycle ? '같은 작업의 전체 세대를 시간순으로 표시합니다.' : '불러온 사건을 작업별로 묶어 최신순으로 표시합니다.'}</caption>
+      <caption>{includeLifecycle ? '같은 작업의 전체 세대를 시간순으로 표시합니다.' : '작업별 또는 명시적인 사건 연결 키로 묶어 최신순으로 표시합니다.'}</caption>
       <thead><tr>
         {['작업·세대', '사건', '결과', '원인·사유', '위치', '발생 시각', ...(onSelect ? ['상세'] : [])]
           .map(label => <th key={label} scope="col">{label}</th>)}
       </tr></thead>
       <tbody>{Array.from(groups, ([key, group]) => {
-        const event = group[0];
-        const display = describeIncident(event);
+        if (holdOnly && !group.some(entry => entry.type === 'recovery.held')) return null;
+        const event = (holdOnly ? group.find(entry => entry.type === 'recovery.held') : undefined) || group[0];
+        const groupLabel = event.jobId || '작업 미연결';
+        const display = describeIncident(event, { recoverySummary: true });
         const grouped = group.length > 1;
         const isOpen = expanded.has(key);
         const timelineId = `${id}-${encodeURIComponent(key)}`;
@@ -63,11 +67,11 @@ export function IncidentTable({ events, title, includeLifecycle, onSelect }: Pro
           <tr className="incident-summary-row" data-expanded={isOpen || undefined}>
             <th scope="row">
               {grouped ? <button className="incident-group-toggle" type="button"
-                aria-label={`${event.jobId} 사건 ${group.length}건`} aria-expanded={isOpen}
+                aria-label={`${groupLabel} 사건 ${group.length}건`} aria-expanded={isOpen}
                 aria-controls={timelineId} onClick={() => toggle(key)}>
                 <span className="incident-chevron" aria-hidden="true" />
-                <span><code>{event.jobId}</code><span className="admin-table-secondary incident-group-meta">
-                  {generationLabel(event.generation)} · 사건 {group.length}건
+                <span><code>{groupLabel}</code><span className="admin-table-secondary incident-group-meta">
+                  {generationLabel(event.generation)} · {event.jobId ? '사건' : '연결된 사건'} {group.length}건
                 </span></span>
               </button> : <><code>{event.jobId || '작업 미연결'}</code>
                 <div className="admin-table-secondary">{generationLabel(event.generation)}</div></>}
@@ -79,14 +83,14 @@ export function IncidentTable({ events, title, includeLifecycle, onSelect }: Pro
             </>}</td>
             <td>{display.location}{event.cluster && event.node &&
               <div className="admin-table-secondary">{event.node}</div>}</td>
-            <td className="admin-numeric"><time dateTime={event.time}>{formatDateTime(event.time)}</time></td>
+            <td className="admin-numeric"><EventTime value={event.time} /></td>
             {onSelect && <td className="admin-table-action"><EventAction event={event} onSelect={onSelect} /></td>}
           </tr>
           {grouped && onSelect && <tr id={timelineId} className="incident-history-row" hidden={!isOpen}>
             <td colSpan={7}>
-              {isOpen && <ol className="incident-job-timeline" aria-label={`${event.jobId} 사건 이력`}>
+              {isOpen && <ol className="incident-job-timeline" aria-label={`${groupLabel} 사건 이력`}>
                 {[...group].reverse().map(entry => {
-                  const detail = describeIncident(entry);
+                  const detail = describeIncident(entry, { recoverySummary: true });
                   return <li key={entry.id}>
                     <div className="incident-timeline-main">
                       <div className="incident-timeline-labels">
@@ -98,7 +102,7 @@ export function IncidentTable({ events, title, includeLifecycle, onSelect }: Pro
                     </div>
                     <div className="incident-timeline-context">
                       <span>{detail.location}</span>
-                      <time dateTime={entry.time}>{formatDateTime(entry.time)}</time>
+                      <EventTime value={entry.time} />
                     </div>
                     <EventAction event={entry} onSelect={onSelect} />
                   </li>;

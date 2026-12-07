@@ -28,7 +28,7 @@ it('opens the current EKS GPU Pod job flow inside Admin without going to Trainin
  vi.stubGlobal('fetch',mock);render(<AdminPage />);
  await userEvent.click(await screen.findByRole('button',{name:'training/trainer-0 · abc123 흐름 보기'}));
  expect(await screen.findByRole('heading',{name:'abc123 작업 전체 흐름'})).toBeInTheDocument();
- expect(await screen.findByText('actual recovery flow')).toBeInTheDocument();
+ expect(await screen.findByText('실행: 복구 완료')).toBeInTheDocument();
  expect(screen.getByRole('dialog')).toBeInTheDocument();
  expect(screen.getByText(/eks-a.*세대 2/)).toBeInTheDocument();
  expect(mock.mock.calls.some(([url])=>url.includes('/api/admin/incidents?jobId=abc123&includeLifecycle=true'))).toBe(true);
@@ -69,7 +69,7 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
  expect(screen.getByText(/불러온 범위에 HOLD 사건이 없습니다/)).toBeInTheDocument();
  await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
  expect(await screen.findByText('단계 마감 초과')).toBeInTheDocument();
- await user.click(screen.getByRole('button',{name:'abc123 HOLD 상세·조치'}));
+ await user.click(screen.getByRole('button',{name:'abc123 상세 조치'}));
 
  expect(await screen.findByText(/현재 HOLD 여부 미확인/)).toBeInTheDocument();
  expect(screen.getByRole('dialog')).toHaveTextContent('새 JobSet 제출');
@@ -105,10 +105,10 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
  await userEvent.click(screen.getByText('원본 기록'));
  expect(screen.getByText('IGNORED')).toBeVisible();
  expect(screen.getByText('user_cancelled_before_placement')).toBeVisible();
- expect(screen.queryByRole('button',{name:/HOLD 상세·조치/})).not.toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:/상세 조치/})).not.toBeInTheDocument();
 });
 
-it('leaves the cause empty for a completed recovery with no classified origin', async () => {
+it('shows an unrecorded action and verified execution for a legacy recovery result', async () => {
  const event = {
   id:'recovered-result',type:'recovery.decided',time:'2026-12-07T06:58:39Z',jobId:'0b24fea4',generation:2,
   cluster:'eks-a',node:'',source:'recovery-controller',class:'recovery',origin:'unknown',topic:'recovery.decisions',
@@ -123,7 +123,8 @@ it('leaves the cause empty for a completed recovery with no classified origin', 
  const cells = within(row).getAllByRole('cell');
  expect(cells[0]).toHaveTextContent(/^복구 판정$/);
  expect(cells[1]).toHaveTextContent(/^완료$/);
- expect(cells[2]).toBeEmptyDOMElement();
+ expect(cells[2]).toHaveTextContent('판정: 복구 종류 미기록');
+ expect(cells[2]).toHaveTextContent('실행: 복원 후 학습 재개 확인 완료');
  expect(row).not.toHaveTextContent(/미확정|RECOVERED|recovery\.decided|verified placement/);
  await userEvent.click(within(row).getByRole('button',{name:'0b24fea4 자세히 보기'}));
  expect(await screen.findByText('배치·체크포인트 복원·첫 완료 step 확인')).toBeInTheDocument();
