@@ -85,17 +85,17 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
    {available&&totals&&<>
     <dl className="admin-gpu-stats">
      {[
-      {label:'등록 GPU',value:totals.capacity},
-      {label:'할당 가능 총량',value:totals.allocatable},
-      {label:'컨테이너 요청량',value:requestsKnown?totals.requested:null},
-      {label:'미할당 참고',value:requestsKnown?totals.unallocated:null},
-     ].map(({label,value})=>{
+      {label:'등록 GPU',value:totals.capacity,tone:'registered'},
+      {label:'할당 가능 총량',value:totals.allocatable,tone:'allocatable'},
+      {label:'컨테이너 요청량',value:requestsKnown?totals.requested:null,tone:'requested'},
+      {label:'미할당 참고',value:requestsKnown?totals.unallocated:null,tone:'unallocated'},
+     ].map(({label,value,tone})=>{
       const percent=value===null||totals.capacity<=0?0:Math.min(100,Math.max(0,value/totals.capacity*100));
       const ringStyle={'--gpu-ring-fill':`${percent}%`} as CSSProperties;
       return <div key={label} className="admin-gpu-stat">
        <dt><Text type="supporting" color="secondary">{label}</Text></dt>
-       <dd className="admin-gpu-ring" style={ringStyle}>
-        <Text type="large" weight="semibold" hasTabularNumbers>{value===null?'미확인':`${value}개`}</Text>
+       <dd className="admin-gpu-ring" data-tone={tone} style={ringStyle}>
+        <span className="admin-gpu-ring-value" data-unknown={value===null||undefined}>{value===null?'미확인':`${value}개`}</span>
        </dd>
       </div>;
      })}
