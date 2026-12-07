@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { LossHistory } from '../types';
-import { LossChart } from './LossChart';
+import { LossChart as Chart } from './LossChart';
+import { useLossHistory } from './runData';
+
+// 화면처럼 조회 훅과 그래프를 같이 쓴다.
+function LossChart({ jobId, live }: { jobId: string; live: boolean }) {
+  return <Chart loss={useLossHistory(jobId, live)} />;
+}
 
 function respond(body: LossHistory | null, status = 200) {
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body ?? { error: 'loss metrics' }), { status }));

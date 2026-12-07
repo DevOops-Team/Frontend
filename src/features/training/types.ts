@@ -189,6 +189,18 @@ export interface TrainedModel {
   files: TrainedModelFile[];
 }
 
+// GET /api/jobs/:id/checkpoints (GPU-369): 승인된 체크포인트 전부, step 순. 학습 중에도 조회된다.
+// 하나를 고르면 GET /api/jobs/:id/checkpoints/:generation/:step 이 TrainedModel 형식으로 파일 목록을 준다.
+export interface Checkpoint {
+  generation: number;
+  step: number;
+  format: string;
+  worldSize: number;
+  sizeBytes: number;
+  approvedAt: string;
+}
+export interface CheckpointList { jobId: string; checkpoints: Checkpoint[] }
+
 // GET /api/jobs/:id/loss (GPU-367): 이동평균 loss 곡선, step 순.
 // step_average: 최근 100 step 평균 · time_average: 최근 5분 표본 평균 (예전 trainer 이미지) · none: 아직 없음
 export interface LossPoint { step: number; loss: number }
