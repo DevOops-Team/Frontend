@@ -7,25 +7,31 @@ import { Layout, LayoutContent, LayoutHeader, VStack } from '@astryxdesign/core/
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { IncidentFeed } from '../incidents/IncidentFeed';
 import { ORIGINS, type IncidentEvent } from '../incidents/types';
+import { HoldDetails } from './HoldDetails';
 import './gpu.css';
 
 export function AdminPage(){
  const [origin,setOrigin]=useState('');
+ const [holdOnly,setHoldOnly]=useState(false);
  const [jobId,setJobId]=useState('');
  const [selected,setSelected]=useState<IncidentEvent|null>(null);
  const [gpuJob,setGPUJob]=useState<GPUJobSelection|null>(null);
  const detail=useRef<HTMLDivElement>(null);
- useEffect(()=>{if(selected)detail.current?.scrollIntoView?.({block:'start'});},[selected]);
+ useEffect(()=>{if(selected&&selected.type!=='recovery.held')detail.current?.scrollIntoView?.({block:'start'});},[selected]);
  const clearDetail=()=>{setSelected(null);setGPUJob(null);};
  return <Layout height="fill" contentWidth={1440} header={<LayoutHeader hasDivider>
   <Heading level={1}>장애·복구 관리</Heading>
  </LayoutHeader>} content={<LayoutContent><div className="admin-dashboard">
   <GPUOverview onClusterChange={()=>setGPUJob(null)} onOpenJob={job=>{setSelected(null);setGPUJob(job);}} />
   <section className="admin-section" aria-label="장애·복구 사건">
-   <IncidentFeed admin origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
+   <IncidentFeed admin holdOnly={holdOnly} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
     filters={<div className="admin-incident-filters" role="group" aria-label="장애·복구 필터">
      <Selector label="원인 구분" width={180} value={origin} onChange={value=>{setOrigin(value);clearDetail();}} options={[{value:'',label:'전체'},...Object.entries(ORIGINS).map(([value,label])=>({value,label}))]} />
      <TextInput label="작업 ID 필터" value={jobId} onChange={value=>{setJobId(value);clearDetail();}} placeholder="예: abc123" />
+     <label className="admin-hold-filter">
+      <input type="checkbox" checked={holdOnly} onChange={event=>{setHoldOnly(event.target.checked);clearDetail();}} />
+      HOLD만 보기
+     </label>
     </div>} />
   </section>
   <div ref={detail} className="admin-details">
@@ -35,7 +41,8 @@ export function AdminPage(){
     <IncidentFeed key={`${gpuJob.cluster}/${gpuJob.jobId}`} admin jobId={gpuJob.jobId} includeLifecycle title={`${gpuJob.jobId} 작업 전체 흐름`} />
    </VStack></LayoutContent>} />
   </Dialog>}
-  {selected&&<VStack gap={3}>
+  {selected?.type==='recovery.held'&&<HoldDetails key={selected.id} event={selected} onClose={()=>setSelected(null)} />}
+  {selected&&selected.type!=='recovery.held'&&<VStack gap={3}>
    <Text>선택한 사건: {selected.id} · {selected.type} · {selected.message}</Text>
    {selected.jobId||selected.recoveryId?<IncidentFeed key={selected.id} admin jobId={selected.jobId} recoveryId={selected.jobId?undefined:selected.recoveryId} includeLifecycle title={selected.jobId?`${selected.jobId} 작업 전체 흐름`:`${selected.recoveryId} 복구 흐름`} />:<Text>연결된 작업·복구 ID가 없어 이 사건만 표시합니다. 노드나 시각만으로 다른 작업을 연결하지 않습니다.</Text>}
   </VStack>}
