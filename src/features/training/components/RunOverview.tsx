@@ -25,7 +25,7 @@ import { checkpointKey } from '../lib/lossChart';
 import { RestartJobButton } from './RestartJob';
 import { StopJobButton } from './StopJob';
 import { TrainedModelPanel } from './TrainedModel';
-import { IncidentFeed } from '@/features/incidents/IncidentFeed';
+import { JobTimeline } from './JobTimeline';
 
 export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files: JobFile[]; onBack: () => void; onChanged?: () => void }) {
   const progress = runProgress(job);
@@ -40,11 +40,11 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
   const isWide = useMediaQuery('(min-width: 1100px)');
   const stageStatus = (st: string) => st === 'done' ? 'success' as const : st === 'error' ? 'error' as const : st === 'active' ? 'accent' as const : undefined;
 
-  const history = <IncidentFeed jobId={job.id} timeline title="타임라인" />;
-
   // 진행 카드 아래: 1열 loss 이동평균 그래프, 2열 Step · 마지막 체크포인트 · 클러스터 (GPU-367). 좁으면 위아래로.
   const twoColumns = useMediaQuery('(min-width: 900px)');
   const live = job.status !== 'SUCCEEDED' && job.status !== 'CANCELLED' && job.status !== 'FAILED';
+  // 오른쪽 타임라인: 시작 · 사용자 중단 · 다시 시작 요청 · 재개 · 완료 · 학습 실패 (GPU-368)
+  const history = <JobTimeline jobId={job.id} live={live} />;
   // 중간 체크포인트 (GPU-369): 그래프 눈금과 목록 어느 쪽에서 골라도 같은 체크포인트가 선택된다.
   const loss = useLossHistory(job.id, live);
   const ckpts = useCheckpoints(job.id, live);
