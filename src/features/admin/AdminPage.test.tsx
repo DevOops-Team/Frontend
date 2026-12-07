@@ -108,7 +108,7 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
  expect(screen.queryByRole('button',{name:/상세 조치/})).not.toBeInTheDocument();
 });
 
-it('leaves the cause empty for a completed recovery with no classified origin', async () => {
+it('shows an unrecorded action and verified execution for a legacy recovery result', async () => {
  const event = {
   id:'recovered-result',type:'recovery.decided',time:'2026-12-07T06:58:39Z',jobId:'0b24fea4',generation:2,
   cluster:'eks-a',node:'',source:'recovery-controller',class:'recovery',origin:'unknown',topic:'recovery.decisions',
@@ -123,7 +123,8 @@ it('leaves the cause empty for a completed recovery with no classified origin', 
  const cells = within(row).getAllByRole('cell');
  expect(cells[0]).toHaveTextContent(/^복구 판정$/);
  expect(cells[1]).toHaveTextContent(/^완료$/);
- expect(cells[2]).toBeEmptyDOMElement();
+ expect(cells[2]).toHaveTextContent('판정: 복구 종류 미기록');
+ expect(cells[2]).toHaveTextContent('실행: 복원 후 학습 재개 확인 완료');
  expect(row).not.toHaveTextContent(/미확정|RECOVERED|recovery\.decided|verified placement/);
  await userEvent.click(within(row).getByRole('button',{name:'0b24fea4 자세히 보기'}));
  expect(await screen.findByText('배치·체크포인트 복원·첫 완료 step 확인')).toBeInTheDocument();

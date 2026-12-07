@@ -58,9 +58,47 @@ const REASONS: Record<string, string> = {
   classifier_refuse: '분류기가 자동 복구를 거절함',
 };
 
-export function describeIncident(event: IncidentEvent) {
+
+const RECOVERY_ACTIONS: Record<string, string> = {
+  RETRY_GROUP: '학습 그룹 재시작',
+  QUARANTINE_AND_RETRY: '문제 노드 제외 후 재배치',
+  FENCE_AND_EVACUATE: '다른 클러스터로 대피',
+  restartInPlace: '학습 그룹 재시작',
+  moveToSpare: '문제 노드 제외 후 재배치',
+  evacuateCluster: '다른 클러스터로 대피',
+  moveToOtherCluster: '다른 클러스터로 이전',
+  HOLD: '복구 보류', NEEDS_CONFIG_FIX: '설정 수정 필요', NONE: '복구 실행 안 함',
+};
+const RECOVERY_EXECUTION: Record<string, string> = {
+  RECEIVED: '접수 · 아직 실행 전', CLAIMED: '복구 권한 확보 · 아직 재배치 전',
+  REQUESTED: '재배치 요청됨 · 재개 완료 전', GENERATION_ADVANCED: '세대 변경 · 옛 실행 종료 확인 중',
+  OLD_RUN_STOPPED: '옛 실행 종료 확인 · 새 실행 제출 대기',
+  NEW_RUN_SUBMITTED: '새 실행 제출됨 · 학습 재개 확인 전',
+  RESUMING: '복원 후 학습 진행 확인 중',
+  RECOVERED: '복원 후 학습 재개 확인 완료', COMPLETED: '복구 완료',
+  IGNORED: '미실행', STALE: '옛 세대 사건 · 미실행', REJECTED: '복구 거절 · 미실행',
+  HOLD: '보류 · 실행 완료 아님', REVIEW: '검토 대기 · 실행 완료 아님',
+  FAILED: '복구 실패', OBSERVED: '관찰만 수행 · 미실행',
+};
+
+function recoveryDecision(event: IncidentEvent) {
+  if (event.type !== 'recovery.decided' && event.type !== 'recovery.completed') return;
+  const action = event.recoveryAction || (Object.hasOwn(RECOVERY_ACTIONS, event.phase) ? event.phase : '');
+  const terminal = ['RECOVERED', 'COMPLETED', 'IGNORED', 'STALE', 'REJECTED', 'HOLD', 'FAILED', 'OBSERVED'];
+  const state = event.recoveryState && terminal.includes(event.recoveryState) ? event.recoveryState
+    : Object.hasOwn(RECOVERY_EXECUTION, event.phase) ? event.phase
+      : event.recoveryState || (event.type === 'recovery.completed' ? 'COMPLETED' : '');
+  return {
+    action: Object.hasOwn(RECOVERY_ACTIONS, action) ? RECOVERY_ACTIONS[action] : '복구 종류 미기록',
+    execution: Object.hasOwn(RECOVERY_EXECUTION, state) ? RECOVERY_EXECUTION[state] : '실행 상태 미기록',
+  };
+}
+
+export function describeIncident(event: IncidentEvent, { recoverySummary = false } = {}) {
   const type = Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록';
-  const phase = Object.hasOwn(PHASES, event.phase) ? PHASES[event.phase]
+  const resultPhase = (event.type === 'recovery.decided' || event.type === 'recovery.completed')
+    ? event.recoveryState || event.phase : event.phase;
+  const phase = Object.hasOwn(PHASES, resultPhase) ? PHASES[resultPhase]
     : event.type === 'recovery.held' ? PHASES.HOLD
       : event.type === 'recovery.completed' ? PHASES.COMPLETED : undefined;
   const cancelledBeforePlacement = event.reason === 'user_cancelled_before_placement' || event.message === 'user_cancelled_before_placement';
@@ -71,16 +109,15 @@ export function describeIncident(event: IncidentEvent) {
   // Identifiers and undeclared machine codes remain available in the raw event details.
   const reasonText = reason || (message && message !== event.type && !/^[a-z0-9_.-]+$/i.test(message) ? message : '—');
 
-  const recoveryCompleted = event.type === 'recovery.completed' ||
-    (event.type === 'recovery.decided' && (event.phase === 'RECOVERED' || event.phase === 'COMPLETED'));
+  const decision = recoverySummary && !cancelledBeforePlacement ? recoveryDecision(event) : undefined;
 
   return {
     type,
-    hideListReason: recoveryCompleted && (!event.origin || event.origin === 'unknown'),
+    hideListReason: false,
     phase,
-    origin: cancelledBeforePlacement || event.type === 'job.cancelled'
+    origin: decision ? `판정: ${decision.action}` : cancelledBeforePlacement || event.type === 'job.cancelled'
       ? '사용자 요청' : ORIGINS[event.origin] || '미확정',
-    reason: reasonText,
+    reason: decision ? `실행: ${decision.execution}` : reasonText,
     location: event.cluster || event.node || (cancelledBeforePlacement ? '배치 전' : '위치 미기록'),
   };
 }

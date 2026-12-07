@@ -3,6 +3,7 @@ export interface IncidentEvent {
  id: string; type: string; time: string; jobId?: string; generation: number | null;
  cluster: string; node: string; source: string; class: string;
  origin: 'user' | 'platform' | 'injected' | 'unknown'; category: string;
+ recoveryAction?: string; recoveryState?: string;
  recoveryId: string; phase: string; reason: string; message: string;
 }
 

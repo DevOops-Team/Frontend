@@ -62,7 +62,7 @@ export function IncidentTable({ events, title, includeLifecycle, onSelect }: Pro
       </tr></thead>
       <tbody>{Array.from(groups, ([key, group]) => {
         const event = group[0];
-        const display = describeIncident(event);
+        const display = describeIncident(event, { recoverySummary: true });
         const grouped = group.length > 1;
         const isOpen = expanded.has(key);
         const timelineId = `${id}-${encodeURIComponent(key)}`;
@@ -93,7 +93,7 @@ export function IncidentTable({ events, title, includeLifecycle, onSelect }: Pro
             <td colSpan={7}>
               {isOpen && <ol className="incident-job-timeline" aria-label={`${event.jobId} 사건 이력`}>
                 {[...group].reverse().map(entry => {
-                  const detail = describeIncident(entry);
+                  const detail = describeIncident(entry, { recoverySummary: true });
                   return <li key={entry.id}>
                     <div className="incident-timeline-main">
                       <div className="incident-timeline-labels">
