@@ -113,8 +113,10 @@ function Feed({admin,holdOnly,jobId,includeLifecycle,timeline,title,filters,onSe
       <td><div className="admin-incident-state"><strong>{display.type}</strong>
        {display.phase&&<Badge variant={display.phase.tone} label={display.phase.label} />}
       </div></td>
-      <td className="admin-incident-reason"><strong>{display.origin}</strong>
+      <td className="admin-incident-reason">{!display.hideListReason&&<>
+       <strong>{display.origin}</strong>
        <div className="admin-table-secondary">{display.reason}</div>
+      </>}
       </td>
       <td>{display.location}
        {event.cluster&&event.node&&<div className="admin-table-secondary">{event.node}</div>}

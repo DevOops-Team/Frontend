@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminPage } from './AdminPage';
@@ -104,7 +104,7 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
  expect(screen.queryByRole('button',{name:/HOLD 상세·조치/})).not.toBeInTheDocument();
 });
 
-it('shows the live recovery example with a Korean outcome and the 자세히 보기 button', async () => {
+it('leaves the cause empty for a completed recovery with no classified origin', async () => {
  const event = {
   id:'recovered-result',type:'recovery.decided',time:'2026-12-07T06:58:39Z',jobId:'0b24fea4',generation:2,
   cluster:'eks-a',node:'',source:'recovery-controller',class:'recovery',origin:'unknown',topic:'recovery.decisions',
@@ -116,7 +116,8 @@ it('shows the live recovery example with a Korean outcome and the 자세히 보�
  ));
  render(<AdminPage />);
  const row = await screen.findByRole('row',{name:/0b24fea4.*복구 완료/});
- expect(row).toHaveTextContent('배치·체크포인트 복원·첫 완료 step 확인');
- expect(row).not.toHaveTextContent(/RECOVERED|recovery\.decided|verified placement/);
- expect(screen.getByRole('button',{name:'0b24fea4 자세히 보기'})).toBeInTheDocument();
+ expect(within(row).getAllByRole('cell')[1]).toBeEmptyDOMElement();
+ expect(row).not.toHaveTextContent(/미확정|RECOVERED|recovery\.decided|verified placement/);
+ await userEvent.click(within(row).getByRole('button',{name:'0b24fea4 자세히 보기'}));
+ expect(await screen.findByText('배치·체크포인트 복원·첫 완료 step 확인')).toBeInTheDocument();
 });

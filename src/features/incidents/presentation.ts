@@ -70,8 +70,12 @@ export function describeIncident(event: IncidentEvent) {
   // Identifiers and undeclared machine codes remain available in the raw event details.
   const reasonText = reason || (message && message !== event.type && !/^[a-z0-9_.-]+$/i.test(message) ? message : '—');
 
+  const recoveryCompleted = event.type === 'recovery.completed' ||
+    (event.type === 'recovery.decided' && (event.phase === 'RECOVERED' || event.phase === 'COMPLETED'));
+
   return {
     type,
+    hideListReason: recoveryCompleted && (!event.origin || event.origin === 'unknown'),
     phase,
     origin: cancelledBeforePlacement || event.type === 'job.cancelled'
       ? '사용자 요청' : ORIGINS[event.origin] || '미확정',
