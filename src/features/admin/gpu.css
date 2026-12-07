@@ -234,3 +234,24 @@
   background: color-mix(in srgb, currentColor 5%, transparent);
   border-radius: .375rem;
 }
+
+.incident-table.admin-incident-table { min-inline-size: 46rem; }
+
+.admin-incident-table .admin-table-action {
+  min-inline-size: 0;
+  text-align: end;
+}
+
+.admin-incident-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .5rem;
+}
+
+.admin-incident-raw summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.admin-incident-raw dl { margin-block-start: .75rem; }

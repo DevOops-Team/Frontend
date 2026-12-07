@@ -42,6 +42,10 @@ const REASONS: Record<string, { label: string; action: string; evidence?: string
   ambiguous_job_failure: { label: '작업 실패와 연결할 장애 사건을 특정할 수 없음', action: '관련 사건 대조' },
 };
 
+export function holdReasonLabel(code: string) {
+  return Object.hasOwn(REASONS, code) ? REASONS[code].label : undefined;
+}
+
 export function describeHold(event: IncidentEvent) {
   const reason = Object.hasOwn(REASONS, event.reason) ? REASONS[event.reason] : undefined;
   return {
