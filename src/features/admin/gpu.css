@@ -167,3 +167,70 @@
   .admin-section-header { align-items: start; }
   .admin-gpu-controls { inline-size: 100%; justify-content: space-between; }
 }
+
+.admin-hold-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  align-self: end;
+  min-block-size: 2.5rem;
+  cursor: pointer;
+}
+
+.incident-table.admin-hold-table { min-inline-size: 38rem; }
+.admin-hold-table tbody tr { cursor: pointer; }
+.admin-hold-table tbody tr:hover,
+.admin-hold-table tbody tr:focus-within { background: color-mix(in srgb, currentColor 6%, transparent); }
+
+.admin-hold-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .5rem 1rem;
+  margin: 0;
+}
+
+.admin-hold-facts dt { font-weight: 600; }
+.admin-hold-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.admin-hold-controls {
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  border-radius: .625rem;
+  padding: 1rem;
+}
+
+.admin-hold-controls-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .625rem;
+  justify-content: space-between;
+}
+
+.admin-hold-action,
+.admin-hold-note {
+  display: grid;
+  gap: .5rem;
+}
+
+.admin-hold-note textarea {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: .375rem;
+  padding: .5rem .625rem;
+  resize: vertical;
+}
+
+.admin-hold-feedback,
+.admin-hold-request-status {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-hold-request-status {
+  font-size: .875rem;
+  padding: .625rem .75rem;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  border-radius: .375rem;
+}

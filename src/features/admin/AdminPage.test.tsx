@@ -44,3 +44,38 @@ it('keeps the incident filter focused while the request changes', async () => {
  expect(filter).toHaveFocus();
  expect(filter).toHaveValue('abc123');
 });
+
+it('filters HOLD history, keeps pagination usable, and opens the matching recovery details', async () => {
+ const event = {
+  id:'held-1',type:'recovery.held',time:'2026-12-04T01:02:03Z',jobId:'abc123',generation:1,
+  cluster:'eks-a',node:'node-1',source:'recovery-controller',class:'recovery',origin:'unknown',
+  topic:'recovery.decisions',suggestedAction:'',category:'',recoveryId:'recovery-1',
+  phase:'OLD_RUN_STOPPED',reason:'stage_timeout',message:'stage deadline exceeded: OLD_RUN_STOPPED',
+ };
+ const fault = {...event,id:'fault-1',type:'fault.detected',message:'장애 감지'};
+ const fetchMock = vi.fn(async (url:string) => url.startsWith('/api/admin/holds/')
+ ? new Response('{}', { status: 503 }) : new Response(JSON.stringify(
+  url.includes('recoveryId=recovery-1') ? {items:[event],nextCursor:null}
+  : url.includes('cursor=older') ? {items:[event],nextCursor:null}
+  : {items:[fault],nextCursor:'older'},
+ )));
+ vi.stubGlobal('fetch', fetchMock);
+ const user = userEvent.setup();
+ render(<AdminPage />);
+
+ expect(await screen.findByText('장애 감지')).toBeInTheDocument();
+ await user.click(screen.getByRole('checkbox',{name:'HOLD만 보기'}));
+ expect(screen.queryByText('장애 감지')).not.toBeInTheDocument();
+ expect(screen.getByText(/불러온 범위에 HOLD 사건이 없습니다/)).toBeInTheDocument();
+ await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
+ expect(await screen.findByText('단계 마감 초과')).toBeInTheDocument();
+ await user.click(screen.getByRole('button',{name:'abc123 HOLD 상세'}));
+
+ expect(await screen.findByText(/현재 HOLD 여부 미확인/)).toBeInTheDocument();
+ expect(screen.getByRole('dialog')).toHaveTextContent('새 JobSet 제출');
+ expect(screen.getByRole('dialog')).toHaveTextContent('2차 ACK');
+ expect(screen.getByRole('dialog')).toHaveTextContent('held-1');
+ expect(await screen.findByRole('heading',{name:'같은 복구 ID의 사건 이력'})).toBeInTheDocument();
+ expect(fetchMock.mock.calls.some(([url])=>url.includes('recoveryId=recovery-1&includeLifecycle=true'))).toBe(true);
+ expect(screen.queryByRole('button',{name:'재검토 요청'})).not.toBeInTheDocument();
+});
