@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -9,7 +10,7 @@ import './incidents.css';
 import { ORIGINS, type IncidentEvent } from './types';
 
 interface Page { items: IncidentEvent[]; nextCursor: string | null }
-interface Props { admin?: boolean; jobId?: string; origin?: string; recoveryId?: string; includeLifecycle?: boolean; timeline?: boolean; title: string; onSelect?: (event: IncidentEvent) => void }
+interface Props { admin?: boolean; jobId?: string; origin?: string; recoveryId?: string; includeLifecycle?: boolean; timeline?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
 
 
 async function readPage(url: string, signal: AbortSignal): Promise<Page> {
@@ -28,10 +29,16 @@ export function IncidentFeed(props: Props) {
  if (props.includeLifecycle) params.set('includeLifecycle','true');
  const base = props.admin ? '/api/admin/incidents' : `/api/jobs/${encodeURIComponent(props.jobId ?? '')}/incidents`;
  const url = `${base}${params.size ? `?${params}` : ''}`;
- return <Feed key={url} {...props} url={url} />;
+ const feed = <Feed key={url} {...props} url={url} />;
+ if (!props.filters) return feed;
+ return <Card padding={5}><VStack gap={3}>
+  <Heading level={2}>{props.title}</Heading>
+  {props.filters}
+  {feed}
+ </VStack></Card>;
 }
 
-function Feed({admin,jobId,includeLifecycle,timeline,title,onSelect,url}: Props & {url:string}) {
+function Feed({admin,jobId,includeLifecycle,timeline,title,filters,onSelect,url}: Props & {url:string}) {
  const [page,setPage] = useState<Page | null>(null);
  const [error,setError] = useState('');
  const [busy,setBusy] = useState(true);
@@ -63,26 +70,30 @@ function Feed({admin,jobId,includeLifecycle,timeline,title,onSelect,url}: Props 
  // Defence against stale/misconfigured servers: training renders only the classifier's explicit app/refuse contract.
  const items=(page?.items??[]).filter(e=>admin || (e.jobId===jobId&&e.origin==='user'&&e.topic==='gpu.fault'&&e.type==='fault.detected'&&e.category==='app'&&e.suggestedAction==='refuse'));
  const ordered=(includeLifecycle||timeline)?[...items].reverse():items;
- return <Card padding={5}><VStack gap={3}>
-  <HStack vAlign="center" gap={3}><StackItem size="fill"><Heading level={2}>{title}</Heading></StackItem>
+ const content = <VStack gap={3}>
+  <HStack vAlign="center" gap={3}><StackItem size="fill">{!filters&&<Heading level={2}>{title}</Heading>}</StackItem>
    <Button label="새로고침" aria-label={`${title} 새로고침`} variant="secondary" size="sm" onClick={()=>{controller.current?.abort();expanded.current=false;setViewingHistory(false);setBusy(true);setRefresh(n=>n+1);}} />
   </HStack>
   {error&&<Banner status="error" role="alert" title="기록을 불러오지 못했습니다" description={error} />}
   {!page&&busy&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
   {page&&items.length===0&&<Text color="secondary">{admin?'해당하는 장애·복구 기록이 없습니다.':'분류기가 app/refuse로 판정한 사용자 오류가 없습니다.'}</Text>}
-  {admin&&ordered.length>0&&<div className="incident-table-wrap" role="region" aria-label={title} tabIndex={0}>
-   <table className="incident-table"><caption>{includeLifecycle?'같은 작업의 전체 세대를 시간순으로 표시합니다.':'장애·복구 사건을 최신순으로 표시합니다.'}</caption>
-    <thead><tr>{['시각','작업·세대','원인 구분','사건·단계','위치','사유'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+  {admin&&ordered.length>0&&<div className="incident-table-wrap admin-table-wrap" role="region" aria-label={title} tabIndex={0}>
+   <table className="incident-table admin-table admin-incident-table"><caption>{includeLifecycle?'같은 작업의 전체 세대를 시간순으로 표시합니다.':'장애·복구 사건을 최신순으로 표시합니다.'}</caption>
+    <thead><tr>{['시각','작업·세대','원인 구분','사건·단계','위치','사유',...(onSelect?['작업 흐름']:[])].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
     <tbody>{ordered.map(e=><tr key={e.id}>
      <td><time dateTime={e.time}>{formatDateTime(e.time)}</time></td>
-     <td>{onSelect?<Button label={`${e.jobId||e.id} 흐름 보기`} variant="ghost" size="sm" onClick={()=>onSelect(e)} />:<Text type="code">{e.jobId||'작업 미연결'}</Text>}<div>세대 {e.generation??'미확정'}</div></td>
-     <td>{ORIGINS[e.origin]??'미확정'}</td><td><code>{e.type}</code><div>{e.phase}</div>{e.recoveryId&&<small>복구 ID: {e.recoveryId}</small>}</td>
-     <td>{e.cluster||'-'}<div>{e.node||'-'}</div></td><td>{e.message}{e.reason&&e.reason!==e.message&&<div><code>{e.reason}</code></div>}</td>
+     <td><Text type="code">{e.jobId||'작업 미연결'}</Text><div className="admin-table-secondary">세대 {e.generation??'미확정'}</div></td>
+     <td><Badge variant={e.origin==='user'?'error':e.origin==='platform'?'info':e.origin==='injected'?'warning':'neutral'} label={ORIGINS[e.origin]??'미확정'} /></td>
+     <td><code>{e.type}</code><div className="admin-table-secondary">{e.phase}{e.recoveryId&&<div>복구 ID: {e.recoveryId}</div>}</div></td>
+     <td>{e.cluster||'-'}<div className="admin-table-secondary">{e.node||'-'}</div></td>
+     <td className="admin-incident-reason">{e.message}{e.reason&&e.reason!==e.message&&<div className="admin-table-secondary"><code>{e.reason}</code></div>}</td>
+     {onSelect&&<td className="admin-table-action"><Button label="흐름 보기" aria-label={`${e.jobId||e.id} 흐름 보기`} variant="secondary" size="sm" onClick={()=>onSelect(e)} /></td>}
     </tr>)}</tbody>
    </table>
   </div>}
   {!admin&&ordered.length>0&&<ol className="incident-refusals">{ordered.map(e=><li key={e.id}><strong>{e.message}</strong><p>세대 {e.generation??'-'} · <time dateTime={e.time}>{formatDateTime(e.time)}</time></p>{e.reason&&e.reason!==e.message&&<code>{e.reason}</code>}</li>)}</ol>}
   {page?.nextCursor&&<Button label="이전 기록 더 보기" variant="secondary" isDisabled={busy} onClick={()=>{void more();}} />}
   {viewingHistory&&<Text type="supporting">이전 기록을 보는 동안 자동 갱신을 멈춥니다. 새로고침하면 최신 기록으로 돌아갑니다.</Text>}
- </VStack></Card>;
+ </VStack>;
+ return filters ? content : <Card padding={5}>{content}</Card>;
 }

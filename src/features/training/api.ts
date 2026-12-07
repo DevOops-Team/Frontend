@@ -1,4 +1,4 @@
-import type { CreatedJob, FilePreview, Job, JobEvent, JobFile, JobStatus, SubmitSpec, TrainedModel, TrainingOptions, UploadTicket } from './types';
+import type { CreatedJob, FilePreview, Job, JobEvent, JobFile, JobStatus, LossHistory, SubmitSpec, TrainedModel, TrainingOptions, UploadTicket } from './types';
 import { hashFile, type FileHash } from './lib/sha256';
 import { forgetHeldProgress, holdProgress } from './lib/progress';
 
@@ -61,6 +61,7 @@ export const listJobs = async () => (await items<Job>('/api/jobs')).map(holdProg
 export const getJob = async (id: string) => holdProgress(await request<Job>(`/api/jobs/${seg(id)}`));
 export const jobEvents = (id: string) => request<JobEvent[]>(`/api/jobs/${seg(id)}/events`);
 export const jobFiles = (id: string) => request<JobFile[]>(`/api/jobs/${seg(id)}/files`);
+export const jobLoss = (id: string) => request<LossHistory>(`/api/jobs/${seg(id)}/loss`);
 export const jobFile = (id: string, kind: string, name: string) => preview(`/api/jobs/${seg(id)}/files/${seg(kind)}/${seg(name)}`);
 
 // 학습 완료 모델. 학습 중이면 409 NOT_FINISHED, 승인 체크포인트가 없으면 404.

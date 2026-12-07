@@ -18,6 +18,7 @@ import { formatDuration } from '../lib/upload';
 import { STATUS_LABEL, runProgress, stepsPerEpoch, uiState } from '../lib/progress';
 import type { Job, JobFile } from '../types';
 import { FileList } from './FileList';
+import { LossChart } from './LossChart';
 import { RestartJobButton } from './RestartJob';
 import { StopJobButton } from './StopJob';
 import { TrainedModelPanel } from './TrainedModel';
@@ -37,6 +38,16 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
   const stageStatus = (st: string) => st === 'done' ? 'success' as const : st === 'error' ? 'error' as const : st === 'active' ? 'accent' as const : undefined;
 
   const history = <IncidentFeed jobId={job.id} timeline title="타임라인" />;
+
+  // 진행 카드 아래: 1열 loss 이동평균 그래프, 2열 Step · 마지막 체크포인트 · 클러스터 (GPU-367). 좁으면 위아래로.
+  const twoColumns = useMediaQuery('(min-width: 900px)');
+  const live = job.status !== 'SUCCEEDED' && job.status !== 'CANCELLED' && job.status !== 'FAILED';
+  const lossChart = <LossChart jobId={job.id} live={live} />;
+  const runFacts = <MetadataList>
+    <MetadataListItem label="Step"><Text hasTabularNumbers>{p && p.totalSteps > 0 ? `${p.step.toLocaleString('en-US')} / ${p.totalSteps.toLocaleString('en-US')}` : '-'}</Text></MetadataListItem>
+    <MetadataListItem label="마지막 체크포인트"><Text hasTabularNumbers>{p && p.lastCheckpointStep > 0 ? p.lastCheckpointStep.toLocaleString('en-US') : '-'}</Text></MetadataListItem>
+    <MetadataListItem label="클러스터"><Text type="code">{job.cluster ?? '-'}</Text></MetadataListItem>
+  </MetadataList>;
 
   return <>
     <Layout
@@ -67,12 +78,9 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
                 {progress.stages.map((st, i) => <Step key={st.label} step={i} label={st.label} status={stageStatus(st.state)} description={st.state === 'done' ? '완료' : st.state === 'active' ? (job.status === 'QUEUED' ? '대기 중' : '진행 중') : st.state === 'error' ? '실패' : '대기'} />)}
               </Stepper>
               <Text color="secondary">{caption}</Text>
-              <MetadataList columns={4}>
-                <MetadataListItem label="Step"><Text hasTabularNumbers>{p && p.totalSteps > 0 ? `${p.step} / ${p.totalSteps}` : '-'}</Text></MetadataListItem>
-                <MetadataListItem label="Loss"><Text hasTabularNumbers>{p && p.step > 0 ? p.loss.toFixed(4) : '-'}</Text></MetadataListItem>
-                <MetadataListItem label="마지막 체크포인트"><Text hasTabularNumbers>{p && p.lastCheckpointStep > 0 ? p.lastCheckpointStep : '-'}</Text></MetadataListItem>
-                <MetadataListItem label="클러스터"><Text type="code">{job.cluster ?? '-'}</Text></MetadataListItem>
-              </MetadataList>
+              {twoColumns
+                ? <HStack gap={6} vAlign="start"><StackItem size="fill">{lossChart}</StackItem><div style={{ width: 240, flexShrink: 0 }}>{runFacts}</div></HStack>
+                : <VStack gap={4}>{lossChart}{runFacts}</VStack>}
             </VStack>
           </Card>
           <TrainedModelPanel job={job} />

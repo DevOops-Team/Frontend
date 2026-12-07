@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { GPUOverview, type GPUJobSelection } from './GPUOverview';
-import { Card } from '@astryxdesign/core/Card';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
-import { HStack, Layout, LayoutContent, LayoutHeader, VStack } from '@astryxdesign/core/Layout';
+import { Layout, LayoutContent, LayoutHeader, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { IncidentFeed } from '../incidents/IncidentFeed';
 import { ORIGINS, type IncidentEvent } from '../incidents/types';
+import './gpu.css';
 
 export function AdminPage(){
  const [origin,setOrigin]=useState('');
@@ -16,17 +16,19 @@ export function AdminPage(){
  const [gpuJob,setGPUJob]=useState<GPUJobSelection|null>(null);
  const detail=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(selected)detail.current?.scrollIntoView?.({block:'start'});},[selected]);
- return <Layout height="fill" contentWidth={1440} header={<LayoutHeader hasDivider><VStack gap={2}>
+ const clearDetail=()=>{setSelected(null);setGPUJob(null);};
+ return <Layout height="fill" contentWidth={1440} header={<LayoutHeader hasDivider>
   <Heading level={1}>장애·복구 관리</Heading>
-  <Text color="secondary">사용자 거절, 플랫폼 장애, 직접 주입, 미확정 사건과 복구 흐름을 확인합니다.</Text>
- </VStack></LayoutHeader>} content={<LayoutContent><VStack gap={5}>
+ </LayoutHeader>} content={<LayoutContent><div className="admin-dashboard">
   <GPUOverview onClusterChange={()=>setGPUJob(null)} onOpenJob={job=>{setSelected(null);setGPUJob(job);}} />
-  <Card padding={4}><HStack gap={4} wrap="wrap">
-   <Selector label="원인 구분" width={240} value={origin} onChange={value=>{setOrigin(value);setSelected(null);setGPUJob(null);}} options={[{value:'',label:'전체'},...Object.entries(ORIGINS).map(([value,label])=>({value,label}))]} />
-   <TextInput label="작업 ID 필터" value={jobId} onChange={value=>{setJobId(value);setSelected(null);setGPUJob(null);}} placeholder="예: abc123" />
-  </HStack></Card>
-  <IncidentFeed admin origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}} />
-  <div ref={detail}>
+  <section className="admin-section" aria-label="장애·복구 사건">
+   <IncidentFeed admin origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
+    filters={<div className="admin-incident-filters" role="group" aria-label="장애·복구 필터">
+     <Selector label="원인 구분" width={180} value={origin} onChange={value=>{setOrigin(value);clearDetail();}} options={[{value:'',label:'전체'},...Object.entries(ORIGINS).map(([value,label])=>({value,label}))]} />
+     <TextInput label="작업 ID 필터" value={jobId} onChange={value=>{setJobId(value);clearDetail();}} placeholder="예: abc123" />
+    </div>} />
+  </section>
+  <div ref={detail} className="admin-details">
   {gpuJob&&<Dialog purpose="info" isOpen onOpenChange={open=>{if(!open)setGPUJob(null);}} width={1200}>
    <Layout header={<DialogHeader title={`${gpuJob.jobId} 작업 흐름 상세`} onOpenChange={open=>{if(!open)setGPUJob(null);}} />} content={<LayoutContent><VStack gap={3}>
     <Text>선택한 GPU 작업: {gpuJob.cluster} · {gpuJob.namespace}/{gpuJob.name} · 세대 {gpuJob.generation||'미확인'}</Text>
@@ -38,5 +40,5 @@ export function AdminPage(){
    {selected.jobId||selected.recoveryId?<IncidentFeed key={selected.id} admin jobId={selected.jobId} recoveryId={selected.jobId?undefined:selected.recoveryId} includeLifecycle title={selected.jobId?`${selected.jobId} 작업 전체 흐름`:`${selected.recoveryId} 복구 흐름`} />:<Text>연결된 작업·복구 ID가 없어 이 사건만 표시합니다. 노드나 시각만으로 다른 작업을 연결하지 않습니다.</Text>}
   </VStack>}
   </div>
- </VStack></LayoutContent>} />;
+ </div></LayoutContent>} />;
 }
