@@ -28,7 +28,7 @@ it('opens the current EKS GPU Pod job flow inside Admin without going to Trainin
  vi.stubGlobal('fetch',mock);render(<AdminPage />);
  await userEvent.click(await screen.findByRole('button',{name:'training/trainer-0 · abc123 흐름 보기'}));
  expect(await screen.findByRole('heading',{name:'abc123 작업 전체 흐름'})).toBeInTheDocument();
- expect(await screen.findByText('actual recovery flow')).toBeInTheDocument();
+ expect(await screen.findByText('실행: 복구 완료')).toBeInTheDocument();
  expect(screen.getByRole('dialog')).toBeInTheDocument();
  expect(screen.getByText(/eks-a.*세대 2/)).toBeInTheDocument();
  expect(mock.mock.calls.some(([url])=>url.includes('/api/admin/incidents?jobId=abc123&includeLifecycle=true'))).toBe(true);
