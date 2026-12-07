@@ -9,9 +9,16 @@ function generationLabel(generation: number | null) {
 
 function EventAction({ event, onSelect }: { event: IncidentEvent; onSelect: (event: IncidentEvent) => void }) {
   const held = event.type === 'recovery.held';
-  const label = held ? 'HOLD 상세·조치' : '자세히 보기';
+  const label = held ? '상세 조치' : '자세히 보기';
   return <button type="button" className="incident-event-action" data-hold={held || undefined}
     aria-label={`${event.jobId || event.id} ${label}`} onClick={() => onSelect(event)}>{label}</button>;
+}
+
+function EventTime({ value }: { value: string }) {
+  const [date, clock] = formatDateTime(value).split(' ');
+  return <time className="incident-event-time" dateTime={value}>
+    <span>{date}</span>{' '}<span>{clock}</span>
+  </time>;
 }
 
 function EventResult({ phase }: { phase: ReturnType<typeof describeIncident>['phase'] }) {
@@ -79,7 +86,7 @@ export function IncidentTable({ events, title, includeLifecycle, onSelect }: Pro
             </>}</td>
             <td>{display.location}{event.cluster && event.node &&
               <div className="admin-table-secondary">{event.node}</div>}</td>
-            <td className="admin-numeric"><time dateTime={event.time}>{formatDateTime(event.time)}</time></td>
+            <td className="admin-numeric"><EventTime value={event.time} /></td>
             {onSelect && <td className="admin-table-action"><EventAction event={event} onSelect={onSelect} /></td>}
           </tr>
           {grouped && onSelect && <tr id={timelineId} className="incident-history-row" hidden={!isOpen}>
@@ -98,7 +105,7 @@ export function IncidentTable({ events, title, includeLifecycle, onSelect }: Pro
                     </div>
                     <div className="incident-timeline-context">
                       <span>{detail.location}</span>
-                      <time dateTime={entry.time}>{formatDateTime(entry.time)}</time>
+                      <EventTime value={entry.time} />
                     </div>
                     <EventAction event={entry} onSelect={onSelect} />
                   </li>;

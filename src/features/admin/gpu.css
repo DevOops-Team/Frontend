@@ -281,6 +281,12 @@
 .incident-group-toggle[aria-expanded="true"] .incident-chevron { transform: rotate(45deg); }
 
 .incident-event-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 7rem;
+  flex-shrink: 0;
   padding: .3rem .625rem;
   border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
   border-radius: .4rem;
@@ -291,7 +297,13 @@
 .incident-event-action:hover,
 .incident-summary-row[data-expanded] { background: color-mix(in srgb, currentColor 5%, transparent); }
 
-.incident-event-action[data-hold] { font-weight: 600; }
+.incident-event-action[data-hold] {
+  font-weight: 600;
+  color: #382900;
+  border-color: #b98710;
+  background: light-dark(#f6c74b, #e5b53e);
+}
+.incident-event-action[data-hold]:hover { background: light-dark(#edb72b, #f4ca61); }
 
 .incident-event-result,
 .incident-generation {
@@ -304,10 +316,19 @@
   font-size: .78rem;
 }
 
-.incident-event-result[data-tone="success"] { color: light-dark(#176449, #8cdeb9); }
-.incident-event-result[data-tone="info"] { color: light-dark(#2755a8, #aac7ff); }
-.incident-event-result[data-tone="warning"] { color: light-dark(#8a510b, #ffcd87); }
-.incident-event-result[data-tone="error"] { color: light-dark(#a12932, #ffb4b9); }
+.incident-event-result { font-weight: 650; }
+.incident-event-result[data-tone="neutral"] { background: light-dark(#566173, #b8c2d2); color: light-dark(#fff, #17202e); }
+.incident-event-result[data-tone="success"] { background: light-dark(#18794e, #63d8a3); color: light-dark(#fff, #062f20); }
+.incident-event-result[data-tone="info"] { background: light-dark(#2459b8, #8db9ff); color: light-dark(#fff, #102d59); }
+.incident-event-result[data-tone="warning"] { background: light-dark(#f0bd3e, #e6ac32); color: #382500; }
+.incident-event-result[data-tone="error"] { background: light-dark(#b62e40, #ff9eaa); color: light-dark(#fff, #51101b); }
+
+.incident-event-time {
+  display: inline-grid;
+  gap: .15rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 
 .admin-incident-table tr.incident-history-row > td {
   padding: .875rem 1rem;

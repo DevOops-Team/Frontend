@@ -69,7 +69,7 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
  expect(screen.getByText(/불러온 범위에 HOLD 사건이 없습니다/)).toBeInTheDocument();
  await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
  expect(await screen.findByText('단계 마감 초과')).toBeInTheDocument();
- await user.click(screen.getByRole('button',{name:'abc123 HOLD 상세·조치'}));
+ await user.click(screen.getByRole('button',{name:'abc123 상세 조치'}));
 
  expect(await screen.findByText(/현재 HOLD 여부 미확인/)).toBeInTheDocument();
  expect(screen.getByRole('dialog')).toHaveTextContent('새 JobSet 제출');
@@ -105,7 +105,7 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
  await userEvent.click(screen.getByText('원본 기록'));
  expect(screen.getByText('IGNORED')).toBeVisible();
  expect(screen.getByText('user_cancelled_before_placement')).toBeVisible();
- expect(screen.queryByRole('button',{name:/HOLD 상세·조치/})).not.toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:/상세 조치/})).not.toBeInTheDocument();
 });
 
 it('leaves the cause empty for a completed recovery with no classified origin', async () => {
