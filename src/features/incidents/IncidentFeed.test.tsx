@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { IncidentFeed } from './IncidentFeed';
 afterEach(()=>vi.unstubAllGlobals());
@@ -31,4 +31,60 @@ it('the training right timeline never requests or renders infrastructure and nor
  expect(screen.queryByRole('heading',{name:'실행 기록'})).not.toBeInTheDocument();
  expect(fetchMock.mock.calls.some(([url])=>url.endsWith('/events'))).toBe(false);
  expect(fetchMock.mock.calls.some(([url])=>url.endsWith('/incidents'))).toBe(false);
+});
+
+it('HOLD-only keeps the same seven incident columns and its detail action', async()=>{
+ const held={id:'held-1',type:'recovery.held',topic:'recovery.action',suggestedAction:'hold',
+  jobId:'held-job',generation:2,time:'2026-12-07T00:00:00Z',cluster:'eks-a',node:'node-a',
+  source:'controller',class:'infra',origin:'platform',category:'infra',recoveryId:'recovery-1',
+  phase:'OLD_RUN_STOPPED',reason:'stage_timeout',message:'Waiting for stop evidence'};
+ const fault={...held,id:'fault-1',jobId:'fault-job',type:'fault.detected',message:'Other fault'};
+ vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({items:[held,fault],nextCursor:null}))));
+ const onSelect=vi.fn();
+ const {rerender}=render(<IncidentFeed admin title="장애·복구 기록" onSelect={onSelect} />);
+ await screen.findByRole('button',{name:'held-job 상세 조치'});
+ const headers=()=>screen.getAllByRole('columnheader').map(header=>header.textContent);
+ expect(headers()).toEqual(['작업·세대','사건','결과','원인·사유','위치','발생 시각','상세']);
+ expect(screen.getByText('fault-job')).toBeInTheDocument();
+ const action=screen.getByRole('button',{name:'held-job 상세 조치'});
+ expect(action).toHaveTextContent(/^상세 조치$/);
+ expect(action).toHaveAttribute('data-hold','true');
+ const time=document.querySelector('time');
+ expect(time?.children).toHaveLength(2);
+ expect(time?.children[0].textContent).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+ expect(time?.children[1].textContent).toMatch(/^\d{2}:\d{2}:\d{2}$/);
+ rerender(<IncidentFeed admin holdOnly title="장애·복구 기록" onSelect={onSelect} />);
+ expect(headers()).toEqual(['작업·세대','사건','결과','원인·사유','위치','발생 시각','상세']);
+ expect(screen.queryByText('fault-job')).not.toBeInTheDocument();
+ expect(screen.getByText('eks-a')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'held-job 상세 조치'}));
+ expect(onSelect).toHaveBeenCalledWith(held);
+ rerender(<IncidentFeed admin title="장애·복구 기록" onSelect={onSelect} />);
+ expect(headers()).toHaveLength(7);
+ expect(screen.getByText('fault-job')).toBeInTheDocument();
+});
+
+it('groups unlinked detection and HOLD by explicit IDs, including in the HOLD filter', async()=>{
+ const fault={id:'unlinked-fault',type:'fault.detected',time:'2026-12-07T00:00:00Z',
+  generation:null,cluster:'eks-a',node:'node-a',origin:'unknown',topic:'gpu.fault',recoveryId:'',phase:'',reason:'',message:'signal'};
+ const held={...fault,id:'unlinked-held',type:'recovery.held',time:'2026-12-07T00:00:10Z',
+  sourceEventId:fault.id,recoveryId:fault.id,phase:'RECEIVED',recoveryState:'HOLD'};
+ const unrelated={...fault,id:'unrelated',message:'separate signal'};
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[held,unrelated,fault],nextCursor:null})));
+ const onSelect=vi.fn();
+ const {rerender}=render(<IncidentFeed admin title="연결 사건" onSelect={onSelect} />);
+ const group=await screen.findByRole('button',{name:'작업 미연결 사건 2건'});
+ expect(screen.queryByText('undefined')).not.toBeInTheDocument();
+ fireEvent.click(group);
+ const history=screen.getByRole('list',{name:'작업 미연결 사건 이력'});
+ const entries=within(history).getAllByRole('listitem');
+ expect(entries[0]).toHaveTextContent('장애 감지');
+ expect(entries[1]).toHaveTextContent('복구 보류');
+ expect(entries[1]).toHaveTextContent('보류');
+ rerender(<IncidentFeed admin holdOnly title="연결 사건" onSelect={onSelect} />);
+ expect(screen.getByRole('button',{name:'작업 미연결 사건 2건'})).toHaveAttribute('aria-expanded','true');
+ expect(screen.queryByText('separate signal')).not.toBeInTheDocument();
+ expect(within(history).getAllByRole('listitem')).toHaveLength(2);
+ fireEvent.click(within(history).getByRole('button',{name:'unlinked-held 상세 조치'}));
+ expect(onSelect).toHaveBeenCalledWith(held);
 });
