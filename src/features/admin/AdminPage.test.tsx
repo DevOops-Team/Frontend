@@ -128,3 +128,44 @@ it('leaves the cause empty for a completed recovery with no classified origin', 
  await userEvent.click(within(row).getByRole('button',{name:'0b24fea4 자세히 보기'}));
  expect(await screen.findByText('배치·체크포인트 복원·첫 완료 step 확인')).toBeInTheDocument();
 });
+
+it('groups the same job across generations and lists its events chronologically after expansion', async () => {
+ const common = {
+  jobId:'f3c5825a',cluster:'eks-a',node:'node-a',source:'recovery-controller',class:'recovery',
+  origin:'unknown',topic:'recovery.decisions',suggestedAction:'',category:'',reason:'',recoveryId:'recovery-1',
+ };
+ const newest = {...common,id:'finished',generation:2,type:'recovery.decided',phase:'RECOVERED',
+  time:'2026-12-07T07:43:22Z',message:'verified placement, restore and first completed step'};
+ const detected = {...common,id:'detected',generation:1,type:'fault.detected',phase:'restart_in_place',
+  time:'2026-12-07T07:40:49Z',message:'trainer terminated: Error'};
+ const failed = {...common,id:'failed',generation:1,type:'job.failed',phase:'job.failed',
+  time:'2026-12-07T07:40:31Z',message:'jobset failed'};
+ const fetchMock = vi.fn(async (url:string) => {
+  if (url.startsWith('/api/admin/gpus')) return new Response('{}',{status:502});
+  if (url.includes('cursor=older')) return Response.json({items:[failed],nextCursor:null});
+  return Response.json({items:[newest,detected],nextCursor:'older'});
+ });
+ vi.stubGlobal('fetch',fetchMock);
+ const user = userEvent.setup();
+ render(<AdminPage />);
+
+ const button = await screen.findByRole('button',{name:'f3c5825a 사건 2건'});
+ expect(button).toHaveAttribute('aria-expanded','false');
+ expect(screen.getByRole('row',{name:/f3c5825a.*세대 2.*복구 판정.*완료/})).toBeVisible();
+ expect(screen.queryByText('장애 감지')).not.toBeInTheDocument();
+
+ await user.click(button);
+ const history = screen.getByRole('list',{name:'f3c5825a 사건 이력'});
+ expect(within(history).getAllByRole('listitem')[0]).toHaveTextContent(/세대 1.*장애 감지/);
+ expect(within(history).getAllByRole('listitem')[1]).toHaveTextContent(/세대 2.*복구 판정.*완료/);
+
+ await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
+ const updated = await screen.findByRole('button',{name:'f3c5825a 사건 3건'});
+ expect(updated).toHaveAttribute('aria-expanded','true');
+ expect(within(history).getAllByRole('listitem')[0]).toHaveTextContent(/세대 1.*학습 실패/);
+ expect(within(history).getAllByRole('listitem')[1]).toHaveTextContent(/세대 1.*장애 감지/);
+ expect(within(history).getAllByRole('listitem')[2]).toHaveTextContent(/세대 2.*복구 판정.*완료/);
+
+ await user.click(updated);
+ expect(screen.queryByRole('list',{name:'f3c5825a 사건 이력'})).not.toBeInTheDocument();
+});

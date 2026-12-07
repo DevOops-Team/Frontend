@@ -249,3 +249,101 @@
 }
 
 .admin-incident-raw dl { margin-block-start: .75rem; }
+
+.incident-group-toggle,
+.incident-event-action {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.incident-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .2rem 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.incident-group-meta { display: block; font-weight: 400; }
+
+.incident-chevron {
+  inline-size: .47rem;
+  block-size: .47rem;
+  border-inline-end: 2px solid;
+  border-block-end: 2px solid;
+  transform: rotate(-45deg);
+}
+
+.incident-group-toggle[aria-expanded="true"] .incident-chevron { transform: rotate(45deg); }
+
+.incident-event-action {
+  padding: .3rem .625rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: .4rem;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.incident-event-action:hover,
+.incident-summary-row[data-expanded] { background: color-mix(in srgb, currentColor 5%, transparent); }
+
+.incident-event-action[data-hold] { font-weight: 600; }
+
+.incident-event-result,
+.incident-generation {
+  display: inline-block;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  padding: .15rem .45rem;
+  border-radius: .375rem;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  font-size: .78rem;
+}
+
+.incident-event-result[data-tone="success"] { color: light-dark(#176449, #8cdeb9); }
+.incident-event-result[data-tone="info"] { color: light-dark(#2755a8, #aac7ff); }
+.incident-event-result[data-tone="warning"] { color: light-dark(#8a510b, #ffcd87); }
+.incident-event-result[data-tone="error"] { color: light-dark(#a12932, #ffb4b9); }
+
+.admin-incident-table tr.incident-history-row > td {
+  padding: .875rem 1rem;
+  white-space: normal;
+}
+
+.incident-job-timeline {
+  display: grid;
+  gap: .9rem;
+  padding-inline-start: 1.3rem;
+  margin-block: .2rem;
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  list-style: none;
+}
+
+.incident-job-timeline > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+  align-items: start;
+  gap: .5rem 1rem;
+}
+
+.incident-job-timeline > li::before {
+  position: absolute;
+  inset-inline-start: -1.56rem;
+  inset-block-start: .46rem;
+  inline-size: .5rem;
+  block-size: .5rem;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+
+.incident-timeline-labels,
+.incident-timeline-context { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .55rem; }
+.incident-timeline-context,
+.incident-timeline-reason { font-size: .8rem; }
+.incident-timeline-reason { margin-block-start: .25rem; overflow-wrap: anywhere; }
