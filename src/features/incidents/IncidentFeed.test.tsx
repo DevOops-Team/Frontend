@@ -17,7 +17,8 @@ it('training uses the job-scoped refusal endpoint and hides non-refusal response
 it('the training right timeline never requests or renders infrastructure and normal lifecycle events', async()=>{
  const { RunPage }=await import('../training/components/RunOverview');
  const fetchMock=vi.fn(async(url:string)=>{
-  const body=url.endsWith('/incidents')?{items:[{id:'user-error',type:'fault.detected',topic:'gpu.fault',category:'app',suggestedAction:'refuse',origin:'user',jobId:'abc123',generation:1,time:'2026-12-04T00:00:00Z',message:'reduce batch size'}],nextCursor:null}:
+  // GPU-368: 학습 화면 타임라인은 /timeline만 읽는다 (사용자에게 보여 줄 사건만 서버가 골라 줌)
+  const body=url.endsWith('/timeline')?[{time:'2026-12-04T00:00:00Z',generation:1,kind:'failed',message:'reduce batch size'}]:
    url.endsWith('/files')?[]:
    {id:'abc123',name:'demo',model:'gpt2',strategy:'ddp',gpus:1,status:'FAILED',generation:1,jobsetName:'job-abc123-g0001',queue:'queue-light',phase:'Failed',recoveryCount:1,createdAt:'2026-12-04T00:00:00Z',updatedAt:'2026-12-04T00:00:00Z',progress:null,statusMessage:'private infrastructure failure'};
   return new Response(JSON.stringify(body));
@@ -29,4 +30,5 @@ it('the training right timeline never requests or renders infrastructure and nor
  expect(screen.queryByText('private infrastructure failure')).not.toBeInTheDocument();
  expect(screen.queryByRole('heading',{name:'실행 기록'})).not.toBeInTheDocument();
  expect(fetchMock.mock.calls.some(([url])=>url.endsWith('/events'))).toBe(false);
+ expect(fetchMock.mock.calls.some(([url])=>url.endsWith('/incidents'))).toBe(false);
 });

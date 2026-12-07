@@ -192,4 +192,15 @@ export interface TrainedModel {
 // GET /api/jobs/:id/loss (GPU-367): 이동평균 loss 곡선, step 순.
 // step_average: 최근 100 step 평균 · time_average: 최근 5분 표본 평균 (예전 trainer 이미지) · none: 아직 없음
 export interface LossPoint { step: number; loss: number }
+// 학습 화면 타임라인 (GPU-368): 사용자에게 보여 줄 사건만. 오래된 것부터.
+export type TimelineKind = 'started' | 'user_stopped' | 'restart_requested' | 'resumed' | 'completed' | 'failed';
+export interface TimelineEntry {
+  time: string;
+  generation: number;
+  kind: TimelineKind;
+  cluster?: string;
+  fromStep?: number; // resumed: 이어받은 승인 체크포인트 step
+  message?: string; // failed: 거절 사유
+}
+
 export interface LossHistory { source: 'step_average' | 'time_average' | 'none'; points: LossPoint[] }

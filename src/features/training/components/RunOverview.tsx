@@ -22,7 +22,7 @@ import { LossChart } from './LossChart';
 import { RestartJobButton } from './RestartJob';
 import { StopJobButton } from './StopJob';
 import { TrainedModelPanel } from './TrainedModel';
-import { IncidentFeed } from '@/features/incidents/IncidentFeed';
+import { JobTimeline } from './JobTimeline';
 
 export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files: JobFile[]; onBack: () => void; onChanged?: () => void }) {
   const progress = runProgress(job);
@@ -37,11 +37,11 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
   const isWide = useMediaQuery('(min-width: 1100px)');
   const stageStatus = (st: string) => st === 'done' ? 'success' as const : st === 'error' ? 'error' as const : st === 'active' ? 'accent' as const : undefined;
 
-  const history = <IncidentFeed jobId={job.id} timeline title="타임라인" />;
-
   // 진행 카드 아래: 1열 loss 이동평균 그래프, 2열 Step · 마지막 체크포인트 · 클러스터 (GPU-367). 좁으면 위아래로.
   const twoColumns = useMediaQuery('(min-width: 900px)');
   const live = job.status !== 'SUCCEEDED' && job.status !== 'CANCELLED' && job.status !== 'FAILED';
+  // 오른쪽 타임라인: 시작 · 사용자 중단 · 다시 시작 요청 · 재개 · 완료 · 학습 실패 (GPU-368)
+  const history = <JobTimeline jobId={job.id} live={live} />;
   const lossChart = <LossChart jobId={job.id} live={live} />;
   const runFacts = <MetadataList>
     <MetadataListItem label="Step"><Text hasTabularNumbers>{p && p.totalSteps > 0 ? `${p.step.toLocaleString('en-US')} / ${p.totalSteps.toLocaleString('en-US')}` : '-'}</Text></MetadataListItem>
