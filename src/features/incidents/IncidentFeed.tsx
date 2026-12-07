@@ -7,10 +7,11 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { formatDateTime } from '../training/lib/format';
 import './incidents.css';
+import { describeHold } from './hold';
 import { ORIGINS, type IncidentEvent } from './types';
 
 interface Page { items: IncidentEvent[]; nextCursor: string | null }
-interface Props { admin?: boolean; jobId?: string; origin?: string; recoveryId?: string; includeLifecycle?: boolean; timeline?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
+interface Props { admin?: boolean; holdOnly?: boolean; jobId?: string; origin?: string; recoveryId?: string; includeLifecycle?: boolean; timeline?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
 
 
 async function readPage(url: string, signal: AbortSignal): Promise<Page> {
@@ -38,7 +39,7 @@ export function IncidentFeed(props: Props) {
  </VStack></Card>;
 }
 
-function Feed({admin,jobId,includeLifecycle,timeline,title,filters,onSelect,url}: Props & {url:string}) {
+function Feed({admin,holdOnly,jobId,includeLifecycle,timeline,title,filters,onSelect,url}: Props & {url:string}) {
  const [page,setPage] = useState<Page | null>(null);
  const [error,setError] = useState('');
  const [busy,setBusy] = useState(true);
@@ -68,7 +69,7 @@ function Feed({admin,jobId,includeLifecycle,timeline,title,filters,onSelect,url}
   finally{if(!signal.aborted)setBusy(false);}
  }
  // Defence against stale/misconfigured servers: training renders only the classifier's explicit app/refuse contract.
- const items=(page?.items??[]).filter(e=>admin || (e.jobId===jobId&&e.origin==='user'&&e.topic==='gpu.fault'&&e.type==='fault.detected'&&e.category==='app'&&e.suggestedAction==='refuse'));
+ const items=(page?.items??[]).filter(e=>admin ? !holdOnly || e.type==='recovery.held' : (e.jobId===jobId&&e.origin==='user'&&e.topic==='gpu.fault'&&e.type==='fault.detected'&&e.category==='app'&&e.suggestedAction==='refuse'));
  const ordered=(includeLifecycle||timeline)?[...items].reverse():items;
  const content = <VStack gap={3}>
   <HStack vAlign="center" gap={3}><StackItem size="fill">{!filters&&<Heading level={2}>{title}</Heading>}</StackItem>
@@ -76,8 +77,25 @@ function Feed({admin,jobId,includeLifecycle,timeline,title,filters,onSelect,url}
   </HStack>
   {error&&<Banner status="error" role="alert" title="기록을 불러오지 못했습니다" description={error} />}
   {!page&&busy&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
-  {page&&items.length===0&&<Text color="secondary">{admin?'해당하는 장애·복구 기록이 없습니다.':'분류기가 app/refuse로 판정한 사용자 오류가 없습니다.'}</Text>}
-  {admin&&ordered.length>0&&<div className="incident-table-wrap admin-table-wrap" role="region" aria-label={title} tabIndex={0}>
+  {holdOnly&&<Text type="supporting">HOLD 사건 이력입니다. 현재도 보류 중인지 확인하려면 복구 컨트롤러의 최신 상태를 확인하세요.</Text>}
+  {holdOnly&&page&&items.length===0&&<Text color="secondary">{page.nextCursor?'불러온 범위에 HOLD 사건이 없습니다. 이전 기록을 더 볼 수 있습니다.':'해당하는 HOLD 사건이 없습니다.'}</Text>}
+  {!holdOnly&&page&&items.length===0&&<Text color="secondary">{admin?'해당하는 장애·복구 기록이 없습니다.':'분류기가 app/refuse로 판정한 사용자 오류가 없습니다.'}</Text>}
+  {admin&&holdOnly&&ordered.length>0&&onSelect&&<div className="incident-table-wrap admin-table-wrap" role="region" aria-label="HOLD 사건 목록" tabIndex={0}>
+   <table className="incident-table admin-table admin-hold-table">
+    <caption>HOLD 기록을 최신순으로 표시합니다.</caption>
+    <thead><tr>{['작업·세대','멈춘 단계','HOLD 사유','다음 조치'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+    <tbody>{ordered.map(event=>{
+     const hold=describeHold(event);
+     return <tr key={event.id} onClick={click=>{if(!(click.target instanceof Element && click.target.closest('button')))onSelect(event);}}>
+      <th scope="row"><Button label={event.jobId||'작업 미연결'} aria-label={`${event.jobId||event.id} HOLD 상세`} variant="ghost" size="sm" onClick={()=>onSelect(event)} />
+       <div className="admin-table-secondary">세대 {event.generation??'미확정'} · <time dateTime={event.time}>{formatDateTime(event.time)}</time></div>
+      </th>
+      <td>{hold.stage}</td><td>{hold.label}</td><td><Badge variant="warning" label={hold.action} /></td>
+     </tr>;
+    })}</tbody>
+   </table>
+  </div>}
+  {admin&&!holdOnly&&ordered.length>0&&<div className="incident-table-wrap admin-table-wrap" role="region" aria-label={title} tabIndex={0}>
    <table className="incident-table admin-table admin-incident-table"><caption>{includeLifecycle?'같은 작업의 전체 세대를 시간순으로 표시합니다.':'장애·복구 사건을 최신순으로 표시합니다.'}</caption>
     <thead><tr>{['시각','작업·세대','원인 구분','사건·단계','위치','사유',...(onSelect?['작업 흐름']:[])].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
     <tbody>{ordered.map(e=><tr key={e.id}>
@@ -87,7 +105,7 @@ function Feed({admin,jobId,includeLifecycle,timeline,title,filters,onSelect,url}
      <td><code>{e.type}</code><div className="admin-table-secondary">{e.phase}{e.recoveryId&&<div>복구 ID: {e.recoveryId}</div>}</div></td>
      <td>{e.cluster||'-'}<div className="admin-table-secondary">{e.node||'-'}</div></td>
      <td className="admin-incident-reason">{e.message}{e.reason&&e.reason!==e.message&&<div className="admin-table-secondary"><code>{e.reason}</code></div>}</td>
-     {onSelect&&<td className="admin-table-action"><Button label="흐름 보기" aria-label={`${e.jobId||e.id} 흐름 보기`} variant="secondary" size="sm" onClick={()=>onSelect(e)} /></td>}
+     {onSelect&&<td className="admin-table-action"><Button label={e.type==='recovery.held'?'HOLD 상세':'흐름 보기'} aria-label={`${e.jobId||e.id} ${e.type==='recovery.held'?'HOLD 상세':'흐름 보기'}`} variant="secondary" size="sm" onClick={()=>onSelect(e)} /></td>}
     </tr>)}</tbody>
    </table>
   </div>}
