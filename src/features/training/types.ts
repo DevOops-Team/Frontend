@@ -188,3 +188,8 @@ export interface TrainedModel {
   approvedAt: string;
   files: TrainedModelFile[];
 }
+
+// GET /api/jobs/:id/loss (GPU-367): 이동평균 loss 곡선, step 순.
+// step_average: 최근 100 step 평균 · time_average: 최근 5분 표본 평균 (예전 trainer 이미지) · none: 아직 없음
+export interface LossPoint { step: number; loss: number }
+export interface LossHistory { source: 'step_average' | 'time_average' | 'none'; points: LossPoint[] }
