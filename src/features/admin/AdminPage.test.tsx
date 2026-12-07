@@ -53,7 +53,8 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
   phase:'OLD_RUN_STOPPED',reason:'stage_timeout',message:'stage deadline exceeded: OLD_RUN_STOPPED',
  };
  const fault = {...event,id:'fault-1',type:'fault.detected',message:'장애 감지'};
- const fetchMock = vi.fn(async (url:string) => new Response(JSON.stringify(
+ const fetchMock = vi.fn(async (url:string) => url.startsWith('/api/admin/holds/')
+ ? new Response('{}', { status: 503 }) : new Response(JSON.stringify(
   url.includes('recoveryId=recovery-1') ? {items:[event],nextCursor:null}
   : url.includes('cursor=older') ? {items:[event],nextCursor:null}
   : {items:[fault],nextCursor:'older'},
@@ -70,7 +71,7 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
  expect(await screen.findByText('단계 마감 초과')).toBeInTheDocument();
  await user.click(screen.getByRole('button',{name:'abc123 HOLD 상세'}));
 
- expect(screen.getByRole('dialog')).toHaveTextContent('현재 HOLD 여부 미확인');
+ expect(await screen.findByText(/현재 HOLD 여부 미확인/)).toBeInTheDocument();
  expect(screen.getByRole('dialog')).toHaveTextContent('새 JobSet 제출');
  expect(screen.getByRole('dialog')).toHaveTextContent('2차 ACK');
  expect(screen.getByRole('dialog')).toHaveTextContent('held-1');

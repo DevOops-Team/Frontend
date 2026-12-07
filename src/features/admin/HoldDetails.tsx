@@ -3,6 +3,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { Layout, LayoutContent, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
+import { HoldActions } from './HoldActions';
 import { describeHold } from '../incidents/hold';
 import { IncidentFeed } from '../incidents/IncidentFeed';
 import type { IncidentEvent } from '../incidents/types';
@@ -27,7 +28,7 @@ export function HoldDetails({ event, onClose }: { event: IncidentEvent; onClose:
       header={<DialogHeader title="HOLD 사건 상세" onOpenChange={setOpen} />}
       content={<LayoutContent><VStack gap={4}>
         <Heading level={2}>{hold.label}</Heading>
-        <Text color="secondary">사건 이력 기준 · 현재 HOLD 여부 미확인</Text>
+        <Text color="secondary">선택한 HOLD 사건 이력</Text>
         <dl className="admin-hold-facts">
           <dt>작업·세대</dt><dd>{event.jobId || '작업 미연결'} · 세대 {event.generation ?? '미확정'}</dd>
           <dt>HOLD 기록 시각</dt><dd><time dateTime={event.time}>{formatDateTime(event.time)}</time></dd>
@@ -41,6 +42,7 @@ export function HoldDetails({ event, onClose }: { event: IncidentEvent; onClose:
         <Text>{hold.evidence}</Text>
         {event.message && event.message !== hold.label && event.message !== event.type &&
           <Text color="secondary">{event.message}</Text>}
+        {event.recoveryId && <HoldActions key={event.recoveryId} sourceEventId={event.recoveryId} />}
         {event.recoveryId
           ? <IncidentFeed admin recoveryId={event.recoveryId} includeLifecycle title="같은 복구 ID의 사건 이력" />
           : <Text color="secondary">이 사건에는 연결된 복구 ID가 없습니다.</Text>}
