@@ -105,7 +105,7 @@ function Feed({admin,holdOnly,jobId,includeLifecycle,timeline,title,filters,onSe
     <tbody>{ordered.map(event=>{
      const display=describeIncident(event);
      const held=event.type==='recovery.held';
-     const actionLabel=held?'HOLD 상세·조치':'상세 보기';
+     const actionLabel=held?'HOLD 상세·조치':'자세히 보기';
      return <tr key={event.id}>
       <th scope="row"><Text type="code">{event.jobId||'작업 미연결'}</Text>
        <div className="admin-table-secondary">{event.generation==null?'세대 미기록':`세대 ${event.generation}`}</div>

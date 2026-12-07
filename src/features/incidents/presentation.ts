@@ -54,6 +54,7 @@ const PHASES: Record<string, { label: string; tone: Tone }> = {
 
 const REASONS: Record<string, string> = {
   user_cancelled_before_placement: '배치 전 사용자 취소',
+  'verified placement, restore and first completed step': '배치·체크포인트 복원·첫 완료 step 확인',
   classifier_refuse: '분류기가 자동 복구를 거절함',
 };
 

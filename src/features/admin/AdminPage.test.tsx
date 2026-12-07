@@ -11,7 +11,7 @@ it('loads real incidents of every origin and opens the selected job flow', async
  render(<AdminPage />);
  expect(await screen.findByText('node lost')).toBeInTheDocument();
  expect(screen.queryByText('목업')).not.toBeInTheDocument();
- await userEvent.click(screen.getByRole('button',{name:'abc123 상세 보기'}));
+ await userEvent.click(screen.getByRole('button',{name:'abc123 자세히 보기'}));
  expect(await screen.findByText('resumed from checkpoint')).toBeInTheDocument();
  expect(fetchMock.mock.calls.some(([url])=>url.includes('jobId=abc123')&&url.includes('includeLifecycle=true'))).toBe(true);
 });
@@ -97,9 +97,26 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
  expect(row).toHaveTextContent('배치 전 사용자 취소');
  expect(row).toHaveTextContent('배치 전');
  expect(row).not.toHaveTextContent(/IGNORED|recovery\.decided|user_cancelled_before_placement|job-878e7ffa-g0001-end/);
- await userEvent.click(screen.getByRole('button',{name:'878e7ffa 상세 보기'}));
+ await userEvent.click(screen.getByRole('button',{name:'878e7ffa 자세히 보기'}));
  await userEvent.click(screen.getByText('원본 기록'));
  expect(screen.getByText('IGNORED')).toBeVisible();
  expect(screen.getByText('user_cancelled_before_placement')).toBeVisible();
  expect(screen.queryByRole('button',{name:/HOLD 상세·조치/})).not.toBeInTheDocument();
+});
+
+it('shows the live recovery example with a Korean outcome and the 자세히 보기 button', async () => {
+ const event = {
+  id:'recovered-result',type:'recovery.decided',time:'2026-12-07T06:58:39Z',jobId:'0b24fea4',generation:2,
+  cluster:'eks-a',node:'',source:'recovery-controller',class:'recovery',origin:'unknown',topic:'recovery.decisions',
+  suggestedAction:'',category:'',recoveryId:'recovery-0b24fea4',phase:'RECOVERED',
+  reason:'verified placement, restore and first completed step',message:'verified placement, restore and first completed step',
+ };
+ vi.stubGlobal('fetch', vi.fn(async (url:string) =>
+  url.startsWith('/api/admin/gpus') ? new Response('{}',{status:502}) : Response.json({items:[event],nextCursor:null}),
+ ));
+ render(<AdminPage />);
+ const row = await screen.findByRole('row',{name:/0b24fea4.*복구 완료/});
+ expect(row).toHaveTextContent('배치·체크포인트 복원·첫 완료 step 확인');
+ expect(row).not.toHaveTextContent(/RECOVERED|recovery\.decided|verified placement/);
+ expect(screen.getByRole('button',{name:'0b24fea4 자세히 보기'})).toBeInTheDocument();
 });
