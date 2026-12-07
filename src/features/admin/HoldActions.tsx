@@ -67,13 +67,18 @@ export function HoldActions({ sourceEventId }: { sourceEventId: string }) {
   const confirmed = !loadError && status;
   const actions = confirmed && status.state === 'HOLD' ? status.availableActions : [];
 
+  function actionLocked(action: HoldAction) {
+    return latest?.state === 'published' || (latest?.state === 'accepted' && action === 'recheck_after_repair');
+  }
+
   function reload() {
     setChecking(true);
     setRefresh(value => value + 1);
   }
 
   async function submit(action: HoldAction) {
-    if (!status || checking || post.current || !actions.includes(action)) return;
+    if (!status || checking || post.current || !actions.includes(action) || actionLocked(action) ||
+      (action === 'recheck_after_repair' && !note.trim())) return;
     const previous = retry.current;
     const canRetry = previous?.action === action && previous.generation === status.generation &&
       previous.holdRecordedAt === status.holdRecordedAt && previous.reasonCode === status.reasonCode;
@@ -137,7 +142,7 @@ export function HoldActions({ sourceEventId }: { sourceEventId: string }) {
       {actions.map(action => {
         const currentAction = HOLD_ACTIONS[action];
         const repair = action === 'recheck_after_repair';
-        const locked = latest?.state === 'published' || (latest?.state === 'accepted' && repair);
+        const locked = actionLocked(action);
         const pendingPublish = !repair && latest?.action === action && latest.state === 'accepted';
         return <div className="admin-hold-action" key={action}>
           <Text>{currentAction.description}</Text>

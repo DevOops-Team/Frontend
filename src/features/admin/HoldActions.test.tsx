@@ -45,7 +45,10 @@ it.each([
   }]);
   expect(await screen.findByText('Kafka 전송 확인 · 증거 결과 대기')).toBeInTheDocument();
   expect(screen.getByText('현재 HOLD')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: button })).toBeDisabled();
+  const lockedButton = screen.getByRole('button', { name: button });
+  expect(lockedButton).toHaveAttribute('aria-disabled', 'true');
+  await user.click(lockedButton);
+  expect(requests).toHaveLength(1);
 });
 
 it('requires a verification note for an after-repair request', async () => {
@@ -64,11 +67,11 @@ it('requires a verification note for an after-repair request', async () => {
   render(<HoldActions sourceEventId={eventId} />);
 
   const submit = await screen.findByRole('button', { name: '수정 후 재검토 요청' });
-  expect(submit).toBeDisabled();
+  expect(submit).toHaveAttribute('aria-disabled', 'true');
   await user.type(screen.getByRole('textbox', { name: '수정·검증 내용' }), '권한 수정 후 같은 학습 역할로 다운로드 확인');
   await user.click(submit);
   expect(await screen.findByText('요청 접수')).toBeInTheDocument();
-  expect(submit).toBeDisabled();
+  expect(submit).toHaveAttribute('aria-disabled', 'true');
 });
 
 it('reuses the request ID after an ambiguous network failure', async () => {
