@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { Job } from '../types';
 import { RunOverview } from './RunOverview';
 
@@ -10,13 +10,19 @@ const job: Job = {
   progress: { status: 'RUNNING', generation: 2, step: 31012, totalSteps: 80850, loss: 9.92, lastCheckpointStep: 31000, updatedAt: '2026-12-07T03:10:00Z' },
 };
 
+const ckpt = (generation: number, step: number) =>
+  ({ generation, step, format: 'ddp-pt', worldSize: 1, sizeBytes: 2048, approvedAt: '2026-12-04T06:00:00Z' });
+
 function stubApi(wide: boolean) {
   vi.stubGlobal('matchMedia', vi.fn((q: string) => ({
     matches: wide && q.includes('min-width'), media: q, addEventListener: () => {}, removeEventListener: () => {},
     addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false,
   })));
   vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(
-    url.endsWith('/loss') ? { source: 'step_average', points: [{ step: 100, loss: 20 }, { step: 31000, loss: 9.5 }] } : { items: [] },
+    url.endsWith('/loss') ? { source: 'step_average', points: [{ step: 100, loss: 20 }, { step: 31000, loss: 9.5 }] }
+      : url.endsWith('/checkpoints') ? { jobId: job.id, checkpoints: [ckpt(1, 500), ckpt(2, 31000)] }
+        : url.endsWith('/checkpoints/1/500') ? { jobId: job.id, generation: 1, step: 500, format: 'ddp-pt', worldSize: 1, sizeBytes: 2048, approvedAt: '2026-12-04T06:00:00Z', files: [{ name: 'model.pt', size: 2048, sha256: 'aa' }] }
+          : { items: [] },
   ))));
 }
 
@@ -44,5 +50,29 @@ describe('RunOverview progress card (GPU-367)', () => {
     const graph = await screen.findByRole('img', { name: /Loss 그래프/ });
     expect(graph.compareDocumentPosition(screen.getByText('eks-a')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('31,012 / 80,850')).toBeInTheDocument();
+  });
+});
+
+describe('RunOverview checkpoints (GPU-369)', () => {
+  it('marks checkpoints on the loss graph and lists them with their loss', async () => {
+    stubApi(true);
+    render(<RunOverview job={job} files={[]} onBack={() => {}} />);
+    const graph = await screen.findByRole('img', { name: /체크포인트 2개/ });
+    expect(graph.querySelectorAll('[data-checkpoint]')).toHaveLength(2);
+    const list = screen.getByRole('list', { name: '승인된 체크포인트' });
+    expect(within(list).getByText('step 31,000')).toBeInTheDocument();
+    expect(within(list).getByText('loss 9.500')).toBeInTheDocument();
+    expect(within(list).getByText('loss 최저')).toBeInTheDocument();
+    expect(screen.getByText('체크포인트를 고르면 파일 목록이 나타납니다.')).toBeInTheDocument();
+  });
+
+  it('picks the nearest checkpoint from a click on the graph and links its files', async () => {
+    stubApi(true);
+    render(<RunOverview job={job} files={[]} onBack={() => {}} />);
+    await screen.findByRole('img', { name: /체크포인트 2개/ });
+    fireEvent.click(screen.getByTestId('loss-hover'), { clientX: 0 }); // 왼쪽 끝 → step 500
+    const link = await screen.findByRole('link', { name: 'model.pt 내려받기' });
+    expect(link).toHaveAttribute('href', '/api/jobs/0b7d5262/checkpoints/1/500/files/model.pt');
+    expect(screen.getByRole('img', { name: /Loss 그래프/ }).querySelector('[data-selected-checkpoint="1-500"]')).not.toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import type { CreatedJob, FilePreview, Job, JobEvent, JobFile, JobStatus, LossHistory, SubmitSpec, TrainedModel, TrainingOptions, UploadTicket } from './types';
+import type { CheckpointList, CreatedJob, FilePreview, Job, JobEvent, JobFile, JobStatus, LossHistory, SubmitSpec, TimelineEntry, TrainedModel, TrainingOptions, UploadTicket } from './types';
 import { hashFile, type FileHash } from './lib/sha256';
 import { forgetHeldProgress, holdProgress } from './lib/progress';
 
@@ -62,12 +62,19 @@ export const getJob = async (id: string) => holdProgress(await request<Job>(`/ap
 export const jobEvents = (id: string) => request<JobEvent[]>(`/api/jobs/${seg(id)}/events`);
 export const jobFiles = (id: string) => request<JobFile[]>(`/api/jobs/${seg(id)}/files`);
 export const jobLoss = (id: string) => request<LossHistory>(`/api/jobs/${seg(id)}/loss`);
+export const jobTimeline = (id: string) => request<TimelineEntry[]>(`/api/jobs/${seg(id)}/timeline`);
 export const jobFile = (id: string, kind: string, name: string) => preview(`/api/jobs/${seg(id)}/files/${seg(kind)}/${seg(name)}`);
 
 // 학습 완료 모델. 학습 중이면 409 NOT_FINISHED, 승인 체크포인트가 없으면 404.
 // 파일 링크는 백엔드가 누를 때마다 S3 presigned URL을 만들어 302로 보내므로, 브라우저가 S3에서 직접 받는다.
 export const getTrainedModel = (id: string) => request<TrainedModel>(`/api/jobs/${seg(id)}/model`);
 export const modelFileUrl = (id: string, name: string) => `/api/jobs/${seg(id)}/model/files/${seg(name)}`;
+// 학습 중간 체크포인트 (GPU-369). 파일은 누를 때 백엔드가 presigned URL로 보낸다 (모델 파일과 같음).
+export const listCheckpoints = (id: string) => request<CheckpointList>(`/api/jobs/${seg(id)}/checkpoints`);
+export const getCheckpoint = (id: string, generation: number, step: number) =>
+  request<TrainedModel>(`/api/jobs/${seg(id)}/checkpoints/${generation}/${step}`);
+export const checkpointFileUrl = (id: string, generation: number, step: number, name: string) =>
+  `/api/jobs/${seg(id)}/checkpoints/${generation}/${step}/files/${seg(name)}`;
 
 export const getOptions = () => request<TrainingOptions>('/api/training/options');
 
