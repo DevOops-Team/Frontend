@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { IncidentFeed } from './IncidentFeed';
 afterEach(()=>vi.unstubAllGlobals());
@@ -31,4 +31,28 @@ it('the training right timeline never requests or renders infrastructure and nor
  expect(screen.queryByRole('heading',{name:'실행 기록'})).not.toBeInTheDocument();
  expect(fetchMock.mock.calls.some(([url])=>url.endsWith('/events'))).toBe(false);
  expect(fetchMock.mock.calls.some(([url])=>url.endsWith('/incidents'))).toBe(false);
+});
+
+it('HOLD-only keeps the same seven incident columns and its detail action', async()=>{
+ const held={id:'held-1',type:'recovery.held',topic:'recovery.action',suggestedAction:'hold',
+  jobId:'held-job',generation:2,time:'2026-12-07T00:00:00Z',cluster:'eks-a',node:'node-a',
+  source:'controller',class:'infra',origin:'platform',category:'infra',recoveryId:'recovery-1',
+  phase:'OLD_RUN_STOPPED',reason:'stage_timeout',message:'Waiting for stop evidence'};
+ const fault={...held,id:'fault-1',jobId:'fault-job',type:'fault.detected',message:'Other fault'};
+ vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({items:[held,fault],nextCursor:null}))));
+ const onSelect=vi.fn();
+ const {rerender}=render(<IncidentFeed admin title="장애·복구 기록" onSelect={onSelect} />);
+ await screen.findByRole('button',{name:'held-job HOLD 상세·조치'});
+ const headers=()=>screen.getAllByRole('columnheader').map(header=>header.textContent);
+ expect(headers()).toEqual(['작업·세대','사건','결과','원인·사유','위치','발생 시각','상세']);
+ expect(screen.getByText('fault-job')).toBeInTheDocument();
+ rerender(<IncidentFeed admin holdOnly title="장애·복구 기록" onSelect={onSelect} />);
+ expect(headers()).toEqual(['작업·세대','사건','결과','원인·사유','위치','발생 시각','상세']);
+ expect(screen.queryByText('fault-job')).not.toBeInTheDocument();
+ expect(screen.getByText('eks-a')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'held-job HOLD 상세·조치'}));
+ expect(onSelect).toHaveBeenCalledWith(held);
+ rerender(<IncidentFeed admin title="장애·복구 기록" onSelect={onSelect} />);
+ expect(headers()).toHaveLength(7);
+ expect(screen.getByText('fault-job')).toBeInTheDocument();
 });

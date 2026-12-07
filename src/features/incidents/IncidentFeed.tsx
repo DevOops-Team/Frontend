@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -7,7 +6,6 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { formatDateTime } from '../training/lib/format';
 import './incidents.css';
-import { describeHold } from './hold';
 import { IncidentTable } from './IncidentTable';
 import type { IncidentEvent } from './types';
 
@@ -81,25 +79,7 @@ function Feed({admin,holdOnly,jobId,includeLifecycle,timeline,title,filters,onSe
   {holdOnly&&<Text type="supporting">HOLD 상세·조치에서 현재 상태와 실행 가능한 요청을 확인하세요.</Text>}
   {holdOnly&&page&&items.length===0&&<Text color="secondary">{page.nextCursor?'불러온 범위에 HOLD 사건이 없습니다. 이전 기록을 더 볼 수 있습니다.':'해당하는 HOLD 사건이 없습니다.'}</Text>}
   {!holdOnly&&page&&items.length===0&&<Text color="secondary">{admin?'해당하는 장애·복구 기록이 없습니다.':'분류기가 app/refuse로 판정한 사용자 오류가 없습니다.'}</Text>}
-  {admin&&holdOnly&&ordered.length>0&&onSelect&&<div className="incident-table-wrap admin-table-wrap" role="region" aria-label="HOLD 사건 목록" tabIndex={0}>
-   <table className="incident-table admin-table admin-hold-table">
-    <caption>HOLD 기록을 최신순으로 표시합니다.</caption>
-    <thead><tr>{['작업·세대','멈춘 단계','HOLD 사유','다음 조치'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
-    <tbody>{ordered.map(event=>{
-     const hold=describeHold(event);
-     return <tr key={event.id} onClick={click=>{if(!(click.target instanceof Element && click.target.closest('button')))onSelect(event);}}>
-      <th scope="row"><Text type="code">{event.jobId||'작업 미연결'}</Text>
-       <div className="admin-table-secondary">세대 {event.generation??'미확정'} · <time dateTime={event.time}>{formatDateTime(event.time)}</time></div>
-      </th>
-      <td>{hold.stage}</td><td>{hold.label}</td><td>
-       <Badge variant="warning" label={hold.action} />
-       <div className="admin-table-secondary"><Button label="HOLD 상세·조치" aria-label={`${event.jobId||event.id} HOLD 상세·조치`} variant="secondary" size="sm" onClick={()=>onSelect(event)} /></div>
-      </td>
-     </tr>;
-    })}</tbody>
-   </table>
-  </div>}
-  {admin&&!holdOnly&&ordered.length>0&&<IncidentTable events={ordered} title={title}
+  {admin&&ordered.length>0&&<IncidentTable events={ordered} title={title}
     includeLifecycle={includeLifecycle} onSelect={onSelect} />}
   {!admin&&ordered.length>0&&<ol className="incident-refusals">{ordered.map(e=><li key={e.id}><strong>{e.message}</strong><p>세대 {e.generation??'-'} · <time dateTime={e.time}>{formatDateTime(e.time)}</time></p>{e.reason&&e.reason!==e.message&&<code>{e.reason}</code>}</li>)}</ol>}
   {page?.nextCursor&&<Button label="이전 기록 더 보기" variant="secondary" isDisabled={busy} onClick={()=>{void more();}} />}
