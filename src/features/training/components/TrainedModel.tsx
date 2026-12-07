@@ -13,7 +13,7 @@ import { FileName } from '@/shared/ui/FileName';
 import { Icon } from '@/shared/ui/Icon';
 import { ApiError, errorMessage, getTrainedModel, modelFileUrl } from '../api';
 import { formatBytes, formatDateTime } from '../lib/format';
-import type { Job, TrainedModel } from '../types';
+import type { Job, TrainedModel, TrainedModelFile } from '../types';
 
 // 학습 완료 모델: 학습이 끝난(SUCCEEDED) 작업의 마지막 승인 체크포인트를 보여 주고 내려받게 한다.
 // 상태 4가지: 학습 중(빈 상태) · 불러오는 중 · 오류(다시 시도) · 완료(파일별 내려받기, S3에서 직접).
@@ -23,6 +23,20 @@ type Loaded = { id: string; model: TrainedModel | null; error: string; missing: 
 function emptyText(job: Job): string {
   if (job.status === 'FAILED' || job.status === 'CANCELLED') return '학습이 끝까지 완료되지 않아 내려받을 모델이 없습니다.';
   return '학습이 끝나면 마지막 체크포인트를 여기서 내려받을 수 있습니다.';
+}
+
+/** 체크포인트 파일 목록과 파일별 내려받기 링크. 학습 완료 모델과 중간 체크포인트(GPU-369)가 같이 쓴다. */
+export function ModelFileList({ files, href, label, title = `파일 ${files.length}개` }:
+  { files: TrainedModelFile[]; href: (name: string) => string; label: string; title?: string }) {
+  return <VStack gap={2}>
+    <Heading level={3}>{title}</Heading>
+    {files.length > 1 && <Text type="supporting">체크포인트는 모든 파일을 한 폴더에 받아야 불러올 수 있습니다.</Text>}
+    <List density="compact" hasDividers aria-label={label}>{files.map((f) => <ListItem key={f.name}
+      label={<Text type="code"><FileName name={f.name} title={`${f.name}\nsha256 ${f.sha256}`} /></Text>}
+      description={<Text type="supporting" hasTabularNumbers>{formatBytes(f.size)}</Text>}
+      endContent={<Link href={href(f.name)} label={`${f.name} 내려받기`} download><HStack gap={1} vAlign="center"><Icon name="download" size={16} />내려받기</HStack></Link>} />)}
+    </List>
+  </VStack>;
 }
 
 export function TrainedModelPanel({ job }: { job: Job }) {
@@ -86,15 +100,7 @@ export function TrainedModelPanel({ job }: { job: Job }) {
           })}
         </Grid>)}
       </VStack>}
-      <VStack gap={2}>
-        <Heading level={3}>파일 {model.files.length}개</Heading>
-        {model.files.length > 1 && <Text type="supporting">체크포인트는 모든 파일을 한 폴더에 받아야 불러올 수 있습니다.</Text>}
-        <List density="compact" hasDividers aria-label="모델 파일">{model.files.map((f) => <ListItem key={f.name}
-          label={<Text type="code"><FileName name={f.name} title={`${f.name}\nsha256 ${f.sha256}`} /></Text>}
-          description={<Text type="supporting" hasTabularNumbers>{formatBytes(f.size)}</Text>}
-          endContent={<Link href={modelFileUrl(job.id, f.name)} label={`${f.name} 내려받기`} download><HStack gap={1} vAlign="center"><Icon name="download" size={16} />내려받기</HStack></Link>} />)}
-        </List>
-      </VStack>
+      <ModelFileList files={model.files} href={(name) => modelFileUrl(job.id, name)} label="모델 파일" />
     </VStack>;
   }
 

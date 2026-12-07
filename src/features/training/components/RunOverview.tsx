@@ -18,7 +18,10 @@ import { formatDuration } from '../lib/upload';
 import { STATUS_LABEL, runProgress, stepsPerEpoch, uiState } from '../lib/progress';
 import type { Job, JobFile } from '../types';
 import { FileList } from './FileList';
+import { CheckpointPanel } from './Checkpoints';
 import { LossChart } from './LossChart';
+import { useCheckpoints, useLossHistory } from './runData';
+import { checkpointKey } from '../lib/lossChart';
 import { RestartJobButton } from './RestartJob';
 import { StopJobButton } from './StopJob';
 import { TrainedModelPanel } from './TrainedModel';
@@ -42,7 +45,13 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
   // 진행 카드 아래: 1열 loss 이동평균 그래프, 2열 Step · 마지막 체크포인트 · 클러스터 (GPU-367). 좁으면 위아래로.
   const twoColumns = useMediaQuery('(min-width: 900px)');
   const live = job.status !== 'SUCCEEDED' && job.status !== 'CANCELLED' && job.status !== 'FAILED';
-  const lossChart = <LossChart jobId={job.id} live={live} />;
+  // 중간 체크포인트 (GPU-369): 그래프 눈금과 목록 어느 쪽에서 골라도 같은 체크포인트가 선택된다.
+  const loss = useLossHistory(job.id, live);
+  const ckpts = useCheckpoints(job.id, live);
+  const [picked, setPicked] = useState<{ jobId: string; key: string } | null>(null);
+  const selected = picked?.jobId === job.id ? ckpts.list?.find((c) => checkpointKey(c) === picked.key) ?? null : null;
+  const select = (c: Parameters<typeof checkpointKey>[0]) => setPicked({ jobId: job.id, key: checkpointKey(c) });
+  const lossChart = <LossChart loss={loss} checkpoints={ckpts.list ?? []} selected={selected} onSelectCheckpoint={select} />;
   const runFacts = <MetadataList>
     <MetadataListItem label="Step"><Text hasTabularNumbers>{p && p.totalSteps > 0 ? `${p.step.toLocaleString('en-US')} / ${p.totalSteps.toLocaleString('en-US')}` : '-'}</Text></MetadataListItem>
     <MetadataListItem label="마지막 체크포인트"><Text hasTabularNumbers>{p && p.lastCheckpointStep > 0 ? p.lastCheckpointStep.toLocaleString('en-US') : '-'}</Text></MetadataListItem>
@@ -83,6 +92,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
                 : <VStack gap={4}>{lossChart}{runFacts}</VStack>}
             </VStack>
           </Card>
+          <CheckpointPanel job={job} checkpoints={ckpts} loss={loss} selected={selected} onSelect={select} />
           <TrainedModelPanel job={job} />
           <Card padding={5}>
             <VStack gap={3} as="section" aria-labelledby="run-inputs-title">
