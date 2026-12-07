@@ -28,6 +28,7 @@ export function HoldDetails({ event, onClose }: { event: IncidentEvent; onClose:
       header={<DialogHeader title="HOLD 사건 상세" onOpenChange={setOpen} />}
       content={<LayoutContent><VStack gap={4}>
         <Heading level={2}>{hold.label}</Heading>
+        <HoldActions key={event.recoveryId || event.id} sourceEventId={event.recoveryId} historyReason={event.reason} />
         <Text color="secondary">선택한 HOLD 사건 이력</Text>
         <dl className="admin-hold-facts">
           <dt>작업·세대</dt><dd>{event.jobId || '작업 미연결'} · 세대 {event.generation ?? '미확정'}</dd>
@@ -42,7 +43,6 @@ export function HoldDetails({ event, onClose }: { event: IncidentEvent; onClose:
         <Text>{hold.evidence}</Text>
         {event.message && event.message !== hold.label && event.message !== event.type &&
           <Text color="secondary">{event.message}</Text>}
-        {event.recoveryId && <HoldActions key={event.recoveryId} sourceEventId={event.recoveryId} />}
         {event.recoveryId
           ? <IncidentFeed admin recoveryId={event.recoveryId} includeLifecycle title="같은 복구 ID의 사건 이력" />
           : <Text color="secondary">이 사건에는 연결된 복구 ID가 없습니다.</Text>}

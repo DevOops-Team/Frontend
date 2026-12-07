@@ -93,10 +93,28 @@ it('reuses the request ID after an ambiguous network failure', async () => {
   expect(sent[1]).toEqual(sent[0]);
 });
 
-it('shows no live action when operator authentication is unavailable', async () => {
-  const fetchMock = vi.fn(async () => Response.json({}, { status: 401 }));
+it.each([
+  [401, /운영자 인증이 필요합니다/],
+  [503, /조치 API가 아직 활성화되지 않았습니다/],
+] as const)('shows a disabled placement action before HOLD controls are available (%s)', async (status, message) => {
+  const fetchMock = vi.fn(async () => Response.json({}, { status }));
   vi.stubGlobal('fetch', fetchMock);
-  render(<HoldActions sourceEventId={eventId} />);
-  expect(await screen.findByText(/현재 HOLD 여부 미확인.*운영자 인증/)).toBeInTheDocument();
+  render(<HoldActions sourceEventId={eventId} historyReason="old_placement_pending" />);
+
+  const button = screen.getByRole('button', { name: '배치 정보 다시 확인' });
+  expect(button).toHaveAttribute('aria-disabled', 'true');
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  await userEvent.click(button);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it('uses the live allowed action when the historical reason differs', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+    ...snapshot, reasonCode: 'init_identity_missing', availableActions: ['recheck_init'],
+  })));
+  render(<HoldActions sourceEventId={eventId} historyReason="old_placement_pending" />);
+  expect(screen.getByRole('button', { name: '배치 정보 다시 확인' })).toHaveAttribute('aria-disabled', 'true');
+  const button = await screen.findByRole('button', { name: 'init 실패 증거 다시 확인' });
+  expect(button).not.toHaveAttribute('aria-disabled', 'true');
   expect(screen.queryByRole('button', { name: '배치 정보 다시 확인' })).not.toBeInTheDocument();
 });
