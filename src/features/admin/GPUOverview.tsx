@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { HStack, StackItem, VStack } from '@astryxdesign/core/Layout';
-import { Grid } from '@astryxdesign/core/Grid';
+import { VStack } from '@astryxdesign/core/Layout';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { formatDateTime } from '../training/lib/format';
@@ -58,30 +59,98 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
  const available=snapshot && ([undefined,'ok'].includes(snapshot.inventoryStatus)||(snapshot.inventoryStatus==='partial'&&snapshot.nodes.length>0));
  const requestsKnown=snapshot?.nodes.every(node=>node.requestsKnown!==false);
  const totals=snapshot?.nodes.reduce((sum,node)=>({capacity:sum.capacity+node.capacity,allocatable:sum.allocatable+node.allocatable,requested:sum.requested+node.requested,unallocated:sum.unallocated+node.unallocated}),{capacity:0,allocatable:0,requested:0,unallocated:0});
- return <Card padding={5}><VStack gap={4}>
-  <HStack gap={3} vAlign="center"><StackItem size="fill"><Heading level={2}>EKS GPU 현황</Heading></StackItem><Button label="새로고침" aria-label="GPU 현황 새로고침" variant="secondary" size="sm" onClick={()=>setRefresh(n=>n+1)} /></HStack>
-  {error&&<Banner status="error" role="alert" title="GPU 현황 조회 실패" description={snapshot?`${error} 아래는 마지막으로 확인한 값입니다.`:error} />}
-  {!snapshot&&!error&&<Text color="secondary">GPU 현황을 불러오는 중입니다.</Text>}
-  {snapshot&&<Selector label="EKS 클러스터" width={240} value={snapshot.cluster} onChange={onCluster} options={(snapshot.clusters??[snapshot.cluster]).map(value=>({value,label:value}))} />}
-  {snapshot&&inventoryMessages[snapshot.inventoryStatus??'']&&<Text color="secondary">{inventoryMessages[snapshot.inventoryStatus??'']}</Text>}
-  {snapshot&&available&&totals&&<>
-   <Text type="supporting">{snapshot.cluster} · 조회 시각 <time dateTime={snapshot.observedAt}>{formatDateTime(snapshot.observedAt)}</time> · 읽기 전용 · 15초마다 갱신</Text>
-   <Grid columns={{minWidth:160}} gap={3}>{[['등록 GPU',totals.capacity],['할당 가능 총량',totals.allocatable],['컨테이너 요청량',requestsKnown?totals.requested:'미확인'],['미할당 참고',requestsKnown?totals.unallocated:'미확인']].map(([label,value])=><Card key={label} padding={3}><VStack gap={1}><Text type="supporting">{label}</Text><Text type="large" weight="semibold">{typeof value==='number'?`${value}개`:value}</Text></VStack></Card>)}</Grid>
-   <Text color="secondary">수량은 EKS에서 수집한 NVIDIA GPU 리소스 단위입니다. 요청량은 배치된 비종료 Pod의 컨테이너 요청 합계이며, 미할당은 이 기준의 참고 값입니다. GPU init/sidecar 예약은 확정할 수 없어 미확인으로 표시합니다. 실제 사용률이나 배치 가능성을 보장하지 않습니다.</Text>
-   {snapshot.nodes.length===0?<Text>등록된 GPU 노드가 없습니다.</Text>:<div className="incident-table-wrap" role="region" aria-label="EKS 노드 GPU 현황" tabIndex={0}>
-    <table className="incident-table gpu-table"><caption>노드별 GPU 등록 및 할당 요청 현황</caption><thead><tr>{['노드','상태','GPU 모델','총량 / 할당 가능','요청 / 미할당','GPU 요청 Pod·작업'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
-     <tbody>{snapshot.nodes.map(node=><tr key={node.name}>
-      <th scope="row">{node.name}</th><td>{node.readyKnown===false?'상태 미확인':node.ready?'Ready':'NotReady'}{node.unschedulable&&<div>배치 중지</div>}</td><td>{node.registered?(node.product||'모델 미확인'):'GPU 미등록'}</td>
-      <td>{node.capacity} / {node.allocatable}</td><td>{node.requestsKnown===false?'미확인':`${node.requested} / ${node.unallocated}`}</td>
-      <td>{node.pods.length===0?'없음':<ul>{node.pods.map(pod=><li key={`${pod.namespace}/${pod.name}`}>{pod.jobId?<Button label={`${pod.namespace}/${pod.name} · ${pod.jobId} 흐름 보기`} variant="ghost" size="sm" onClick={()=>onOpenJob?.({...pod,cluster:snapshot.cluster})} />:<code>{pod.namespace}/{pod.name}</code>}<div>컨테이너 요청 {pod.requested}개 · {pod.phase||'상태 미확인'}{pod.generation&&` · 세대 ${pod.generation}`}{!pod.jobId&&' · 작업 ID 미확인'}</div></li>)}</ul>}</td>
-     </tr>)}</tbody>
-    </table>
-   </div>}
-   {telemetry[snapshot.metricsStatus]&&<Text color="secondary">{telemetry[snapshot.metricsStatus]}</Text>}
-   {snapshot.devices.length>0&&<div className="incident-table-wrap" role="region" aria-label="GPU 센서 현황" tabIndex={0}><table className="incident-table gpu-table"><caption>GPU별 센서 값 · 최근 120초 이내 수집 값만 표시</caption>
-    <thead><tr>{['노드·GPU','사용률','메모리 사용 / 여유','온도','최근 유효 수집'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
-    <tbody>{snapshot.devices.map(device=><tr key={`${device.node}/${device.uuid}/${device.index}`}><th scope="row">{device.node} · GPU {device.index}<div><code>{device.uuid}</code></div><div>{device.product}</div></th><td>{measure(device.utilization,'%')}</td><td>{measure(device.memoryUsedMiB,' MiB')} / {measure(device.memoryFreeMiB,' MiB')}</td><td>{measure(device.temperature,' °C')}</td><td>{device.sampledAt.startsWith('0001')?'없음':formatDateTime(device.sampledAt)}</td></tr>)}</tbody>
-   </table></div>}
-  </>}
- </VStack></Card>;
+ const requestPercent = totals && requestsKnown && totals.allocatable > 0
+  ? Math.round(totals.requested / totals.allocatable * 100)
+  : null;
+ const ready = snapshot?.nodes.filter(node=>node.readyKnown!==false&&node.ready).length ?? 0;
+ const blocked = snapshot?.nodes.filter(node=>node.unschedulable).length ?? 0;
+
+ return <section className="admin-section" aria-label="EKS GPU 현황">
+  <Card padding={5}><VStack gap={4}>
+   <div className="admin-section-header">
+    <VStack gap={1}>
+     <Heading level={2}>EKS GPU 현황</Heading>
+     {snapshot&&<Text type="supporting">
+      조회 시각 <time dateTime={snapshot.observedAt}>{formatDateTime(snapshot.observedAt)}</time> · 15초마다 갱신
+     </Text>}
+    </VStack>
+    <div className="admin-gpu-controls">
+     {snapshot&&<Selector label="EKS 클러스터" width={160} value={snapshot.cluster} onChange={onCluster} options={(snapshot.clusters??[snapshot.cluster]).map(value=>({value,label:value}))} />}
+     <Button label="새로고침" aria-label="GPU 현황 새로고침" variant="secondary" size="sm" onClick={()=>setRefresh(n=>n+1)} />
+    </div>
+   </div>
+   {error&&<Banner status="error" role="alert" title="GPU 현황 조회 실패" description={snapshot?`${error} 아래는 마지막으로 확인한 값입니다.`:error} />}
+   {!snapshot&&!error&&<Text color="secondary">GPU 현황을 불러오는 중입니다.</Text>}
+   {snapshot&&inventoryMessages[snapshot.inventoryStatus??'']&&<Text color="secondary">{inventoryMessages[snapshot.inventoryStatus??'']}</Text>}
+   {available&&totals&&<>
+    <dl className="admin-gpu-stats">
+     {[
+      {label:'등록 GPU',value:totals.capacity},
+      {label:'할당 가능 총량',value:totals.allocatable},
+      {label:'컨테이너 요청량',value:requestsKnown?totals.requested:null},
+      {label:'미할당 참고',value:requestsKnown?totals.unallocated:null},
+     ].map(({label,value})=><div key={label} className="admin-gpu-stat">
+      <dt><Text type="supporting" color="secondary">{label}</Text></dt>
+      <dd><Text type="large" weight="semibold" hasTabularNumbers>{value===null?'미확인':`${value}개`}</Text></dd>
+     </div>)}
+    </dl>
+    <div className="admin-gpu-overview">
+     <div className="admin-gpu-panel">
+      <div className="admin-gpu-panel-header">
+       <Heading level={3}>할당 가능 총량 대비 요청</Heading>
+       {requestPercent!==null&&<Text weight="semibold" hasTabularNumbers>{requestPercent}%</Text>}
+      </div>
+      {requestPercent!==null?<ProgressBar label="할당 가능 총량 대비 GPU 요청 비율" isLabelHidden value={Math.min(requestPercent,100)} variant="accent" />:
+       <Text type="supporting" color="secondary">비율을 계산할 수 없습니다.</Text>}
+      <Text type="supporting" color="secondary">배치된 비종료 Pod의 컨테이너 요청 기준입니다. 실제 GPU 사용률은 아래 센서 현황에서 확인할 수 있습니다.</Text>
+     </div>
+     <div className="admin-gpu-panel">
+      <Heading level={3}>노드 상태</Heading>
+      <div className="admin-node-summary">
+       <Badge variant="success" label={`Ready ${ready} / ${snapshot.nodes.length}`} />
+       <Badge variant={blocked>0?'warning':'neutral'} label={`배치 중지 ${blocked}`} />
+      </div>
+     </div>
+    </div>
+   </>}
+  </VStack></Card>
+  {available&&<div className="admin-section">
+   <Card padding={5}><VStack gap={3}>
+    <Heading level={3}>노드별 GPU와 작업</Heading>
+    {snapshot.nodes.length===0?<Text>등록된 GPU 노드가 없습니다.</Text>:<div className="incident-table-wrap admin-table-wrap" role="region" aria-label="EKS 노드 GPU 현황" tabIndex={0}>
+     <table className="incident-table admin-table gpu-table"><caption>요청량과 미할당 수는 참고 값이며, GPU init·sidecar 예약을 확인할 수 없으면 미확인으로 표시합니다.</caption>
+      <thead><tr>{['노드','상태','GPU 모델','총량 / 할당 가능','요청 / 미할당','GPU 요청 Pod·작업'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{snapshot.nodes.map(node=><tr key={node.name}>
+       <th scope="row">{node.name}</th>
+       <td><div className="admin-node-badges">
+        <Badge variant={node.readyKnown===false?'neutral':node.ready?'success':'error'} label={node.readyKnown===false?'상태 미확인':node.ready?'Ready':'NotReady'} />
+        {node.unschedulable&&<Badge variant="warning" label="배치 중지" />}
+       </div></td>
+       <td>{node.registered?(node.product||'모델 미확인'):'GPU 미등록'}</td>
+       <td className="admin-numeric">{node.capacity} / {node.allocatable}</td><td className="admin-numeric">{node.requestsKnown===false?'미확인':`${node.requested} / ${node.unallocated}`}</td>
+       <td>{node.pods.length===0?'없음':<ul>{node.pods.map(pod=><li key={`${pod.namespace}/${pod.name}`}>
+        {pod.jobId?<Button label={`${pod.namespace}/${pod.name} · ${pod.jobId} 흐름 보기`} variant="ghost" size="sm" onClick={()=>onOpenJob?.({...pod,cluster:snapshot.cluster})} />:<code>{pod.namespace}/{pod.name}</code>}
+        <div className="admin-table-secondary">컨테이너 요청 {pod.requested}개 · {pod.phase||'상태 미확인'}{pod.generation&&` · 세대 ${pod.generation}`}{!pod.jobId&&' · 작업 ID 미확인'}</div>
+       </li>)}</ul>}</td>
+      </tr>)}</tbody>
+     </table>
+    </div>}
+   </VStack></Card>
+   <Card padding={5}><VStack gap={3}>
+    <Heading level={3}>GPU 센서 현황</Heading>
+    {telemetry[snapshot.metricsStatus]&&<Text color="secondary">{telemetry[snapshot.metricsStatus]}</Text>}
+    {snapshot.devices.length>0&&<div className="incident-table-wrap admin-table-wrap" role="region" aria-label="GPU 센서 현황" tabIndex={0}>
+     <table className="incident-table admin-table gpu-table"><caption>최근 120초 이내 수집한 센서 값</caption>
+      <thead><tr>{['노드·GPU','사용률','메모리 사용 / 여유','온도','최근 유효 수집'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{snapshot.devices.map(device=><tr key={`${device.node}/${device.uuid}/${device.index}`}>
+       <th scope="row">{device.node} · GPU {device.index}<div className="admin-table-secondary"><code>{device.uuid}</code> · {device.product}</div></th>
+       <td className="admin-numeric">{measure(device.utilization,'%')}</td><td className="admin-numeric">{measure(device.memoryUsedMiB,' MiB')} / {measure(device.memoryFreeMiB,' MiB')}</td>
+       <td className="admin-numeric">{measure(device.temperature,' °C')}</td><td>{device.sampledAt.startsWith('0001')?'없음':formatDateTime(device.sampledAt)}</td>
+      </tr>)}</tbody>
+     </table>
+    </div>}
+    {snapshot.devices.length===0&&!telemetry[snapshot.metricsStatus]&&<Text color="secondary">표시할 GPU 센서 값이 없습니다.</Text>}
+   </VStack></Card>
+  </div>}
+ </section>;
 }
