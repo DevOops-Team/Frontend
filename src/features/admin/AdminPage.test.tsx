@@ -92,8 +92,8 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
  ));
  render(<AdminPage />);
  const row = await screen.findByRole('row',{name:/878e7ffa.*복구 판정/});
- expect(screen.getByRole('columnheader',{name:'사건',exact:true})).toBeInTheDocument();
- expect(screen.getByRole('columnheader',{name:'결과',exact:true})).toBeInTheDocument();
+ expect(screen.getByRole('columnheader',{name:/^사건$/})).toBeInTheDocument();
+ expect(screen.getByRole('columnheader',{name:/^결과$/})).toBeInTheDocument();
  const cells = within(row).getAllByRole('cell');
  expect(cells[0]).toHaveTextContent(/^복구 판정$/);
  expect(cells[1]).toHaveTextContent(/^미실행$/);
