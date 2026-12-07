@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { GPUOverview, type GPUJobSelection } from './GPUOverview';
+import { Card } from '@astryxdesign/core/Card';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Layout, LayoutContent, LayoutHeader, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
+import { describeIncident } from '../incidents/presentation';
 import { IncidentFeed } from '../incidents/IncidentFeed';
 import { ORIGINS, type IncidentEvent } from '../incidents/types';
 import { HoldDetails } from './HoldDetails';
@@ -18,6 +20,7 @@ export function AdminPage(){
  const [gpuJob,setGPUJob]=useState<GPUJobSelection|null>(null);
  const detail=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(selected&&selected.type!=='recovery.held')detail.current?.scrollIntoView?.({block:'start'});},[selected]);
+ const selectedDisplay=selected?describeIncident(selected):null;
  const clearDetail=()=>{setSelected(null);setGPUJob(null);};
  return <Layout height="fill" contentWidth={1440} header={<LayoutHeader hasDivider>
   <Heading level={1}>장애·복구 관리</Heading>
@@ -42,8 +45,21 @@ export function AdminPage(){
    </VStack></LayoutContent>} />
   </Dialog>}
   {selected?.type==='recovery.held'&&<HoldDetails key={selected.id} event={selected} onClose={()=>setSelected(null)} />}
-  {selected&&selected.type!=='recovery.held'&&<VStack gap={3}>
-   <Text>선택한 사건: {selected.id} · {selected.type} · {selected.message}</Text>
+  {selected&&selectedDisplay&&selected.type!=='recovery.held'&&<VStack gap={3}>
+   <Card padding={4}><VStack gap={2}>
+    <Heading level={2}>{selectedDisplay.type}{selectedDisplay.phase&&` · ${selectedDisplay.phase.label}`}</Heading>
+    <Text>{selectedDisplay.reason}</Text>
+    <details className="admin-incident-raw"><summary>원본 기록</summary>
+     <dl className="admin-hold-facts">
+      <dt>사건 ID</dt><dd><code>{selected.id}</code></dd>
+      <dt>이벤트 유형</dt><dd><code>{selected.type}</code></dd>
+      {selected.phase&&<><dt>원본 단계</dt><dd><code>{selected.phase}</code></dd></>}
+      {selected.reason&&<><dt>원본 사유</dt><dd><code>{selected.reason}</code></dd></>}
+      {selected.message&&selected.message!==selected.reason&&<><dt>원본 메시지</dt><dd>{selected.message}</dd></>}
+      {selected.recoveryId&&<><dt>복구 ID</dt><dd><code>{selected.recoveryId}</code></dd></>}
+     </dl>
+    </details>
+   </VStack></Card>
    {selected.jobId||selected.recoveryId?<IncidentFeed key={selected.id} admin jobId={selected.jobId} recoveryId={selected.jobId?undefined:selected.recoveryId} includeLifecycle title={selected.jobId?`${selected.jobId} 작업 전체 흐름`:`${selected.recoveryId} 복구 흐름`} />:<Text>연결된 작업·복구 ID가 없어 이 사건만 표시합니다. 노드나 시각만으로 다른 작업을 연결하지 않습니다.</Text>}
   </VStack>}
   </div>

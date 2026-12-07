@@ -8,7 +8,8 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { formatDateTime } from '../training/lib/format';
 import './incidents.css';
 import { describeHold } from './hold';
-import { ORIGINS, type IncidentEvent } from './types';
+import { describeIncident } from './presentation';
+import type { IncidentEvent } from './types';
 
 interface Page { items: IncidentEvent[]; nextCursor: string | null }
 interface Props { admin?: boolean; holdOnly?: boolean; jobId?: string; origin?: string; recoveryId?: string; includeLifecycle?: boolean; timeline?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
@@ -77,7 +78,7 @@ function Feed({admin,holdOnly,jobId,includeLifecycle,timeline,title,filters,onSe
   </HStack>
   {error&&<Banner status="error" role="alert" title="기록을 불러오지 못했습니다" description={error} />}
   {!page&&busy&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
-  {holdOnly&&<Text type="supporting">HOLD 사건 이력입니다. 현재도 보류 중인지 확인하려면 복구 컨트롤러의 최신 상태를 확인하세요.</Text>}
+  {holdOnly&&<Text type="supporting">HOLD 상세·조치에서 현재 상태와 실행 가능한 요청을 확인하세요.</Text>}
   {holdOnly&&page&&items.length===0&&<Text color="secondary">{page.nextCursor?'불러온 범위에 HOLD 사건이 없습니다. 이전 기록을 더 볼 수 있습니다.':'해당하는 HOLD 사건이 없습니다.'}</Text>}
   {!holdOnly&&page&&items.length===0&&<Text color="secondary">{admin?'해당하는 장애·복구 기록이 없습니다.':'분류기가 app/refuse로 판정한 사용자 오류가 없습니다.'}</Text>}
   {admin&&holdOnly&&ordered.length>0&&onSelect&&<div className="incident-table-wrap admin-table-wrap" role="region" aria-label="HOLD 사건 목록" tabIndex={0}>
@@ -87,26 +88,41 @@ function Feed({admin,holdOnly,jobId,includeLifecycle,timeline,title,filters,onSe
     <tbody>{ordered.map(event=>{
      const hold=describeHold(event);
      return <tr key={event.id} onClick={click=>{if(!(click.target instanceof Element && click.target.closest('button')))onSelect(event);}}>
-      <th scope="row"><Button label={event.jobId||'작업 미연결'} aria-label={`${event.jobId||event.id} HOLD 상세`} variant="ghost" size="sm" onClick={()=>onSelect(event)} />
+      <th scope="row"><Text type="code">{event.jobId||'작업 미연결'}</Text>
        <div className="admin-table-secondary">세대 {event.generation??'미확정'} · <time dateTime={event.time}>{formatDateTime(event.time)}</time></div>
       </th>
-      <td>{hold.stage}</td><td>{hold.label}</td><td><Badge variant="warning" label={hold.action} /></td>
+      <td>{hold.stage}</td><td>{hold.label}</td><td>
+       <Badge variant="warning" label={hold.action} />
+       <div className="admin-table-secondary"><Button label="HOLD 상세·조치" aria-label={`${event.jobId||event.id} HOLD 상세·조치`} variant="secondary" size="sm" onClick={()=>onSelect(event)} /></div>
+      </td>
      </tr>;
     })}</tbody>
    </table>
   </div>}
   {admin&&!holdOnly&&ordered.length>0&&<div className="incident-table-wrap admin-table-wrap" role="region" aria-label={title} tabIndex={0}>
    <table className="incident-table admin-table admin-incident-table"><caption>{includeLifecycle?'같은 작업의 전체 세대를 시간순으로 표시합니다.':'장애·복구 사건을 최신순으로 표시합니다.'}</caption>
-    <thead><tr>{['시각','작업·세대','원인 구분','사건·단계','위치','사유',...(onSelect?['작업 흐름']:[])].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
-    <tbody>{ordered.map(e=><tr key={e.id}>
-     <td><time dateTime={e.time}>{formatDateTime(e.time)}</time></td>
-     <td><Text type="code">{e.jobId||'작업 미연결'}</Text><div className="admin-table-secondary">세대 {e.generation??'미확정'}</div></td>
-     <td><Badge variant={e.origin==='user'?'error':e.origin==='platform'?'info':e.origin==='injected'?'warning':'neutral'} label={ORIGINS[e.origin]??'미확정'} /></td>
-     <td><code>{e.type}</code><div className="admin-table-secondary">{e.phase}{e.recoveryId&&<div>복구 ID: {e.recoveryId}</div>}</div></td>
-     <td>{e.cluster||'-'}<div className="admin-table-secondary">{e.node||'-'}</div></td>
-     <td className="admin-incident-reason">{e.message}{e.reason&&e.reason!==e.message&&<div className="admin-table-secondary"><code>{e.reason}</code></div>}</td>
-     {onSelect&&<td className="admin-table-action"><Button label={e.type==='recovery.held'?'HOLD 상세':'흐름 보기'} aria-label={`${e.jobId||e.id} ${e.type==='recovery.held'?'HOLD 상세':'흐름 보기'}`} variant="secondary" size="sm" onClick={()=>onSelect(e)} /></td>}
-    </tr>)}</tbody>
+    <thead><tr>{['작업·세대','사건·판정','원인·사유','위치','발생 시각',...(onSelect?['상세']:[])].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+    <tbody>{ordered.map(event=>{
+     const display=describeIncident(event);
+     const held=event.type==='recovery.held';
+     const actionLabel=held?'HOLD 상세·조치':'상세 보기';
+     return <tr key={event.id}>
+      <th scope="row"><Text type="code">{event.jobId||'작업 미연결'}</Text>
+       <div className="admin-table-secondary">{event.generation==null?'세대 미기록':`세대 ${event.generation}`}</div>
+      </th>
+      <td><div className="admin-incident-state"><strong>{display.type}</strong>
+       {display.phase&&<Badge variant={display.phase.tone} label={display.phase.label} />}
+      </div></td>
+      <td className="admin-incident-reason"><strong>{display.origin}</strong>
+       <div className="admin-table-secondary">{display.reason}</div>
+      </td>
+      <td>{display.location}
+       {event.cluster&&event.node&&<div className="admin-table-secondary">{event.node}</div>}
+      </td>
+      <td className="admin-numeric"><time dateTime={event.time}>{formatDateTime(event.time)}</time></td>
+      {onSelect&&<td className="admin-table-action"><Button label={actionLabel} aria-label={`${event.jobId||event.id} ${actionLabel}`} variant={held?undefined:'secondary'} size="sm" onClick={()=>onSelect(event)} /></td>}
+     </tr>;
+    })}</tbody>
    </table>
   </div>}
   {!admin&&ordered.length>0&&<ol className="incident-refusals">{ordered.map(e=><li key={e.id}><strong>{e.message}</strong><p>세대 {e.generation??'-'} · <time dateTime={e.time}>{formatDateTime(e.time)}</time></p>{e.reason&&e.reason!==e.message&&<code>{e.reason}</code>}</li>)}</ol>}
