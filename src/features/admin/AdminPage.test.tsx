@@ -34,3 +34,13 @@ it('opens the current EKS GPU Pod job flow inside Admin without going to Trainin
  expect(mock.mock.calls.some(([url])=>url.includes('/api/admin/incidents?jobId=abc123&includeLifecycle=true'))).toBe(true);
  expect(screen.queryByRole('link',{name:'abc123'})).not.toBeInTheDocument();
 });
+
+it('keeps the incident filter focused while the request changes', async () => {
+ vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({items:[],nextCursor:null}))));
+ const user = userEvent.setup();
+ render(<AdminPage />);
+ const filter=screen.getByRole('textbox',{name:'작업 ID 필터'});
+ await user.type(filter,'abc123');
+ expect(filter).toHaveFocus();
+ expect(filter).toHaveValue('abc123');
+});
