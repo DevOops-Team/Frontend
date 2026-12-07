@@ -8,7 +8,7 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { formatDateTime } from '../training/lib/format';
 import './incidents.css';
 import { describeHold } from './hold';
-import { describeIncident } from './presentation';
+import { IncidentTable } from './IncidentTable';
 import type { IncidentEvent } from './types';
 
 interface Page { items: IncidentEvent[]; nextCursor: string | null }
@@ -99,33 +99,8 @@ function Feed({admin,holdOnly,jobId,includeLifecycle,timeline,title,filters,onSe
     })}</tbody>
    </table>
   </div>}
-  {admin&&!holdOnly&&ordered.length>0&&<div className="incident-table-wrap admin-table-wrap" role="region" aria-label={title} tabIndex={0}>
-   <table className="incident-table admin-table admin-incident-table"><caption>{includeLifecycle?'같은 작업의 전체 세대를 시간순으로 표시합니다.':'장애·복구 사건을 최신순으로 표시합니다.'}</caption>
-    <thead><tr>{['작업·세대','사건','결과','원인·사유','위치','발생 시각',...(onSelect?['상세']:[])].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
-    <tbody>{ordered.map(event=>{
-     const display=describeIncident(event);
-     const held=event.type==='recovery.held';
-     const actionLabel=held?'HOLD 상세·조치':'자세히 보기';
-     return <tr key={event.id}>
-      <th scope="row"><Text type="code">{event.jobId||'작업 미연결'}</Text>
-       <div className="admin-table-secondary">{event.generation==null?'세대 미기록':`세대 ${event.generation}`}</div>
-      </th>
-      <td><strong>{display.type}</strong></td>
-      <td>{display.phase&&<Badge variant={display.phase.tone} label={display.phase.label} />}</td>
-      <td className="admin-incident-reason">{!display.hideListReason&&<>
-       <strong>{display.origin}</strong>
-       <div className="admin-table-secondary">{display.reason}</div>
-      </>}
-      </td>
-      <td>{display.location}
-       {event.cluster&&event.node&&<div className="admin-table-secondary">{event.node}</div>}
-      </td>
-      <td className="admin-numeric"><time dateTime={event.time}>{formatDateTime(event.time)}</time></td>
-      {onSelect&&<td className="admin-table-action"><Button label={actionLabel} aria-label={`${event.jobId||event.id} ${actionLabel}`} variant={held?undefined:'secondary'} size="sm" onClick={()=>onSelect(event)} /></td>}
-     </tr>;
-    })}</tbody>
-   </table>
-  </div>}
+  {admin&&!holdOnly&&ordered.length>0&&<IncidentTable events={ordered} title={title}
+    includeLifecycle={includeLifecycle} onSelect={onSelect} />}
   {!admin&&ordered.length>0&&<ol className="incident-refusals">{ordered.map(e=><li key={e.id}><strong>{e.message}</strong><p>세대 {e.generation??'-'} · <time dateTime={e.time}>{formatDateTime(e.time)}</time></p>{e.reason&&e.reason!==e.message&&<code>{e.reason}</code>}</li>)}</ol>}
   {page?.nextCursor&&<Button label="이전 기록 더 보기" variant="secondary" isDisabled={busy} onClick={()=>{void more();}} />}
   {viewingHistory&&<Text type="supporting">이전 기록을 보는 동안 자동 갱신을 멈춥니다. 새로고침하면 최신 기록으로 돌아갑니다.</Text>}
