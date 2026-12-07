@@ -96,7 +96,7 @@ function recoveryDecision(event: IncidentEvent) {
 
 export function describeIncident(event: IncidentEvent, { recoverySummary = false } = {}) {
   const type = Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록';
-  const resultPhase = (event.type === 'recovery.decided' || event.type === 'recovery.completed')
+  const resultPhase = event.type === 'recovery.held' ? 'HOLD' : (event.type === 'recovery.decided' || event.type === 'recovery.completed')
     ? event.recoveryState || event.phase : event.phase;
   const phase = Object.hasOwn(PHASES, resultPhase) ? PHASES[resultPhase]
     : event.type === 'recovery.held' ? PHASES.HOLD
