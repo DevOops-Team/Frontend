@@ -155,3 +155,23 @@ it.each([
  expect(screen.getByRole('button',{name:'장애 증거 정정 요청'})).toHaveAttribute('aria-disabled','true');
  if(resultCode==='published')expect(screen.getByText('new-fault')).toBeInTheDocument();
 });
+
+it.each([
+ ['init_non_transient_failure','접근 권한·설정을 직접 확인해 주세요'],
+ ['site_heartbeat_alive','연결 상태를 직접 복구해 주세요'],
+ ['site_heartbeat_unknown','연결 상태를 직접 복구해 주세요'],
+ ['api_attempts_exhausted','연결 상태를 직접 복구해 주세요'],
+ ['straggler_capacity_insufficient','배치 가능한 GPU 용량을 확보해 주세요'],
+ ['straggler_capacity_unknown','배치 가능한 GPU 용량을 확보해 주세요'],
+])('shows external instructions without repair controls for %s',async(reasonCode,title)=>{
+ const fetchMock=vi.fn(async()=>Response.json({...snapshot,reasonCode,availableActions:['recheck_after_repair','recheck_fault']}));
+ vi.stubGlobal('fetch',fetchMock);
+ render(<HoldActions sourceEventId={eventId} historyReason={reasonCode}/>);
+ await screen.findByText(title);
+ await screen.findByText('현재 HOLD');
+ expect(screen.queryByRole('button',{name:'수정 후 재검토 요청'})).not.toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:'장애 증거 정정 요청'})).not.toBeInTheDocument();
+ expect(screen.queryByRole('textbox',{name:'수정·검증 내용'})).not.toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'최신 상태 조회'})).toBeInTheDocument();
+ expect(fetchMock).toHaveBeenCalledTimes(1);
+});
