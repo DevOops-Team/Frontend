@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { externalHoldGuidance } from './holdGuidance';
 import { holdReasonLabel } from '../incidents/hold';
 import { formatDateTime } from '../training/lib/format';
 import { Badge } from '@astryxdesign/core/Badge';
@@ -100,9 +101,10 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
   const version = status ? `${status.generation}/${status.reasonCode}/${status.holdRecordedAt}` : '';
   const note = noteDraft?.version === version ? noteDraft.text : '';
   const confirmed = loadError ? null : status;
-  const actions = confirmed?.state === 'HOLD' ? confirmed.availableActions : [];
+  const external = (!confirmed || confirmed.state === 'HOLD') ? externalHoldGuidance(confirmed?.reasonCode || historyReason) : undefined;
+  const actions = !external && confirmed?.state === 'HOLD' ? confirmed.availableActions : [];
   const suggestedAction = previewAction(confirmed?.reasonCode || historyReason);
-  const visibleActions = actions.length ? actions : suggestedAction ? [suggestedAction] : [];
+  const visibleActions = external ? [] : actions.length ? actions : suggestedAction ? [suggestedAction] : [];
   const unavailableReason = !sourceEventId ? '복구 ID가 없어 현재 상태를 조회할 수 없습니다.'
     : loadError ? `현재 HOLD 여부 미확인 · ${loadError}`
     : !confirmed ? '현재 복구 상태를 확인하는 중입니다.'
@@ -179,14 +181,20 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
             {confirmed.blockingEvidence && <div className="admin-hold-full"><dt>확인할 증거</dt><dd>{Object.hasOwn(EVIDENCE, confirmed.blockingEvidence) ? EVIDENCE[confirmed.blockingEvidence] : confirmed.blockingEvidence}</dd></div>}
             {confirmed.lastCheck && <div className="admin-hold-full"><dt>마지막 확인</dt><dd>{confirmed.lastCheck}</dd></div>}
           </dl>
-          {actions.length === 0 && visibleActions.length === 0 && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}
+          {!external && actions.length === 0 && visibleActions.length === 0 && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}
         </> : <Text color="secondary">{visibleActions.length ? '최신 상태를 확인한 후 요청 가능 여부를 표시합니다.' : unavailableReason}</Text>}
       </VStack>
     </section>
-    <section className="admin-hold-panel" aria-label="재조회·재검토 요청">
+    <section className="admin-hold-panel" aria-label={external ? "외부 조치 안내" : "재조회·재검토 요청"}>
       <VStack gap={3}>
-        <Heading level={3}>재조회·재검토 요청</Heading>
-        {visibleActions.length === 0 && <Text color="secondary">현재 이 사건에서 실행 가능한 요청이 없습니다.</Text>}
+        <Heading level={3}>{external ? '외부 조치 안내' : '재조회·재검토 요청'}</Heading>
+        {external && <div className="admin-hold-action">
+          <strong>{external.title}</strong>
+          <Text>{external.repair}</Text>
+          <Heading level={4}>수정 후 재개</Heading><Text>{external.resume}</Text>
+          <Text>{external.submission}</Text>
+        </div>}
+        {!external && visibleActions.length === 0 && <Text color="secondary">현재 이 사건에서 실행 가능한 요청이 없습니다.</Text>}
         {visibleActions.map(action => {
           const currentAction = HOLD_ACTIONS[action];
           const allowed = actions.includes(action);

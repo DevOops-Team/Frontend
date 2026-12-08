@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { describeIncident, matchesIncident, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from './presentation';
+import { describeIncident, matchesIncident, incidentRangeError, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from './presentation';
 import type { IncidentEvent } from './types';
 
 const summarize = (value: IncidentEvent) => describeIncident(value, { recoverySummary: true });
@@ -32,7 +32,7 @@ it('does not infer a missing controller action from classifier suggestions',()=>
 });
 it('preserves HOLD reasons instead of replacing them with a recovery summary',()=>{
  const display=summarize({...event,type:'recovery.held',phase:'HOLD',reason:'stage_timeout',recoveryAction:'HOLD',recoveryState:'HOLD'});
- expect(display.origin).toBe('미확정');
+ expect(display.origin).toBe('복구 보류');
  expect(display.reason).not.toMatch(/^실행:/);
 });
 it('shows a submitted request as pending instead of completed',()=>{
@@ -46,8 +46,8 @@ it('keeps original diagnostic text in the detail view',()=>{
 });
 
 it.each([
- ['user_cancelled_before_placement','사용자 취소 처리','배치 전 취소'],
- ['user_stop_recorded_without_active_rr','사용자 중단 처리','중단 기록 완료'],
+ ['user_cancelled_before_placement','사용자 취소','배치 전 취소'],
+ ['user_stop_recorded_without_active_rr','사용자 중단','중단 기록 완료'],
 ])('describes %s as a user action instead of an unexecuted recovery',(reason,type,result)=>{
  const value={...event,phase:'IGNORED',recoveryState:'IGNORED',reason};
  for (const display of [summarize(value),describeIncident(value)]) {
@@ -72,9 +72,64 @@ it('matches displayed event and result on the same event, including user stop ou
  expect(matchesIncident(completed,'복구 판정','미실행')).toBe(false);
  expect(matchesIncident({...event,type:'recovery.held',phase:'RECEIVED'},'복구 보류','보류')).toBe(true);
  const stop={...event,phase:'IGNORED',reason:'user_stop_recorded_without_active_rr'};
- expect(matchesIncident(stop,'사용자 중단 처리','중단 기록 완료')).toBe(true);
+ expect(matchesIncident(stop,'사용자 중단','중단 기록 완료')).toBe(true);
  expect(matchesIncident(stop,'복구 판정','미실행')).toBe(false);
- expect(EVENT_FILTER_OPTIONS.some(option=>option.value==='사용자 중단 처리')).toBe(true);
+ expect(EVENT_FILTER_OPTIONS.some(option=>option.value==='사용자 중단')).toBe(true);
  expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='보류')).toBe(true);
  expect(new Set(RESULT_FILTER_OPTIONS.map(option=>option.value)).size).toBe(RESULT_FILTER_OPTIONS.length);
+});
+
+it('shows a linked stop request without claiming execution termination',()=>{
+ const value={...event,phase:'IGNORED',recoveryState:'IGNORED',reason:'user_stop_linked_to_recovery'};
+ for (const display of [summarize(value),describeIncident(value)]) {
+  expect(display.type).toBe('사용자 중단');
+  expect(display.phase?.label).toBe('중단 요청 연결');
+  expect(display.origin).toBe('사용자 요청');
+  expect(display.reason).toBe('진행 중인 복구에 사용자 중단 요청 연결');
+ }
+ expect(matchesIncident(value,'사용자 중단','중단 요청 연결')).toBe(true);
+ expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='중단 요청 연결')).toBe(true);
+});
+
+it('labels stop execution identity mismatch without assuming an older generation',()=>{
+ const value={...event,phase:'STALE',recoveryState:'STALE',reason:'stop_execution_identity_mismatch'};
+ for (const display of [summarize(value),describeIncident(value)]) {
+  expect(display.type).toBe('사용자 중단 요청 확인');
+  expect(display.phase?.label).toBe('실행 정보 불일치');
+  expect(display.origin).toBe('사용자 요청');
+  expect(display.reason).toBe('취소 사건의 세대·JobSet UID·클러스터가 현재 실행 기록과 일치하지 않음');
+ }
+ expect(matchesIncident(value,'사용자 중단 요청 확인','실행 정보 불일치')).toBe(true);
+ expect(EVENT_FILTER_OPTIONS.some(option=>option.value==='사용자 중단 요청 확인')).toBe(true);
+ expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='실행 정보 불일치')).toBe(true);
+ const unrelated=summarize({...value,reason:'generation mismatch'});
+ expect(unrelated.type).toBe('복구 판정');
+ expect(unrelated.phase?.label).toBe('이전 세대 사건');
+});
+
+it('filters exact clusters and inclusive KST time boundaries on the same event',()=>{
+ const range={locationFilter:'eks-a',timeFrom:'2026-12-08T09:00:00',timeTo:'2026-12-08T09:10:00'};
+ expect(matchesIncident({...event,time:'2026-12-08T00:00:00Z'},'','',range)).toBe(true);
+ expect(matchesIncident({...event,time:'2026-12-08T00:10:00Z'},'','',range)).toBe(true);
+ expect(matchesIncident({...event,time:'2026-12-07T23:59:59Z'},'','',range)).toBe(false);
+ expect(matchesIncident({...event,time:'2026-12-08T00:10:01Z'},'','',range)).toBe(false);
+ expect(matchesIncident({...event,cluster:'eks-b',time:'2026-12-08T00:05:00Z'},'','',range)).toBe(false);
+ expect(matchesIncident({...event,time:'invalid'},'','',range)).toBe(false);
+ expect(matchesIncident({...event,cluster:''},'','',{locationFilter:'__unrecorded__'})).toBe(true);
+ expect(matchesIncident(event,'','',{locationFilter:'__unrecorded__'})).toBe(false);
+ expect(matchesIncident({...event,time:'2026-12-08T00:11:00Z'},'','',{timeFrom:range.timeFrom})).toBe(true);
+ expect(matchesIncident({...event,time:'2026-12-07T23:00:00Z'},'','',{timeTo:range.timeTo})).toBe(true);
+ expect(incidentRangeError({timeFrom:range.timeTo,timeTo:range.timeFrom})).toContain('늦을 수 없습니다');
+ expect(matchesIncident(event,'','',{timeFrom:range.timeTo,timeTo:range.timeFrom})).toBe(false);
+});
+
+it.each(['recovery.held','fault.held','recovery.decided'])('keeps unrecognized HOLD reasons visible for %s',type=>{
+ const value={...event,type,phase:'HOLD',recoveryState:'HOLD',reason:'unmapped_hold_reason',message:'',origin:'unknown' as const};
+ for(const display of [summarize(value),describeIncident(value)]) {
+  expect(display.phase?.label).toBe('보류');
+  expect(display.reason).toBe('unmapped_hold_reason');
+  expect(display.origin).toBe('복구 보류');
+ }
+ expect(summarize({...value,reason:'',message:'fallback_hold_message'}).reason).toBe('fallback_hold_message');
+ expect(summarize({...value,reason:'',message:type}).reason).toBe('보류 사유 미기록');
 });

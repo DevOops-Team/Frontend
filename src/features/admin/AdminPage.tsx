@@ -16,6 +16,9 @@ export function AdminPage(){
  const [origin,setOrigin]=useState('');
  const [eventFilter,setEventFilter]=useState('');
  const [resultFilter,setResultFilter]=useState('');
+ const [locationFilter,setLocationFilter]=useState('');
+ const [timeFrom,setTimeFrom]=useState('');
+ const [timeTo,setTimeTo]=useState('');
  const [jobId,setJobId]=useState('');
  const [selected,setSelected]=useState<IncidentEvent|null>(null);
  const [gpuJob,setGPUJob]=useState<GPUJobSelection|null>(null);
@@ -28,13 +31,26 @@ export function AdminPage(){
  </LayoutHeader>} content={<LayoutContent><div className="admin-dashboard">
   <GPUOverview onClusterChange={()=>setGPUJob(null)} onOpenJob={job=>{setSelected(null);setGPUJob(job);}} />
   <section className="admin-section" aria-label="장애·복구 사건">
-   <IncidentFeed admin eventFilter={eventFilter} resultFilter={resultFilter} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
-    filters={<div className="admin-incident-filters" role="group" aria-label="장애·복구 필터">
+   <IncidentFeed admin locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} eventFilter={eventFilter} resultFilter={resultFilter} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
+    filters={<div className="admin-incident-filter-layout" role="group" aria-label="장애·복구 필터"><div className="admin-incident-filters">
      <Selector label="사건" width={180} value={eventFilter} onChange={value=>{setEventFilter(value);clearDetail();}} options={EVENT_FILTER_OPTIONS} />
      <Selector label="결과" width={180} value={resultFilter} onChange={value=>{setResultFilter(value);clearDetail();}} options={RESULT_FILTER_OPTIONS} />
      <Selector label="원인·사유" width={180} value={origin} onChange={value=>{setOrigin(value);clearDetail();}} options={[{value:'',label:'전체'},...Object.entries(ORIGINS).map(([value,label])=>({value,label}))]} />
-     <TextInput label="작업 ID 필터" value={jobId} onChange={value=>{setJobId(value);clearDetail();}} placeholder="예: abc123" />
-
+     <Selector label="위치" width={180} value={locationFilter} onChange={value=>{setLocationFilter(value);clearDetail();}} options={[
+      {value:'',label:'전체'},...['eks-a','eks-b','eks-c','onprem'].map(value=>({value,label:value})),
+      {value:'__unrecorded__',label:'클러스터 미기록'},
+     ]} />
+     <label className="admin-incident-time">발생 시각 시작 (KST)
+      <input type="datetime-local" step="1" value={timeFrom} max={timeTo||undefined} onChange={e=>{setTimeFrom(e.target.value);clearDetail();}} />
+     </label>
+     <label className="admin-incident-time">발생 시각 종료 (KST)
+      <input type="datetime-local" step="1" value={timeTo} min={timeFrom||undefined} onChange={e=>{setTimeTo(e.target.value);clearDetail();}} />
+     </label>
+    </div>
+    <div className="admin-incident-filter-bottom">
+     <Text type="supporting">불러온 기록에서 필터링합니다. 이전 기록 더 보기로 조회 범위를 넓힐 수 있습니다.</Text>
+     <div className="admin-incident-job-filter"><TextInput label="작업 ID 필터" value={jobId} onChange={value=>{setJobId(value);clearDetail();}} placeholder="예: abc123" /></div>
+    </div>
     </div>} />
   </section>
   <div ref={detail} className="admin-details">

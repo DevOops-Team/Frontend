@@ -24,10 +24,35 @@
 .admin-gpu-controls { align-items: end; }
 
 .admin-incident-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: end;
   gap: .75rem;
-  max-inline-size: 36rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding-block-end: .25rem;
+}
+
+.admin-incident-filters > * {
+  flex: 0 0 11.25rem;
+  min-inline-size: 0;
+}
+
+.admin-incident-filter-layout { display: grid; gap: .75rem; min-inline-size: 0; }
+.admin-incident-filters > * { flex-basis: 10rem; }
+.admin-incident-filters > .admin-incident-time { flex-basis: 15rem; }
+.admin-incident-time { display: grid; gap: .5rem; font-size: .875rem; font-weight: 500; }
+.admin-incident-time input {
+  box-sizing: border-box; inline-size: 100%; min-block-size: 2.5rem;
+  padding: .5rem .625rem; border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: .375rem; color: inherit; background: transparent; font: inherit;
+}
+.admin-incident-time input:focus-visible { outline: 2px solid var(--color-accent, #355ecb); outline-offset: 2px; }
+.admin-incident-filter-bottom { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }
+.admin-incident-job-filter { flex: 0 0 14rem; margin-inline-start: auto; }
+@media (max-width: 40rem) {
+  .admin-incident-filter-bottom { flex-wrap: wrap; }
 }
 
 .admin-gpu-stats,
@@ -415,4 +440,16 @@
 @media (max-width: 440px) {
  .admin-hold-overview, .admin-hold-live-facts { grid-template-columns: minmax(0, 1fr); }
  .admin-hold-panel { padding: 1rem; }
+}
+
+/* Keep incident rows softly tinted in both the overview and job history. */
+.admin-incident-table tbody tr {
+  background: light-dark(#f1f7ff, #19283b);
+}
+.admin-incident-table tbody tr:nth-child(even) {
+  background: light-dark(#e8f2ff, #1e3047);
+}
+.admin-incident-table tbody tr.incident-summary-row[data-expanded],
+.admin-incident-table tbody tr:hover {
+  background: light-dark(#dcecff, #263e5b);
 }

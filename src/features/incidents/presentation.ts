@@ -56,16 +56,37 @@ export const EVENT_FILTER_OPTIONS = [
   { value: '', label: '전체' },
   ...[...new Set([...Object.entries(EVENTS)
     .filter(([type]) => type.startsWith('fault.') || type.startsWith('recovery.') || ['job.failed', 'job.init_failed', 'job.progress'].includes(type))
-    .map(([, label]) => label), '사용자 취소 처리', '사용자 중단 처리', '사건 기록'])]
+    .map(([, label]) => label), '사용자 취소', '사용자 중단', '사용자 중단 요청 확인', '사건 기록'])]
     .map(label => ({ value: label, label })),
 ];
 export const RESULT_FILTER_OPTIONS = [
   { value: '', label: '전체' },
-  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료'])]
+  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료', '중단 요청 연결', '실행 정보 불일치'])]
     .map(label => ({ value: label, label })),
 ];
 
-export function matchesIncident(event: IncidentEvent, eventFilter = '', resultFilter = '') {
+export interface IncidentRangeFilter { locationFilter?: string; timeFrom?: string; timeTo?: string }
+
+export function incidentRangeError({ timeFrom = '', timeTo = '' }: IncidentRangeFilter) {
+  const start = timeFrom ? Date.parse(timeFrom + '+09:00') : undefined;
+  const end = timeTo ? Date.parse(timeTo + '+09:00') : undefined;
+  if ((start !== undefined && !Number.isFinite(start)) || (end !== undefined && !Number.isFinite(end)))
+    return '발생 시각을 올바르게 입력해 주세요.';
+  if (start !== undefined && end !== undefined && start > end)
+    return '시작 시각은 종료 시각보다 늦을 수 없습니다.';
+  return '';
+}
+
+export function matchesIncident(event: IncidentEvent, eventFilter = '', resultFilter = '', range: IncidentRangeFilter = {}) {
+  if (incidentRangeError(range)) return false;
+  if (range.locationFilter === '__unrecorded__' ? Boolean(event.cluster) :
+      Boolean(range.locationFilter && event.cluster !== range.locationFilter)) return false;
+  if (range.timeFrom || range.timeTo) {
+    const stamp = Date.parse(event.time);
+    if (!Number.isFinite(stamp)) return false;
+    if (range.timeFrom && stamp < Date.parse(range.timeFrom + '+09:00')) return false;
+    if (range.timeTo && stamp > Date.parse(range.timeTo + '+09:00')) return false;
+  }
   const display = describeIncident(event, { recoverySummary: true });
   return (!eventFilter || display.type === eventFilter) &&
     (!resultFilter || display.phase?.label === resultFilter);
@@ -115,41 +136,57 @@ function recoveryDecision(event: IncidentEvent) {
 
 
 function userStopPresentation(event: IncidentEvent) {
-  if (event.type !== 'recovery.decided' || (event.recoveryState || event.phase) !== 'IGNORED') return;
+  if (event.type !== 'recovery.decided') return;
+  const state = event.recoveryState || event.phase;
   const code = event.reason || event.message;
+  if (state === 'STALE' && code === 'stop_execution_identity_mismatch') {
+    return {
+      type: '사용자 중단 요청 확인',
+      result: '실행 정보 불일치',
+      reason: '취소 사건의 세대·JobSet UID·클러스터가 현재 실행 기록과 일치하지 않음',
+    };
+  }
+  if (state !== 'IGNORED') return;
   if (code === 'user_cancelled_before_placement') {
-    return { type: '사용자 취소 처리', result: '배치 전 취소' };
+    return { type: '사용자 취소', result: '배치 전 취소' };
+  }
+  if (code === 'user_stop_linked_to_recovery') {
+    return { type: '사용자 중단', result: '중단 요청 연결', reason: '진행 중인 복구에 사용자 중단 요청 연결' };
   }
   if (code === 'user_stop_recorded_without_active_rr') {
-    return { type: '사용자 중단 처리', result: '중단 기록 완료' };
+    return { type: '사용자 중단', result: '중단 기록 완료' };
   }
 }
 
 export function describeIncident(event: IncidentEvent, { recoverySummary = false } = {}) {
   const userStop = userStopPresentation(event);
   const type = userStop?.type || (Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록');
-  const resultPhase = event.type === 'recovery.held' ? 'HOLD' : (event.type === 'recovery.decided' || event.type === 'recovery.completed')
+  const resultPhase = event.type === 'recovery.held' || event.type === 'fault.held' ? 'HOLD' : (event.type === 'recovery.decided' || event.type === 'recovery.completed')
     ? event.recoveryState || event.phase : event.phase;
   const phase = Object.hasOwn(PHASES, resultPhase) ? PHASES[resultPhase]
     : event.type === 'recovery.held' ? PHASES.HOLD
       : event.type === 'recovery.completed' ? PHASES.COMPLETED : undefined;
   const cancelledBeforePlacement = event.reason === 'user_cancelled_before_placement' || event.message === 'user_cancelled_before_placement';
-  const reason = [event.reason, event.message].filter(Boolean).map(code =>
-    Object.hasOwn(REASONS, code) ? REASONS[code] : holdReasonLabel(code),
+  const reason = [event.reason, event.message].map(code => code?.trim()).filter(Boolean).map(code =>
+    code && Object.hasOwn(REASONS, code) ? REASONS[code] : holdReasonLabel(code || ''),
   ).find(Boolean);
   const message = event.message?.trim();
-  // Identifiers and undeclared machine codes remain available in the raw event details.
-  const reasonText = reason || (message && message !== event.type && !/^[a-z0-9_.-]+$/i.test(message) ? message : '—');
+  const held = resultPhase === 'HOLD';
+  // A missing translation must not hide the evidence explaining a HOLD.
+  const rawReason = event.reason?.trim();
+  const reasonText = reason || (held
+    ? rawReason || (message && message !== event.type ? message : '보류 사유 미기록')
+    : message && message !== event.type && !/^[a-z0-9_.-]+$/i.test(message) ? message : '—');
 
-  const decision = recoverySummary && !cancelledBeforePlacement ? recoveryDecision(event) : undefined;
+  const decision = recoverySummary && !cancelledBeforePlacement && !held ? recoveryDecision(event) : undefined;
 
   return {
     type,
     hideListReason: false,
     phase: userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
     origin: userStop ? '사용자 요청' : decision ? decision.action : cancelledBeforePlacement || event.type === 'job.cancelled'
-      ? '사용자 요청' : ORIGINS[event.origin] || '미확정',
-    reason: userStop ? userStop.result : decision ? decision.execution : reasonText,
+      ? '사용자 요청' : held && (!event.origin || event.origin === 'unknown') ? '복구 보류' : ORIGINS[event.origin] || '미확정',
+    reason: userStop ? userStop.reason || userStop.result : decision ? decision.execution : reasonText,
     location: event.cluster || event.node || (cancelledBeforePlacement ? '배치 전' : '위치 미기록'),
   };
 }

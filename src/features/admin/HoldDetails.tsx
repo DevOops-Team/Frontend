@@ -24,11 +24,11 @@ export function HoldDetails({ event, onClose }: { event: IncidentEvent; onClose:
     <section className="admin-hold-panel admin-hold-summary" aria-label="선택한 HOLD 사건">
      <VStack gap={3}>
       <div className="admin-hold-controls-header">
-       <Heading level={2}>{hold.label}</Heading><Badge variant="warning" label="선택한 HOLD 이력"/>
+       <Heading level={2}>{hold.label}</Heading><Badge variant="warning" label="보류"/>
       </div>
-      <Text color="secondary">아래 사건 정보는 기록 당시의 이력입니다. 현재 상태와 요청 가능 여부는 최신 조회 결과를 확인하세요.</Text>
+      <Text color="secondary">{hold.description}</Text>
       <dl className="admin-hold-overview">
-       <div><dt>작업·세대</dt><dd>{event.jobId||'작업 미연결'} · 세대 {event.generation??'미확정'}</dd></div>
+       <div><dt>작업·세대</dt><dd>{event.jobId||'작업 미연결'} · {event.generation==null?'세대 미기록':`세대 ${event.generation}`}</dd></div>
        <div><dt>멈춘 단계</dt><dd>{hold.stage}</dd></div>
        <div><dt>클러스터</dt><dd>{event.cluster||'미기록'}</dd></div>
        <div><dt>HOLD 기록 시각</dt><dd><time dateTime={event.time}>{formatDateTime(event.time)}</time></dd></div>
