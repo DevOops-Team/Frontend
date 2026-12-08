@@ -239,7 +239,7 @@
 
 .admin-incident-table .admin-table-action {
   min-inline-size: 0;
-  text-align: end;
+  text-align: center;
 }
 
 
@@ -286,6 +286,7 @@
   justify-content: center;
   box-sizing: border-box;
   inline-size: 7rem;
+  min-block-size: 2rem;
   flex-shrink: 0;
   padding: .3rem .625rem;
   border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
@@ -300,7 +301,7 @@
 .incident-event-action[data-hold] {
   font-weight: 600;
   color: #382900;
-  border-color: #b98710;
+  border: 0;
   background: light-dark(#f6c74b, #e5b53e);
 }
 .incident-event-action[data-hold]:hover { background: light-dark(#edb72b, #f4ca61); }

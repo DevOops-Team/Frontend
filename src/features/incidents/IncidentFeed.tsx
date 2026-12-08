@@ -32,11 +32,11 @@ export function IncidentFeed(props: Props) {
  const url = `${base}${params.size ? `?${params}` : ''}`;
  const feed = <Feed key={url} {...props} url={url} />;
  if (!props.filters) return feed;
- return <Card padding={5}><VStack gap={3}>
+ return <div className="incident-feed"><VStack gap={3}>
   <Heading level={2}>{props.title}</Heading>
   {props.filters}
   {feed}
- </VStack></Card>;
+ </VStack></div>;
 }
 
 function Feed({admin,eventFilter,resultFilter,jobId,includeLifecycle,timeline,title,filters,onSelect,url}: Props & {url:string}) {
@@ -74,7 +74,12 @@ function Feed({admin,eventFilter,resultFilter,jobId,includeLifecycle,timeline,ti
  const ordered=(includeLifecycle||timeline)?[...items].reverse():items;
  const content = <VStack gap={3}>
   <HStack vAlign="center" gap={3}><StackItem size="fill">{!filters&&<Heading level={2}>{title}</Heading>}</StackItem>
-   <Button label="새로고침" aria-label={`${title} 새로고침`} variant="secondary" size="sm" onClick={()=>{controller.current?.abort();expanded.current=false;setViewingHistory(false);setBusy(true);setRefresh(n=>n+1);}} />
+   <button type="button" className="incident-refresh" aria-label={`${title} 새로고침`} title="새로고침"
+    onClick={()=>{controller.current?.abort();expanded.current=false;setViewingHistory(false);setBusy(true);setRefresh(n=>n+1);}}>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+     <path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" />
+    </svg>
+   </button>
   </HStack>
   {error&&<Banner status="error" role="alert" title="기록을 불러오지 못했습니다" description={error} />}
   {!page&&busy&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
@@ -88,5 +93,5 @@ function Feed({admin,eventFilter,resultFilter,jobId,includeLifecycle,timeline,ti
   {page?.nextCursor&&<Button label="이전 기록 더 보기" variant="secondary" isDisabled={busy} onClick={()=>{void more();}} />}
   {viewingHistory&&<Text type="supporting">이전 기록을 보는 동안 자동 갱신을 멈춥니다. 새로고침하면 최신 기록으로 돌아갑니다.</Text>}
  </VStack>;
- return filters ? content : <Card padding={5}>{content}</Card>;
+ return filters ? content : admin ? <div className="incident-feed">{content}</div> : <Card padding={5}>{content}</Card>;
 }

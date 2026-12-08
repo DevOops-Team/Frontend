@@ -9,7 +9,7 @@ async function selectFilter(user: ReturnType<typeof userEvent.setup>, label: str
  if (control instanceof HTMLSelectElement) await user.selectOptions(control,value);
  else {
   await user.click(control);
-  await user.click(await screen.findByRole('option',{name:value||'전체',exact:true}));
+  await user.click(await screen.findByRole('option',{name:value||'전체'}));
  }
 }
 

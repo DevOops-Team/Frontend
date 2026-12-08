@@ -50,11 +50,10 @@ export function IncidentTable({ events, title, includeLifecycle, eventFilter, re
   }
 
   return <div className="incident-table-wrap admin-table-wrap" role="region" aria-label={title} tabIndex={0}>
-    <table className="incident-table admin-table admin-incident-table">
-      <caption>{includeLifecycle ? '같은 작업의 전체 세대를 시간순으로 표시합니다.' : '작업별 또는 명시적인 사건 연결 키로 묶어 최신순으로 표시합니다.'}</caption>
+    <table className="incident-table admin-table admin-incident-table" aria-label={title}>
       <thead><tr>
         {['작업·세대', '사건', '결과', '원인·사유', '위치', '발생 시각', ...(onSelect ? ['상세'] : [])]
-          .map(label => <th key={label} scope="col">{label}</th>)}
+          .map(label => <th key={label} scope="col" className={label === '상세' ? 'admin-table-action' : undefined}>{label}</th>)}
       </tr></thead>
       <tbody>{Array.from(groups, ([key, group]) => {
         const event = group.find(entry => matchesIncident(entry, eventFilter, resultFilter));
