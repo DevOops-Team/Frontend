@@ -225,11 +225,40 @@ it('combines location and KST time inputs and rejects reversed ranges',async()=>
  const user=userEvent.setup();
  await selectFilter(user,'위치','eks-a');
  expect(screen.queryByText('inside-b')).not.toBeInTheDocument();
- fireEvent.change(screen.getByLabelText('발생 시각 시작 (KST)'),{target:{value:'2026-12-08T09:00:00'}});
- fireEvent.change(screen.getByLabelText('발생 시각 종료 (KST)'),{target:{value:'2026-12-08T09:10:00'}});
+ fireEvent.change(screen.getByLabelText('발생 시각 시작'),{target:{value:'2026-12-08T09:00:00'}});
+ fireEvent.change(screen.getByLabelText('발생 시각 종료'),{target:{value:'2026-12-08T09:10:00'}});
  expect(screen.getByText('inside-a')).toBeInTheDocument();
  expect(screen.queryByText('outside-a')).not.toBeInTheDocument();
- fireEvent.change(screen.getByLabelText('발생 시각 시작 (KST)'),{target:{value:'2026-12-08T10:00:00'}});
+ fireEvent.change(screen.getByLabelText('발생 시각 시작'),{target:{value:'2026-12-08T10:00:00'}});
  expect(screen.getByText('시작 시각은 종료 시각보다 늦을 수 없습니다.')).toBeInTheDocument();
  expect(screen.queryByRole('table',{name:'전체 장애·복구 사건'})).not.toBeInTheDocument();
+});
+
+it('shows selection placeholders with date labels that omit the timezone suffix',()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
+ render(<AdminPage/>);
+ expect(screen.getByRole('textbox',{name:'발생 시각 시작'})).toHaveAttribute('placeholder','선택');
+ expect(screen.getByRole('textbox',{name:'발생 시각 종료'})).toHaveAttribute('placeholder','선택');
+ expect(screen.queryByLabelText('발생 시각 시작 (KST)')).not.toBeInTheDocument();
+});
+
+it('uses an accessible placeholder-only job search without a visible field title',()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
+ render(<AdminPage/>);
+ const search=screen.getByRole('textbox',{name:'작업 ID 필터'});
+ expect(search).toHaveAttribute('placeholder','작업 ID 필터');
+ expect(screen.queryByText('작업 ID 필터')).not.toBeInTheDocument();
+ expect(search.parentElement?.querySelector('svg')).toHaveAttribute('aria-hidden','true');
+});
+
+it('keeps filter titles inert while the selector control remains clickable',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
+ const user=userEvent.setup();
+ render(<AdminPage/>);
+ const control=screen.getByRole('combobox',{name:'사건'});
+ await user.click(screen.getByText('사건',{selector:'label'}));
+ expect(control).toHaveAttribute('aria-expanded','false');
+ await user.click(control);
+ expect(control).toHaveAttribute('aria-expanded','true');
+ expect(screen.queryByText('불러온 기록에서 필터링합니다. 이전 기록 더 보기로 조회 범위를 넓힐 수 있습니다.')).not.toBeInTheDocument();
 });

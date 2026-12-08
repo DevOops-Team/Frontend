@@ -2,6 +2,11 @@
 # 정의된 환경변수만 바꾸므로 $uri 같은 nginx 변수는 그대로 남는다.
 # BACKEND_URL: 백엔드 Service 주소 (예: http://backend.platform.svc.cluster.local:8000)
 # NGINX_LOCAL_RESOLVERS: NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1이면 entrypoint가 /etc/resolv.conf에서 채운다.
+map "$request_method:$http_origin" $hold_write_allowed {
+  default 0;
+  ~^GET: 1;
+  "POST:${HOLD_PUBLIC_ORIGIN}" 1;
+}
 server {
   listen 8080;
   root /usr/share/nginx/html;
@@ -9,6 +14,33 @@ server {
   # 백엔드 주소를 시작할 때가 아니라 요청 때 조회한다. 백엔드 Service가 아직 없어도 nginx가 뜬다.
   resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
   set $backend ${BACKEND_URL};
+
+  # Operator credentials stay at the gateway; the browser never receives the Backend token.
+  set $hold_token "${HOLD_OPERATOR_TOKEN}";
+  location = /api/admin/holds/login {
+    if ($hold_token = "") { return 503; }
+    auth_basic "DevOops HOLD operator";
+    auth_basic_user_file /etc/hold-operator/htpasswd;
+    alias /usr/share/nginx/html/operator-login.html;
+    add_header Cache-Control "no-store";
+  }
+  location ^~ /api/admin/holds/ {
+    if ($hold_token = "") { return 503; }
+    # Browser writes must be same-origin; an auth cache is not a CSRF token.
+    if ($hold_write_allowed = 0) { return 403; }
+    auth_basic "DevOops HOLD operator";
+    auth_basic_user_file /etc/hold-operator/htpasswd;
+    proxy_pass $backend;
+    proxy_set_header Host $host;
+    proxy_set_header Authorization "Bearer $hold_token";
+    proxy_set_header X-Hold-Operator $remote_user;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_hide_header WWW-Authenticate;
+    proxy_cache off;
+    add_header Cache-Control "no-store" always;
+    client_max_body_size 4k;
+  }
 
   # 브라우저는 같은 주소의 /api · /swagger · /openapi.yaml만 부른다(src/features/training/api.ts).
   # 그래서 nginx가 백엔드로 넘기고, 백엔드는 외부에 따로 열지 않는다.

@@ -17,6 +17,7 @@ const REQUEST_STATUS: Record<HoldRequestStatus['state'], string> = {
   consumed: '복구 컨트롤러가 요청을 처리함',
   expired: '요청 기한 만료',
   completed: '증거 재조회 결과 수신',
+  rejected: '복구 컨트롤러가 요청을 거절함',
 };
 
 const RESULT_MESSAGES = {
@@ -68,6 +69,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [noteDraft, setNoteDraft] = useState<{ version: string; text: string } | null>(null);
+  const [confirmationDraft, setConfirmationDraft] = useState<{ version: string; values: string[] } | null>(null);
   const post = useRef<AbortController | null>(null);
   const retry = useRef<HoldActionRequest | null>(null);
 
@@ -102,9 +104,13 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
   const note = noteDraft?.version === version ? noteDraft.text : '';
   const confirmed = loadError ? null : status;
   const external = (!confirmed || confirmed.state === 'HOLD') ? externalHoldGuidance(confirmed?.reasonCode || historyReason) : undefined;
-  const actions = !external && confirmed?.state === 'HOLD' ? confirmed.availableActions : [];
+  const repairControl = external?.recheck;
+  const confirmations = confirmationDraft?.version === version ? confirmationDraft.values : [];
+  const verified = !repairControl || repairControl.confirmations.every(value => confirmations.includes(value));
+  const actions = confirmed?.state === 'HOLD'
+    ? confirmed.availableActions.filter(action => !external || (repairControl && action === 'recheck_after_repair')) : [];
   const suggestedAction = previewAction(confirmed?.reasonCode || historyReason);
-  const visibleActions = external ? [] : actions.length ? actions : suggestedAction ? [suggestedAction] : [];
+  const visibleActions: HoldAction[] = external ? (repairControl ? ['recheck_after_repair'] : []) : actions.length ? actions : suggestedAction ? [suggestedAction] : [];
   const unavailableReason = !sourceEventId ? '복구 ID가 없어 현재 상태를 조회할 수 없습니다.'
     : loadError ? `현재 HOLD 여부 미확인 · ${loadError}`
     : !confirmed ? '현재 복구 상태를 확인하는 중입니다.'
@@ -124,7 +130,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
 
   async function submit(action: HoldAction) {
     if (!sourceEventId || !status || checking || post.current || !actions.includes(action) || actionLocked(action) ||
-      (action === 'recheck_after_repair' && !note.trim())) return;
+      (action === 'recheck_after_repair' && (!note.trim() || !verified))) return;
     const previous = retry.current;
     const canRetry = (latest?.state !== 'completed' && latest?.state !== 'expired') && previous?.action === action && previous.generation === status.generation &&
       previous.holdRecordedAt === status.holdRecordedAt && previous.reasonCode === status.reasonCode;
@@ -138,10 +144,11 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
       const request: HoldActionRequest = canRetry ? previous : {
         requestId: pendingPublish ? latest.requestId : crypto.randomUUID(),
         action,
+        ...(status.stateVersion ? { stateVersion: status.stateVersion } : {}),
         generation: status.generation,
         reasonCode: status.reasonCode,
         holdRecordedAt: status.holdRecordedAt,
-        ...(action === 'recheck_after_repair' ? { note: note.trim() } : {}),
+        ...(action === 'recheck_after_repair' ? { note: repairControl ? `[운영자 확인] ${confirmations.join(' / ')}\n[검증 내용] ${note.trim()}` : note.trim() } : {}),
       };
       retry.current = request;
       const response = await postHoldRequest(sourceEventId, request, abort.signal);
@@ -149,6 +156,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
       setStatus(current => current && { ...current, latestRequest: response });
       retry.current = null;
       setNoteDraft(null);
+      setConfirmationDraft(null);
       reload();
     } catch (error) {
       if (abort.signal.aborted) return;
@@ -179,11 +187,13 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
             <div><dt>현재 단계</dt><dd>{confirmed.stage || '단계 미기록'}</dd></div>
             {confirmed.reasonCode && <div><dt>현재 사유</dt><dd>{holdReasonLabel(confirmed.reasonCode) || confirmed.reasonCode}</dd></div>}
             {confirmed.blockingEvidence && <div className="admin-hold-full"><dt>확인할 증거</dt><dd>{Object.hasOwn(EVIDENCE, confirmed.blockingEvidence) ? EVIDENCE[confirmed.blockingEvidence] : confirmed.blockingEvidence}</dd></div>}
+            {confirmed.observedAt && <div className="admin-hold-full"><dt>상태 확인 시각</dt><dd>{formatDateTime(confirmed.observedAt)}{confirmed.projectionFresh === false && ' · 갱신 대기'}</dd></div>}
             {confirmed.lastCheck && <div className="admin-hold-full"><dt>마지막 확인</dt><dd>{confirmed.lastCheck}</dd></div>}
           </dl>
           {!external && actions.length === 0 && visibleActions.length === 0 && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}
         </> : <Text color="secondary">{visibleActions.length ? '최신 상태를 확인한 후 요청 가능 여부를 표시합니다.' : unavailableReason}</Text>}
       </VStack>
+      {!confirmed && loadError && <a href="/api/admin/holds/login">운영자 로그인</a>}
     </section>
     <section className="admin-hold-panel" aria-label={external ? "외부 조치 안내" : "재조회·재검토 요청"}>
       <VStack gap={3}>
@@ -196,20 +206,28 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
         </div>}
         {!external && visibleActions.length === 0 && <Text color="secondary">현재 이 사건에서 실행 가능한 요청이 없습니다.</Text>}
         {visibleActions.map(action => {
-          const currentAction = HOLD_ACTIONS[action];
+          const currentAction = action === 'recheck_after_repair' && repairControl ? repairControl : HOLD_ACTIONS[action];
           const allowed = actions.includes(action);
           const repair = action === 'recheck_after_repair';
           const locked = actionLocked(action);
           const pendingPublish = allowed && !repair && latest?.action === action && latest.state === 'accepted';
           return <div className="admin-hold-action" key={action}>
             <Text>{currentAction.description}</Text>
+            {repair && allowed && repairControl && <fieldset className="admin-hold-repair-confirmations">
+              <legend>운영자 확인</legend>
+              {repairControl.confirmations.map(value => <label key={value}>
+                <input type="checkbox" checked={confirmations.includes(value)} disabled={sending || locked}
+                  onChange={event => setConfirmationDraft({ version, values: event.target.checked ? [...confirmations, value] : confirmations.filter(item => item !== value) })} />
+                <span>{value}</span>
+              </label>)}
+            </fieldset>}
             {repair && allowed && <label className="admin-hold-note">
               <span>수정·검증 내용</span>
               <textarea value={note} onChange={event => setNoteDraft({ version, text: event.target.value })}
-                maxLength={250} rows={3} disabled={sending || locked} placeholder="예: 권한 수정 후 학습 계정으로 S3 읽기 성공 확인" />
+                maxLength={250} rows={3} disabled={sending || locked} placeholder={repairControl?.placeholder || '수정·검증 결과를 입력해 주세요'} />
             </label>}
             <div className="admin-hold-action-footer"><Button label={pendingPublish ? '같은 요청 다시 전송' : latest?.state === 'completed' && latest.retryable && latest.action === action ? '증거 재조회 다시 요청' : currentAction.label}
-              isDisabled={!allowed || checking || sending || locked || (repair && !note.trim())}
+              isDisabled={!allowed || checking || sending || locked || (repair && (!note.trim() || !verified))}
               onClick={() => void submit(action)} /></div>
             {!allowed && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}
           </div>;
@@ -221,8 +239,9 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
       <VStack gap={3}>
         <Heading level={3}>최근 요청 결과</Heading>
         <div className="admin-hold-request-status" role="status">
-          <div><strong>{REQUEST_STATUS[latest.state]}</strong> · {HOLD_ACTIONS[latest.action].label}</div>
+          <div><strong>{latest.state === 'published' && latest.action === 'recheck_after_repair' ? 'Kafka 전송 확인 · 복구 컨트롤러 검토 대기' : REQUEST_STATUS[latest.state]}</strong> · {HOLD_ACTIONS[latest.action].label}</div>
           <div>요청 ID <code>{latest.requestId}</code></div>
+          {latest.message && <Text>{latest.message}</Text>}
           {latest.state === 'completed' && latest.resultCode && <Text>{RESULT_MESSAGES[latest.resultCode]}</Text>}
           {latest.state === 'completed' && latest.resultCode === 'published' && latest.newEventId && <div>새 장애 사건 ID <code>{latest.newEventId}</code></div>}
           {latest.resultAt && <Text type="supporting">결과 발생 시각 · {formatDateTime(latest.resultAt)}</Text>}
