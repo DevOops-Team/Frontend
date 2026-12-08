@@ -56,7 +56,7 @@ export const EVENT_FILTER_OPTIONS = [
   { value: '', label: '전체' },
   ...[...new Set([...Object.entries(EVENTS)
     .filter(([type]) => type.startsWith('fault.') || type.startsWith('recovery.') || ['job.failed', 'job.init_failed', 'job.progress'].includes(type))
-    .map(([, label]) => label), '사용자 취소 처리', '사용자 중단 처리', '사용자 중단 요청 확인', '사건 기록'])]
+    .map(([, label]) => label), '사용자 취소', '사용자 중단', '사용자 중단 요청 확인', '사건 기록'])]
     .map(label => ({ value: label, label })),
 ];
 export const RESULT_FILTER_OPTIONS = [
@@ -127,13 +127,13 @@ function userStopPresentation(event: IncidentEvent) {
   }
   if (state !== 'IGNORED') return;
   if (code === 'user_cancelled_before_placement') {
-    return { type: '사용자 취소 처리', result: '배치 전 취소' };
+    return { type: '사용자 취소', result: '배치 전 취소' };
   }
   if (code === 'user_stop_linked_to_recovery') {
-    return { type: '사용자 중단 처리', result: '중단 요청 연결', reason: '진행 중인 복구에 사용자 중단 요청 연결' };
+    return { type: '사용자 중단', result: '중단 요청 연결', reason: '진행 중인 복구에 사용자 중단 요청 연결' };
   }
   if (code === 'user_stop_recorded_without_active_rr') {
-    return { type: '사용자 중단 처리', result: '중단 기록 완료' };
+    return { type: '사용자 중단', result: '중단 기록 완료' };
   }
 }
 

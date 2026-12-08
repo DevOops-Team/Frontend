@@ -46,8 +46,8 @@ it('keeps original diagnostic text in the detail view',()=>{
 });
 
 it.each([
- ['user_cancelled_before_placement','사용자 취소 처리','배치 전 취소'],
- ['user_stop_recorded_without_active_rr','사용자 중단 처리','중단 기록 완료'],
+ ['user_cancelled_before_placement','사용자 취소','배치 전 취소'],
+ ['user_stop_recorded_without_active_rr','사용자 중단','중단 기록 완료'],
 ])('describes %s as a user action instead of an unexecuted recovery',(reason,type,result)=>{
  const value={...event,phase:'IGNORED',recoveryState:'IGNORED',reason};
  for (const display of [summarize(value),describeIncident(value)]) {
@@ -72,9 +72,9 @@ it('matches displayed event and result on the same event, including user stop ou
  expect(matchesIncident(completed,'복구 판정','미실행')).toBe(false);
  expect(matchesIncident({...event,type:'recovery.held',phase:'RECEIVED'},'복구 보류','보류')).toBe(true);
  const stop={...event,phase:'IGNORED',reason:'user_stop_recorded_without_active_rr'};
- expect(matchesIncident(stop,'사용자 중단 처리','중단 기록 완료')).toBe(true);
+ expect(matchesIncident(stop,'사용자 중단','중단 기록 완료')).toBe(true);
  expect(matchesIncident(stop,'복구 판정','미실행')).toBe(false);
- expect(EVENT_FILTER_OPTIONS.some(option=>option.value==='사용자 중단 처리')).toBe(true);
+ expect(EVENT_FILTER_OPTIONS.some(option=>option.value==='사용자 중단')).toBe(true);
  expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='보류')).toBe(true);
  expect(new Set(RESULT_FILTER_OPTIONS.map(option=>option.value)).size).toBe(RESULT_FILTER_OPTIONS.length);
 });
@@ -82,12 +82,12 @@ it('matches displayed event and result on the same event, including user stop ou
 it('shows a linked stop request without claiming execution termination',()=>{
  const value={...event,phase:'IGNORED',recoveryState:'IGNORED',reason:'user_stop_linked_to_recovery'};
  for (const display of [summarize(value),describeIncident(value)]) {
-  expect(display.type).toBe('사용자 중단 처리');
+  expect(display.type).toBe('사용자 중단');
   expect(display.phase?.label).toBe('중단 요청 연결');
   expect(display.origin).toBe('사용자 요청');
   expect(display.reason).toBe('진행 중인 복구에 사용자 중단 요청 연결');
  }
- expect(matchesIncident(value,'사용자 중단 처리','중단 요청 연결')).toBe(true);
+ expect(matchesIncident(value,'사용자 중단','중단 요청 연결')).toBe(true);
  expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='중단 요청 연결')).toBe(true);
 });
 
