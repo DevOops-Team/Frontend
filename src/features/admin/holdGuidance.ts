@@ -1,10 +1,19 @@
-export interface ExternalHoldGuidance { title: string; repair: string; resume: string; submission: string }
+export interface ExternalHoldGuidance {
+ title: string; repair: string; resume: string; submission: string;
+ recheck?: { label: string; description: string; confirmations: string[]; placeholder: string };
+}
 
 const ACCESS: ExternalHoldGuidance = {
  title: '접근 권한·설정을 직접 확인해 주세요',
  repair: 'S3 403이라면 담당자가 AWS IAM·버킷 정책·필요한 KMS 권한을 수정하고, 실제 학습 역할로 해당 객체의 읽기·쓰기를 검증해 주세요. 다른 init 오류라면 원본 오류에 맞는 설정을 수정해 주세요. 이 화면에서는 권한이나 설정을 변경하지 않습니다.',
- resume: '이 사유는 권한 수정만으로 자동 재개되지 않습니다. 수정·검증 후 운영자가 별도 운영 절차로 기존 HOLD의 재검토를 요청해야 합니다. 이 화면에서는 재검토 요청 버튼을 제공하지 않습니다.',
+ resume: '권한 수정만으로 자동 재개되지 않습니다. 실제 학습 역할로 실패했던 S3 접근이 성공하는지 검증한 뒤 아래 버튼으로 기존 HOLD의 재검토를 요청해 주세요. 요청 접수는 복구 완료를 뜻하지 않습니다.',
  submission: '같은 복구를 이어갈 수 있는지 먼저 확인해 주세요. 새 작업을 무조건 제출할 필요는 없으며, 기존 작업의 종료·취소 여부와 재검토 결과에 따라 결정합니다.',
+ recheck: {
+  label: '수정 후 재검토 요청',
+  description: '권한·설정 수정과 접근 검증 내용을 기록하고, 복구 컨트롤러에 기존 HOLD를 1회 재검토해 달라고 요청합니다.',
+  confirmations: ['실제 학습 역할로 실패했던 접근 또는 설정 검증에 성공했음을 확인했습니다.'],
+  placeholder: '예: S3 읽기 권한 수정 후 같은 학습 역할로 실패했던 객체 다운로드 성공 확인',
+ },
 };
 const CONNECTION: ExternalHoldGuidance = {
  title: '연결 상태를 직접 복구해 주세요',
@@ -15,8 +24,14 @@ const CONNECTION: ExternalHoldGuidance = {
 const CAPACITY: ExternalHoldGuidance = {
  title: '배치 가능한 GPU 용량을 확보해 주세요',
  repair: '담당자가 정상 GPU 노드를 확보하거나, 점검이 끝난 노드의 cordon·스케줄링 제한을 확인해 주세요. 새 노드 생성은 용량 확보 방법 중 하나이며, 이 화면에서는 노드를 생성하거나 격리를 해제하지 않습니다.',
- resume: '스트래글러 용량 HOLD는 GPU 용량뿐 아니라 최신 분류 근거와 이전 조건도 다시 확인합니다. 새 근거가 유효한 동안 용량이 확보되면 같은 복구를 재개할 수 있지만, 용량 증가만으로 자동 재개를 보장하지 않습니다.',
+ resume: '용량 확보 후에도 같은 학습이 여전히 느리고 이전이 필요한지 확인해 주세요. 아래 운영자 재검토 요청을 사용하면 새 분류기 사건을 기다리지 않고 기존 HOLD를 재검토할 수 있습니다. 복컨이 현재 용량·실행 신원·이전 한도 등 조건을 다시 검사하며, 강제로 HOLD를 해제하지 않습니다.',
  submission: '새 작업을 바로 제출할 필요는 없습니다. 기존 HOLD와 실행 세대를 유지하고, 유효한 스트래글러 재사건 또는 운영자 재검토 절차를 통해 재개 조건을 확인해 주세요.',
+ recheck: {
+  label: '용량 확보 후 이전 재검토',
+  description: '확보한 GPU 용량과 현재 지연 상태를 기록하고, 같은 복구 ID로 이전 조건을 다시 검사해 달라고 요청합니다.',
+  confirmations: ['문제 노드를 제외하고 학습 그룹을 배치할 GPU 용량을 확보했음을 확인했습니다.', '현재도 같은 학습이 느리고 이전이 필요함을 확인했습니다.'],
+  placeholder: '예: 예비 GPU 확보, 문제 노드 제외 후 요청 GPU 수 수용 가능 확인. 현재 지연과 이전 필요성 확인 결과',
+ },
 };
 
 export function externalHoldGuidance(reason: string): ExternalHoldGuidance | undefined {

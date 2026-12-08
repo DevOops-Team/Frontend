@@ -157,12 +157,9 @@ it.each([
 });
 
 it.each([
- ['init_non_transient_failure','접근 권한·설정을 직접 확인해 주세요'],
  ['site_heartbeat_alive','연결 상태를 직접 복구해 주세요'],
  ['site_heartbeat_unknown','연결 상태를 직접 복구해 주세요'],
  ['api_attempts_exhausted','연결 상태를 직접 복구해 주세요'],
- ['straggler_capacity_insufficient','배치 가능한 GPU 용량을 확보해 주세요'],
- ['straggler_capacity_unknown','배치 가능한 GPU 용량을 확보해 주세요'],
 ])('shows external instructions without repair controls for %s',async(reasonCode,title)=>{
  const fetchMock=vi.fn(async()=>Response.json({...snapshot,reasonCode,availableActions:['recheck_after_repair','recheck_fault']}));
  vi.stubGlobal('fetch',fetchMock);
@@ -174,4 +171,50 @@ it.each([
  expect(screen.queryByRole('textbox',{name:'수정·검증 내용'})).not.toBeInTheDocument();
  expect(screen.getByRole('button',{name:'최신 상태 조회'})).toBeInTheDocument();
  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+ ['init_non_transient_failure','수정 후 재검토 요청',1],
+ ['straggler_capacity_insufficient','용량 확보 후 이전 재검토',2],
+ ['straggler_capacity_unknown','용량 확보 후 이전 재검토',2],
+] as const)('submits a scoped operator recheck for %s only after verification and notes',async(reasonCode,label,checks)=>{
+ const requests: HoldActionRequest[]=[];
+ let latest: HoldRequestStatus | undefined;
+ vi.stubGlobal('fetch',vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init?.method==='POST') {
+   const body=JSON.parse(String(init.body)) as HoldActionRequest;requests.push(body);
+   latest={requestId:body.requestId,action:body.action,state:'accepted'};
+   return Response.json(latest,{status:202});
+  }
+  return Response.json({...snapshot,reasonCode,availableActions:['recheck_after_repair'],latestRequest:latest});
+ }));
+ const user=userEvent.setup();
+ render(<HoldActions sourceEventId={eventId} historyReason={reasonCode}/>);
+ const button=await screen.findByRole('button',{name:label});
+ await screen.findByRole('textbox',{name:'수정·검증 내용'});
+ expect(button).toHaveAttribute('aria-disabled','true');
+ await user.type(screen.getByRole('textbox',{name:'수정·검증 내용'}),'담당자 확인: 수정 및 현재 상태 검증 완료');
+ await user.click(button);
+ expect(requests).toHaveLength(0);
+ const confirmations=screen.getAllByRole('checkbox');
+ expect(confirmations).toHaveLength(checks);
+ for(const box of confirmations)await user.click(box);
+ await user.click(button);
+ expect(requests).toHaveLength(1);
+ expect(requests[0]).toMatchObject({action:'recheck_after_repair',generation:2,reasonCode,holdRecordedAt:snapshot.holdRecordedAt});
+ expect(requests[0].note).toContain('[운영자 확인]');
+ expect(requests[0].note).toContain('수정 및 현재 상태 검증 완료');
+ expect(await screen.findByText('요청 접수')).toBeInTheDocument();
+ expect(button).toHaveAttribute('aria-disabled','true');
+ await user.click(button);
+ expect(requests).toHaveLength(1);
+});
+
+it('does not enable a straggler recheck without live backend authorization',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({...snapshot,reasonCode:'straggler_capacity_insufficient',availableActions:[]})));
+ render(<HoldActions sourceEventId={eventId} historyReason="straggler_capacity_insufficient"/>);
+ const button=await screen.findByRole('button',{name:'용량 확보 후 이전 재검토'});
+ await screen.findByText('현재 HOLD');
+ expect(button).toHaveAttribute('aria-disabled','true');
+ expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
 });
