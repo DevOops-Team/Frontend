@@ -7,9 +7,10 @@
 .site-topbar .site-theme-toggle { background:transparent; color:inherit; font-size:21px; padding:7px 10px; }
 .site-topbar :is(a,button):focus-visible { outline:2px solid #86a8ff; outline-offset:4px; }
 .site-topbar button:disabled { opacity:.6; cursor:wait; }
-.auth-workspace { min-height:100svh; display:flex; flex-direction:column; background:#f4f6f8; color:#172b4d; }
+.auth-workspace { height:100svh; min-height:100svh; display:flex; flex-direction:column; background:#f4f6f8; color:#172b4d; }
 .auth-workspace[data-theme="dark"] { background:#090c10; color:#edf2fa; }
-.auth-workspace-content { flex:1; min-height:0; }
+.auth-workspace-content { flex:1; min-height:0; overflow:auto; }
+.auth-workspace-content .admin-standalone { height:100%; }
 .auth-workspace .operator-login { min-height:calc(100svh - 85px); }
 .auth-workspace[data-theme="dark"] .operator-login { background:#090c10; color:#edf2fa; }
 .auth-workspace[data-theme="dark"] .operator-login-card { background:#121820; border-color:#303c4b; }
