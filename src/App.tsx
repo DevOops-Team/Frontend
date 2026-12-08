@@ -1,3 +1,4 @@
+import { OperatorGate } from './features/auth/OperatorGate';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
@@ -176,8 +177,10 @@ export function App() {
     return () => { live = false; clearInterval(timer); };
   }, [route.name, submitted, refresh]);
 
+  if (route.name === 'login') return <OperatorGate login />;
+
   if (route.name === 'admin') return <Theme theme={neutralTheme} mode={theme}>
-    <main className="admin-standalone"><AdminPage /></main>
+    <OperatorGate><main className="admin-standalone"><AdminPage /></main></OperatorGate>
   </Theme>;
 
   const sideNav = <SideNav
@@ -188,7 +191,7 @@ export function App() {
         <SegmentedControlItem value="light" label="화이트" />
         <SegmentedControlItem value="dark" label="다크" />
       </SegmentedControl>
-      <VStack gap={0}><Text weight="medium">DevOops 프로젝트</Text><Text type="supporting">GPU Failover</Text></VStack>
+      <a href="/login">운영자 로그인</a><VStack gap={0}><Text weight="medium">DevOops 프로젝트</Text><Text type="supporting">GPU Failover</Text></VStack>
     </VStack>}>
     <SideNavSection title="워크스페이스">
       <SideNavItem label="개요" icon={GridIcon} isSelected={route.name === 'list'} onClick={goHome} />
@@ -211,3 +214,4 @@ export function App() {
     </ToastViewport>
   </Theme>;
 }
+
