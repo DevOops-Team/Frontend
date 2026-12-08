@@ -25,6 +25,10 @@ const STAGE_EVIDENCE: Record<string, string> = {
 };
 
 const REASONS: Record<string, { label: string; action: string; evidence?: string }> = {
+  job_identity_unresolved: { label: '학습 작업 식별 불가', action: '작업 연결 확인', evidence: '장애 사건의 작업 ID·세대를 실제 실행과 연결할 수 있는지 확인합니다.' },
+  straggler_capacity_insufficient: { label: '스트래글러 이전 용량 부족', action: '현재 이전 용량 확인', evidence: '문제 노드를 제외한 가용 GPU와 전체 요청 GPU 수를 대조합니다.' },
+  straggler_auto_migration_disabled: { label: '스트래글러 자동 이전 비활성화', action: '자동 이전 정책 확인' },
+  straggler_migration_limit: { label: '스트래글러 자동 이전 한도 도달', action: '기존 이전 이력 확인' },
   old_placement_incomplete: { label: '배치 기록 대기', action: '배치 기록 확인', evidence: '같은 작업·세대의 관리 JobSet UID와 워커 클러스터·노드 배치 기록이 들어왔는지 확인합니다.' },
   old_placement_mismatch: { label: '작업·노드 배치 불일치', action: '정정 이벤트 필요', evidence: '실제 배치와 대조한 뒤, 잡 감시기·분류기에서 올바른 작업·세대·클러스터·노드와 새 이벤트 ID를 보내도록 확인합니다.' },
   init_identity_missing: { label: 'init 실패 사건에 실행 UID 누락', action: '정정 이벤트 확인', evidence: 'ckpt-init 발행 경로에서 해당 실행의 Pod UID와 관리 JobSet UID가 포함됐는지 확인합니다.' },
@@ -42,15 +46,42 @@ const REASONS: Record<string, { label: string; action: string; evidence?: string
   ambiguous_job_failure: { label: '작업 실패와 연결할 장애 사건을 특정할 수 없음', action: '관련 사건 대조' },
 };
 
+
+const REASON_DESCRIPTIONS: Record<string, string> = {
+  job_identity_unresolved: '이 장애가 어떤 학습 작업과 실행 세대에 해당하는지 확인하지 못해 복구를 보류했습니다.',
+  old_placement_incomplete: '기존 학습이 어느 클러스터·노드에서 실행됐는지 확인할 배치 기록이 부족해 복구를 보류했습니다.',
+  old_placement_mismatch: '장애 사건의 작업·노드 정보가 실제 배치 기록과 맞지 않아 복구를 보류했습니다.',
+  init_identity_missing: '학습 준비 단계의 실패 알림에 Pod UID 또는 JobSet UID가 없어 어떤 실행의 실패인지 확인하지 못했습니다.',
+  init_jobset_unverified: '학습 준비에 실패한 Pod가 이번 작업의 JobSet에 속하는지 확인하지 못해 복구를 보류했습니다.',
+  init_non_transient_failure: '학습 준비 중 자동 재시도로 해결하기 어려운 오류가 확인됐습니다. 접근 권한이나 설정을 확인해야 합니다.',
+  restore_baseline_mismatch: '실패 알림의 체크포인트 세대·스텝이 실제 복원 기준과 맞지 않아 다음 복구를 보류했습니다.',
+  registration_missing: '복구에 필요한 작업 등록 기록을 찾지 못해 복구를 보류했습니다.',
+  original_jobset_missing: '학습을 다시 제출할 원본 JobSet 정보를 찾지 못해 복구를 보류했습니다.',
+  config_mismatch: '등록된 복구 설정과 실제 실행 설정이 맞지 않아 복구를 보류했습니다.',
+  retry_limit_reached: '연속 자동 복구 횟수가 허용 한도에 도달해 추가 복구를 보류했습니다.',
+  stage_timeout: '해당 복구 단계의 확인 마감까지 필요한 결과나 증거를 확보하지 못해 진행을 보류했습니다. 이 기록만으로 기존 실행의 종료나 새 학습의 시작을 확정할 수 없습니다.',
+  api_attempts_exhausted: '필요한 API 호출이 정해진 재시도 횟수 안에 성공하지 못해 복구를 보류했습니다.',
+  operation_error: '복구 처리 중 오류가 발생해 진행을 보류했습니다. 원본 메시지와 실패한 호출을 확인해야 합니다.',
+  unclassified_job_failure: '학습 실패는 확인했지만 같은 실행에 연결할 장애 분류 사건을 찾지 못해 복구를 보류했습니다.',
+  ambiguous_job_failure: '학습 실패와 연결될 수 있는 장애 사건을 하나로 특정하지 못해 복구를 보류했습니다.',
+  straggler_capacity_insufficient: '느린 노드를 제외하고 학습 그룹 전체를 다시 배치할 GPU 용량이 부족해 이전을 보류했습니다. 이 사유만으로 기존 학습을 중단했다는 뜻은 아닙니다.',
+  straggler_auto_migration_disabled: '스트래글러가 감지됐지만 자동 이전 기능이 꺼져 있어 이전을 보류했습니다.',
+  straggler_migration_limit: '이 작업에 허용된 스트래글러 자동 이전 횟수를 사용해 추가 이전을 보류했습니다.',
+};
+
 export function holdReasonLabel(code: string) {
-  return Object.hasOwn(REASONS, code) ? REASONS[code].label : undefined;
+  const key = code.toLowerCase();
+  return Object.hasOwn(REASONS, key) ? REASONS[key].label : undefined;
 }
 
 export function describeHold(event: IncidentEvent) {
-  const reason = Object.hasOwn(REASONS, event.reason) ? REASONS[event.reason] : undefined;
+  const code = event.reason.toLowerCase();
+  const reason = Object.hasOwn(REASONS, code) ? REASONS[code] : undefined;
   return {
     stage: Object.hasOwn(STAGES, event.phase) ? STAGES[event.phase] : event.phase || '단계 미기록',
     label: reason?.label ?? (event.message === event.type ? '복구 보류' : event.message || '복구 보류'),
+    description: Object.hasOwn(REASON_DESCRIPTIONS, code) ? REASON_DESCRIPTIONS[code]
+      : '이 사유에 대한 상세 설명이 아직 등록되지 않았습니다. 원본 사유·메시지와 아래 확인할 증거를 확인해 주세요.',
     action: reason?.action ?? '상세 확인',
     evidence: reason?.evidence ?? (Object.hasOwn(STAGE_EVIDENCE, event.phase)
       ? STAGE_EVIDENCE[event.phase] : '기록에 남은 사유와 해당 작업의 복구 흐름을 확인합니다.'),
