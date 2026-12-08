@@ -22,7 +22,11 @@ export type HoldAction = keyof typeof HOLD_ACTIONS;
 export interface HoldRequestStatus {
   requestId: string;
   action: HoldAction;
-  state: 'accepted' | 'published' | 'consumed' | 'expired';
+  state: 'accepted' | 'published' | 'consumed' | 'expired' | 'completed';
+  resultCode?: 'published' | 'no_evidence' | 'lookup_failed' | 'execution_inactive';
+  newEventId?: string;
+  resultAt?: string;
+  retryable?: boolean;
 }
 
 export interface CurrentHold {
@@ -77,7 +81,12 @@ function isRequestStatus(value: unknown): value is HoldRequestStatus {
   if (!value || typeof value !== 'object') return false;
   const request = value as Partial<HoldRequestStatus>;
   return typeof request.requestId === 'string' && isKnownAction(request.action) &&
-    ['accepted', 'published', 'consumed', 'expired'].includes(request.state ?? '');
+    ['accepted', 'published', 'consumed', 'expired', 'completed'].includes(request.state ?? '') &&
+    (request.state !== 'completed' || (
+      ['published','no_evidence','lookup_failed','execution_inactive'].includes(request.resultCode ?? '') &&
+      typeof request.retryable === 'boolean' &&
+      (request.resultCode === 'published' ? typeof request.newEventId === 'string' && request.newEventId.length > 0 : !request.newEventId)
+    ));
 }
 
 export async function getCurrentHold(id: string, signal: AbortSignal): Promise<CurrentHold> {

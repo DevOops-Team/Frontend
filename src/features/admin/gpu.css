@@ -192,11 +192,7 @@
 .admin-hold-facts dt { font-weight: 600; }
 .admin-hold-facts dd { margin: 0; overflow-wrap: anywhere; }
 
-.admin-hold-controls {
-  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
-  border-radius: .625rem;
-  padding: 1rem;
-}
+.admin-hold-controls { display: grid; gap: 1rem; min-inline-size: 0; }
 
 .admin-hold-controls-header {
   display: flex;
@@ -239,7 +235,7 @@
 
 .admin-incident-table .admin-table-action {
   min-inline-size: 0;
-  text-align: end;
+  text-align: center;
 }
 
 
@@ -286,6 +282,7 @@
   justify-content: center;
   box-sizing: border-box;
   inline-size: 7rem;
+  min-block-size: 2rem;
   flex-shrink: 0;
   padding: .3rem .625rem;
   border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
@@ -300,7 +297,7 @@
 .incident-event-action[data-hold] {
   font-weight: 600;
   color: #382900;
-  border-color: #b98710;
+  border: 0;
   background: light-dark(#f6c74b, #e5b53e);
 }
 .incident-event-action[data-hold]:hover { background: light-dark(#edb72b, #f4ca61); }
@@ -368,3 +365,54 @@
 .incident-timeline-context,
 .incident-timeline-reason { font-size: .8rem; }
 .incident-timeline-reason { margin-block-start: .25rem; overflow-wrap: anywhere; }
+
+.admin-hold-detail, .admin-hold-detail-column { display: grid; gap: 1rem; min-inline-size: 0; }
+.admin-hold-detail-grid {
+ display: grid;
+ grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+ align-items: start;
+ gap: 1rem;
+}
+.admin-hold-panel {
+ min-inline-size: 0;
+ padding: 1.25rem;
+ border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+ border-radius: .875rem;
+ background: light-dark(#fff, #20242b);
+ box-shadow: 0 2px 8px rgb(0 0 0 / 3%);
+ overflow-wrap: anywhere;
+}
+.admin-hold-summary {
+ border-color: light-dark(#eadfb7, #574c2c);
+ background: light-dark(#fffbef, #2c261b);
+}
+.admin-hold-overview, .admin-hold-live-facts {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 1rem;
+ margin: 0;
+}
+.admin-hold-overview dt, .admin-hold-live-facts dt, .admin-hold-identifiers dt {
+ margin-block-end: .3rem;
+ color: light-dark(#68717e, #adb5c2);
+ font-size: .8rem;
+}
+.admin-hold-overview dd, .admin-hold-live-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.admin-hold-full { grid-column: 1 / -1; }
+.admin-hold-identifiers { display: grid; gap: .5rem; margin: 0; }
+.admin-hold-identifiers dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.admin-hold-copy { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.admin-hold-copy code { flex: 1 1 12rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.admin-hold-raw summary { cursor: pointer; font-weight: 600; }
+.admin-hold-raw-content { display: grid; gap: .75rem; padding-block-start: .75rem; }
+.admin-hold-raw-content p { margin-block: .4rem 0; }
+.admin-hold-action-footer { display: flex; justify-content: flex-end; margin-block-start: .5rem; }
+.admin-hold-history { padding: 0; }
+.admin-hold-history-empty { display: grid; gap: .75rem; padding: 1.25rem; }
+@media (max-width: 760px) {
+ .admin-hold-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 440px) {
+ .admin-hold-overview, .admin-hold-live-facts { grid-template-columns: minmax(0, 1fr); }
+ .admin-hold-panel { padding: 1rem; }
+}

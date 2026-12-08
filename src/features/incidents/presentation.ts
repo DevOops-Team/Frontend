@@ -52,6 +52,25 @@ const PHASES: Record<string, { label: string; tone: Tone }> = {
   refuse: { label: '자동 복구 거절', tone: 'error' },
 };
 
+export const EVENT_FILTER_OPTIONS = [
+  { value: '', label: '전체' },
+  ...[...new Set([...Object.entries(EVENTS)
+    .filter(([type]) => type.startsWith('fault.') || type.startsWith('recovery.') || ['job.failed', 'job.init_failed', 'job.progress'].includes(type))
+    .map(([, label]) => label), '사용자 취소 처리', '사용자 중단 처리', '사건 기록'])]
+    .map(label => ({ value: label, label })),
+];
+export const RESULT_FILTER_OPTIONS = [
+  { value: '', label: '전체' },
+  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료'])]
+    .map(label => ({ value: label, label })),
+];
+
+export function matchesIncident(event: IncidentEvent, eventFilter = '', resultFilter = '') {
+  const display = describeIncident(event, { recoverySummary: true });
+  return (!eventFilter || display.type === eventFilter) &&
+    (!resultFilter || display.phase?.label === resultFilter);
+}
+
 const REASONS: Record<string, string> = {
   user_cancelled_before_placement: '배치 전 사용자 취소',
   'verified placement, restore and first completed step': '배치·체크포인트 복원·첫 완료 step 확인',
@@ -94,8 +113,21 @@ function recoveryDecision(event: IncidentEvent) {
   };
 }
 
+
+function userStopPresentation(event: IncidentEvent) {
+  if (event.type !== 'recovery.decided' || (event.recoveryState || event.phase) !== 'IGNORED') return;
+  const code = event.reason || event.message;
+  if (code === 'user_cancelled_before_placement') {
+    return { type: '사용자 취소 처리', result: '배치 전 취소' };
+  }
+  if (code === 'user_stop_recorded_without_active_rr') {
+    return { type: '사용자 중단 처리', result: '중단 기록 완료' };
+  }
+}
+
 export function describeIncident(event: IncidentEvent, { recoverySummary = false } = {}) {
-  const type = Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록';
+  const userStop = userStopPresentation(event);
+  const type = userStop?.type || (Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록');
   const resultPhase = event.type === 'recovery.held' ? 'HOLD' : (event.type === 'recovery.decided' || event.type === 'recovery.completed')
     ? event.recoveryState || event.phase : event.phase;
   const phase = Object.hasOwn(PHASES, resultPhase) ? PHASES[resultPhase]
@@ -114,10 +146,10 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
   return {
     type,
     hideListReason: false,
-    phase,
-    origin: decision ? `판정: ${decision.action}` : cancelledBeforePlacement || event.type === 'job.cancelled'
+    phase: userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
+    origin: userStop ? '사용자 요청' : decision ? decision.action : cancelledBeforePlacement || event.type === 'job.cancelled'
       ? '사용자 요청' : ORIGINS[event.origin] || '미확정',
-    reason: decision ? `실행: ${decision.execution}` : reasonText,
+    reason: userStop ? userStop.result : decision ? decision.execution : reasonText,
     location: event.cluster || event.node || (cancelledBeforePlacement ? '배치 전' : '위치 미기록'),
   };
 }
