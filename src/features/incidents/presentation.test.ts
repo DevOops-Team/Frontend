@@ -15,8 +15,8 @@ it.each([
  ['FENCE_AND_EVACUATE','다른 클러스터로 대피'],
 ])('shows the controller decision %s and verified execution separately',(recoveryAction,label)=>{
  const display=summarize({...event,recoveryAction,recoveryState:'RECOVERED'});
- expect(display.origin).toBe('판정: '+label);
- expect(display.reason).toBe('실행: 복원 후 학습 재개 확인 완료');
+ expect(display.origin).toBe(label);
+ expect(display.reason).toBe('복원 후 학습 재개 확인 완료');
  expect(display.phase?.label).toBe('완료');
  expect(display.hideListReason).toBe(false);
 });
@@ -27,7 +27,7 @@ it.each(['IGNORED','STALE','REJECTED'])('does not describe %s as executed',recov
 });
 it('does not infer a missing controller action from classifier suggestions',()=>{
  const display=summarize({...event,suggestedAction:'isolate_migrate',phase:'RECOVERED'});
- expect(display.origin).toBe('판정: 복구 종류 미기록');
+ expect(display.origin).toBe('복구 종류 미기록');
  expect(display.reason).toContain('학습 재개 확인 완료');
 });
 it('preserves HOLD reasons instead of replacing them with a recovery summary',()=>{
@@ -37,10 +37,30 @@ it('preserves HOLD reasons instead of replacing them with a recovery summary',()
 });
 it('shows a submitted request as pending instead of completed',()=>{
  const display=summarize({...event,phase:'OLD_RUN_STOPPED',recoveryAction:'FENCE_AND_EVACUATE',recoveryState:'REQUESTED'});
- expect(display.reason).toBe('실행: 옛 실행 종료 확인 · 새 실행 제출 대기');
+ expect(display.reason).toBe('옛 실행 종료 확인 · 새 실행 제출 대기');
 });
 
 it('keeps original diagnostic text in the detail view',()=>{
  const display=describeIncident({...event,phase:'RECOVERED',reason:'verified placement, restore and first completed step',recoveryAction:'RETRY_GROUP',recoveryState:'RECOVERED'});
  expect(display.reason).toBe('배치·체크포인트 복원·첫 완료 step 확인');
+});
+
+it.each([
+ ['user_cancelled_before_placement','사용자 취소 처리','배치 전 취소'],
+ ['user_stop_recorded_without_active_rr','사용자 중단 처리','중단 기록 완료'],
+])('describes %s as a user action instead of an unexecuted recovery',(reason,type,result)=>{
+ const value={...event,phase:'IGNORED',recoveryState:'IGNORED',reason};
+ for (const display of [summarize(value),describeIncident(value)]) {
+  expect(display.type).toBe(type);
+  expect(display.phase?.label).toBe(result);
+  expect(display.origin).toBe('사용자 요청');
+  expect(display.reason).toBe(result);
+ }
+});
+it('does not relabel unrelated IGNORED decisions as user stops',()=>{
+ const display=summarize({...event,phase:'IGNORED',reason:'related fault already recorded'});
+ expect(display.type).toBe('복구 판정');
+ expect(display.phase?.label).toBe('미실행');
+ expect(display.origin).not.toMatch(/판정:/);
+ expect(display.reason).not.toMatch(/실행:/);
 });

@@ -94,8 +94,21 @@ function recoveryDecision(event: IncidentEvent) {
   };
 }
 
+
+function userStopPresentation(event: IncidentEvent) {
+  if (event.type !== 'recovery.decided' || (event.recoveryState || event.phase) !== 'IGNORED') return;
+  const code = event.reason || event.message;
+  if (code === 'user_cancelled_before_placement') {
+    return { type: '사용자 취소 처리', result: '배치 전 취소' };
+  }
+  if (code === 'user_stop_recorded_without_active_rr') {
+    return { type: '사용자 중단 처리', result: '중단 기록 완료' };
+  }
+}
+
 export function describeIncident(event: IncidentEvent, { recoverySummary = false } = {}) {
-  const type = Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록';
+  const userStop = userStopPresentation(event);
+  const type = userStop?.type || (Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록');
   const resultPhase = event.type === 'recovery.held' ? 'HOLD' : (event.type === 'recovery.decided' || event.type === 'recovery.completed')
     ? event.recoveryState || event.phase : event.phase;
   const phase = Object.hasOwn(PHASES, resultPhase) ? PHASES[resultPhase]
@@ -114,10 +127,10 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
   return {
     type,
     hideListReason: false,
-    phase,
-    origin: decision ? `판정: ${decision.action}` : cancelledBeforePlacement || event.type === 'job.cancelled'
+    phase: userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
+    origin: userStop ? '사용자 요청' : decision ? decision.action : cancelledBeforePlacement || event.type === 'job.cancelled'
       ? '사용자 요청' : ORIGINS[event.origin] || '미확정',
-    reason: decision ? `실행: ${decision.execution}` : reasonText,
+    reason: userStop ? userStop.result : decision ? decision.execution : reasonText,
     location: event.cluster || event.node || (cancelledBeforePlacement ? '배치 전' : '위치 미기록'),
   };
 }

@@ -28,7 +28,7 @@ it('opens the current EKS GPU Pod job flow inside Admin without going to Trainin
  vi.stubGlobal('fetch',mock);render(<AdminPage />);
  await userEvent.click(await screen.findByRole('button',{name:'training/trainer-0 · abc123 흐름 보기'}));
  expect(await screen.findByRole('heading',{name:'abc123 작업 전체 흐름'})).toBeInTheDocument();
- expect(await screen.findByText('실행: 복구 완료')).toBeInTheDocument();
+ expect(await screen.findByText('복구 완료')).toBeInTheDocument();
  expect(screen.getByRole('dialog')).toBeInTheDocument();
  expect(screen.getByText(/eks-a.*세대 2/)).toBeInTheDocument();
  expect(mock.mock.calls.some(([url])=>url.includes('/api/admin/incidents?jobId=abc123&includeLifecycle=true'))).toBe(true);
@@ -91,14 +91,14 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
   url.startsWith('/api/admin/gpus') ? new Response('{}',{status:502}) : Response.json({items:[event],nextCursor:null}),
  ));
  render(<AdminPage />);
- const row = await screen.findByRole('row',{name:/878e7ffa.*복구 판정/});
+ const row = await screen.findByRole('row',{name:/878e7ffa.*사용자 취소 처리/});
  expect(screen.getByRole('columnheader',{name:/^사건$/})).toBeInTheDocument();
  expect(screen.getByRole('columnheader',{name:/^결과$/})).toBeInTheDocument();
  const cells = within(row).getAllByRole('cell');
- expect(cells[0]).toHaveTextContent(/^복구 판정$/);
+ expect(cells[0]).toHaveTextContent(/^사용자 취소 처리$/);
  expect(cells[1]).toHaveTextContent(/^미실행$/);
  expect(row).toHaveTextContent('사용자 요청');
- expect(row).toHaveTextContent('배치 전 사용자 취소');
+ expect(row).toHaveTextContent('배치 전 취소');
  expect(row).toHaveTextContent('배치 전');
  expect(row).not.toHaveTextContent(/IGNORED|recovery\.decided|user_cancelled_before_placement|job-878e7ffa-g0001-end/);
  await userEvent.click(screen.getByRole('button',{name:'878e7ffa 자세히 보기'}));
@@ -123,8 +123,8 @@ it('shows an unrecorded action and verified execution for a legacy recovery resu
  const cells = within(row).getAllByRole('cell');
  expect(cells[0]).toHaveTextContent(/^복구 판정$/);
  expect(cells[1]).toHaveTextContent(/^완료$/);
- expect(cells[2]).toHaveTextContent('판정: 복구 종류 미기록');
- expect(cells[2]).toHaveTextContent('실행: 복원 후 학습 재개 확인 완료');
+ expect(cells[2]).toHaveTextContent('복구 종류 미기록');
+ expect(cells[2]).toHaveTextContent('복원 후 학습 재개 확인 완료');
  expect(row).not.toHaveTextContent(/미확정|RECOVERED|recovery\.decided|verified placement/);
  await userEvent.click(within(row).getByRole('button',{name:'0b24fea4 자세히 보기'}));
  expect(await screen.findByText('배치·체크포인트 복원·첫 완료 step 확인')).toBeInTheDocument();
