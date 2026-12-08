@@ -6,18 +6,26 @@ import type { CurrentHold, HoldActionRequest, HoldRequestStatus } from './holdAc
 
 const eventId = 'fault-original:1';
 const url = '/api/admin/holds/fault-original%3A1';
+function receipt(body: unknown, init?: ResponseInit) {
+  const value = structuredClone(body) as Record<string, unknown>;
+  const annotate = (item: Record<string, unknown>) => {
+    if (!item.action || !item.state) return;
+    item.handler = item.action === 'recheck_after_repair' ? 'controller' : 'classifier';
+    if (item.state !== 'published') item.outcome = item.handler === 'controller' ? item.state : item.resultCode === 'published' ? 'new_fault_event' : item.resultCode;
+  };
+  if (value && typeof value === 'object') { annotate(value); if (value.latestRequest) annotate(value.latestRequest as Record<string, unknown>); }
+  return Response.json(value, init);
+}
 const snapshot: CurrentHold = {
   sourceEventId: eventId, jobId: 'abc123', generation: 2, state: 'HOLD',
-  stage: 'RECEIVED', reasonCode: 'old_placement_pending', holdRecordedAt: 1796620000,
-  blockingEvidence: 'placement', availableActions: ['recheck_placement'],
+  stage: 'RECEIVED', reasonCode: 'unclassified_job_failure', holdRecordedAt: 1796620000,
+  blockingEvidence: 'placement', availableActions: ['recheck_fault'],
 };
 
 afterEach(() => vi.unstubAllGlobals());
 
 it.each([
-  ['recheck_placement', '배치 정보 다시 확인'],
   ['recheck_fault', '장애 증거 정정 요청'],
-  ['recheck_init', 'init 실패 증거 다시 확인'],
 ] as const)('submits only the authorized %s action and shows broker acknowledgement', async (action, button) => {
   let latest: HoldRequestStatus | undefined;
   const requests: HoldActionRequest[] = [];
@@ -28,10 +36,10 @@ it.each([
       const request = JSON.parse(String(init.body)) as HoldActionRequest;
       requests.push(request);
       latest = { requestId: request.requestId, action, state: 'published' };
-      return Response.json(latest, { status: 202 });
+      return receipt(latest, { status: 202 });
     }
     expect(path).toBe(url);
-    return Response.json({ ...snapshot, availableActions: [action], latestRequest: latest });
+    return receipt({ ...snapshot, availableActions: [action], latestRequest: latest });
   });
   vi.stubGlobal('fetch', fetchMock);
   const user = userEvent.setup();
@@ -55,12 +63,12 @@ it('requires a verification note for an after-repair request', async () => {
   let latest: HoldRequestStatus | undefined;
   const fetchMock = vi.fn(async (_path: string, init?: RequestInit) => {
     if (init?.method !== 'POST') {
-      return Response.json({ ...snapshot, reasonCode: 'config_mismatch', availableActions: ['recheck_after_repair'], latestRequest: latest });
+      return receipt({ ...snapshot, reasonCode: 'config_mismatch', availableActions: ['recheck_after_repair'], latestRequest: latest });
     }
     const body = JSON.parse(String(init.body)) as HoldActionRequest;
     expect(body.note).toBe('권한 수정 후 같은 학습 역할로 다운로드 확인');
     latest = { requestId: body.requestId, action: 'recheck_after_repair', state: 'accepted' };
-    return Response.json(latest, { status: 202 });
+    return receipt(latest, { status: 202 });
   });
   vi.stubGlobal('fetch', fetchMock);
   const user = userEvent.setup();
@@ -77,15 +85,15 @@ it('requires a verification note for an after-repair request', async () => {
 it('reuses the request ID after an ambiguous network failure', async () => {
   const sent: HoldActionRequest[] = [];
   const fetchMock = vi.fn(async (_path: string, init?: RequestInit) => {
-    if (init?.method !== 'POST') return Response.json(snapshot);
+    if (init?.method !== 'POST') return receipt(snapshot);
     sent.push(JSON.parse(String(init.body)) as HoldActionRequest);
     if (sent.length === 1) throw new Error('네트워크 연결 실패');
-    return Response.json({ requestId: sent[1].requestId, action: sent[1].action, state: 'published' }, { status: 202 });
+    return receipt({ requestId: sent[1].requestId, action: sent[1].action, state: 'published' }, { status: 202 });
   });
   vi.stubGlobal('fetch', fetchMock);
   const user = userEvent.setup();
   render(<HoldActions sourceEventId={eventId} />);
-  const submit = await screen.findByRole('button', { name: '배치 정보 다시 확인' });
+  const submit = await screen.findByRole('button', { name: '장애 증거 정정 요청' });
   await user.click(submit);
   expect(await screen.findByRole('alert')).toHaveTextContent('네트워크 연결 실패');
   await user.click(submit);
@@ -93,32 +101,13 @@ it('reuses the request ID after an ambiguous network failure', async () => {
   expect(sent[1]).toEqual(sent[0]);
 });
 
-it.each([
-  [401, /운영자 인증이 필요합니다/],
-  [503, /조치 API 연결을 확인할 수 없습니다/],
-] as const)('shows a disabled placement action before HOLD controls are available (%s)', async (status, message) => {
-  const fetchMock = vi.fn(async () => Response.json({}, { status }));
-  vi.stubGlobal('fetch', fetchMock);
+it.each([401, 503])('never offers unsupported placement/init actions even when the service is unavailable (%s)', async (status) => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({}, {status})));
   render(<HoldActions sourceEventId={eventId} historyReason="old_placement_pending" />);
-
-  const button = screen.getByRole('button', { name: '배치 정보 다시 확인' });
-  expect(button).toHaveAttribute('aria-disabled', 'true');
-  expect(await screen.findByText(message)).toBeInTheDocument();
-  await userEvent.click(button);
-  expect(fetchMock).toHaveBeenCalledTimes(1);
+  await screen.findByText(/현재 HOLD 여부 미확인/);
+  expect(screen.queryByRole('button', {name:'배치 정보 다시 확인'})).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', {name:'init 실패 증거 다시 확인'})).not.toBeInTheDocument();
 });
-
-it('uses the live allowed action when the historical reason differs', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({
-    ...snapshot, reasonCode: 'init_identity_missing', availableActions: ['recheck_init'],
-  })));
-  render(<HoldActions sourceEventId={eventId} historyReason="old_placement_pending" />);
-  expect(screen.getByRole('button', { name: '배치 정보 다시 확인' })).toHaveAttribute('aria-disabled', 'true');
-  const button = await screen.findByRole('button', { name: 'init 실패 증거 다시 확인' });
-  expect(button).not.toHaveAttribute('aria-disabled', 'true');
-  expect(screen.queryByRole('button', { name: '배치 정보 다시 확인' })).not.toBeInTheDocument();
-});
-
 
 it.each([
  ['no_evidence','조회했지만 해당 실행의 장애 근거를 찾지 못했습니다.'],
@@ -131,9 +120,9 @@ it.each([
   if(init?.method==='POST'){
    const request=JSON.parse(String(init.body)) as HoldActionRequest;requests.push(request);
    latest={requestId:request.requestId,action:'recheck_fault',state:'published'};
-   return Response.json(latest,{status:202});
+   return receipt(latest,{status:202});
   }
-  return Response.json({...snapshot,reasonCode:'unclassified_job_failure',availableActions:['recheck_fault'],latestRequest:latest});
+  return receipt({...snapshot,reasonCode:'unclassified_job_failure',availableActions:['recheck_fault'],latestRequest:latest});
  }));
  render(<HoldActions sourceEventId={eventId}/>);
  expect(await screen.findByText(message)).toBeInTheDocument();
@@ -147,7 +136,7 @@ it.each([
  ['published','새 장애 근거 발행됨 · 복구 완료를 뜻하지 않습니다.'],
  ['execution_inactive','이미 종료·취소되었거나 세대가 바뀐 실행입니다.'],
 ] as const)('shows %s without offering another request or claiming recovery succeeded',async(resultCode,message)=>{
- vi.stubGlobal('fetch',vi.fn(async()=>Response.json({...snapshot,availableActions:['recheck_fault'],
+ vi.stubGlobal('fetch',vi.fn(async()=>receipt({...snapshot,availableActions:['recheck_fault'],
   latestRequest:{requestId:'r',action:'recheck_fault',state:'completed',resultCode,retryable:false,
    ...(resultCode==='published'?{newEventId:'new-fault'}:{})}})));
  render(<HoldActions sourceEventId={eventId}/>);
@@ -161,7 +150,7 @@ it.each([
  ['site_heartbeat_unknown','연결 상태를 직접 복구해 주세요'],
  ['api_attempts_exhausted','연결 상태를 직접 복구해 주세요'],
 ])('shows external instructions without repair controls for %s',async(reasonCode,title)=>{
- const fetchMock=vi.fn(async()=>Response.json({...snapshot,reasonCode,availableActions:['recheck_after_repair','recheck_fault']}));
+ const fetchMock=vi.fn(async()=>receipt({...snapshot,reasonCode,availableActions:['recheck_after_repair','recheck_fault']}));
  vi.stubGlobal('fetch',fetchMock);
  render(<HoldActions sourceEventId={eventId} historyReason={reasonCode}/>);
  await screen.findByText(title);
@@ -184,9 +173,9 @@ it.each([
   if(init?.method==='POST') {
    const body=JSON.parse(String(init.body)) as HoldActionRequest;requests.push(body);
    latest={requestId:body.requestId,action:body.action,state:'accepted'};
-   return Response.json(latest,{status:202});
+   return receipt(latest,{status:202});
   }
-  return Response.json({...snapshot,reasonCode,availableActions:['recheck_after_repair'],latestRequest:latest});
+  return receipt({...snapshot,reasonCode,availableActions:['recheck_after_repair'],latestRequest:latest});
  }));
  const user=userEvent.setup();
  render(<HoldActions sourceEventId={eventId} historyReason={reasonCode}/>);
@@ -211,7 +200,7 @@ it.each([
 });
 
 it('does not enable a straggler recheck without live backend authorization',async()=>{
- vi.stubGlobal('fetch',vi.fn(async()=>Response.json({...snapshot,reasonCode:'straggler_capacity_insufficient',availableActions:[]})));
+ vi.stubGlobal('fetch',vi.fn(async()=>receipt({...snapshot,reasonCode:'straggler_capacity_insufficient',availableActions:[]})));
  render(<HoldActions sourceEventId={eventId} historyReason="straggler_capacity_insufficient"/>);
  const button=await screen.findByRole('button',{name:'용량 확보 후 이전 재검토'});
  await screen.findByText('현재 HOLD');
@@ -225,9 +214,9 @@ it('sends the projected state version and shows controller rejection without cla
   if(init?.method==='POST'){
    expect(JSON.parse(String(init.body)).stateVersion).toBe(7);
    latest={requestId:JSON.parse(String(init.body)).requestId,action:'recheck_after_repair',state:'rejected',message:'상태가 변경되어 요청을 거절했습니다.'};
-   return Response.json(latest,{status:202});
+   return receipt(latest,{status:202});
   }
-  return Response.json({...snapshot,stateVersion:7,observedAt:new Date().toISOString(),projectionFresh:true,
+  return receipt({...snapshot,stateVersion:7,observedAt:new Date().toISOString(),projectionFresh:true,
    reasonCode:'config_mismatch',availableActions:['recheck_after_repair'],latestRequest:latest});
  }));
  const user=userEvent.setup();render(<HoldActions sourceEventId={eventId}/>);
@@ -235,3 +224,4 @@ it('sends the projected state version and shows controller rejection without cla
  await user.click(screen.getByRole('button',{name:'수정 후 재검토 요청'}));
  expect(await screen.findByText('상태가 변경되어 요청을 거절했습니다.')).toBeInTheDocument();
 });
+
