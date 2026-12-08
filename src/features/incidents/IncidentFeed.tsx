@@ -6,12 +6,12 @@ import { HStack, StackItem, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { formatDateTime } from '../training/lib/format';
 import './incidents.css';
-import { matchesIncident } from './presentation';
+import { matchesIncident, incidentRangeError, type IncidentRangeFilter } from './presentation';
 import { IncidentTable } from './IncidentTable';
 import type { IncidentEvent } from './types';
 
 interface Page { items: IncidentEvent[]; nextCursor: string | null }
-interface Props { admin?: boolean; eventFilter?: string; resultFilter?: string; jobId?: string; origin?: string; recoveryId?: string; includeLifecycle?: boolean; timeline?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
+interface Props extends IncidentRangeFilter { admin?: boolean; eventFilter?: string; resultFilter?: string; jobId?: string; origin?: string; recoveryId?: string; includeLifecycle?: boolean; timeline?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
 
 
 async function readPage(url: string, signal: AbortSignal): Promise<Page> {
@@ -39,7 +39,7 @@ export function IncidentFeed(props: Props) {
  </VStack></div>;
 }
 
-function Feed({admin,eventFilter,resultFilter,jobId,includeLifecycle,timeline,title,filters,onSelect,url}: Props & {url:string}) {
+function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,jobId,includeLifecycle,timeline,title,filters,onSelect,url}: Props & {url:string}) {
  const [page,setPage] = useState<Page | null>(null);
  const [error,setError] = useState('');
  const [busy,setBusy] = useState(true);
@@ -70,7 +70,9 @@ function Feed({admin,eventFilter,resultFilter,jobId,includeLifecycle,timeline,ti
  }
  // Defence against stale/misconfigured servers: training renders only the classifier's explicit app/refuse contract.
  const items=(page?.items??[]).filter(e=>admin ? true : (e.jobId===jobId&&e.origin==='user'&&e.topic==='gpu.fault'&&e.type==='fault.detected'&&e.category==='app'&&e.suggestedAction==='refuse'));
- const matchingItems=items.filter(event=>matchesIncident(event,eventFilter,resultFilter));
+ const range={locationFilter,timeFrom,timeTo};
+ const rangeError=incidentRangeError(range);
+ const matchingItems=items.filter(event=>matchesIncident(event,eventFilter,resultFilter,range));
  const ordered=(includeLifecycle||timeline)?[...items].reverse():items;
  const content = <VStack gap={3}>
   <HStack vAlign="center" gap={3}><StackItem size="fill">{!filters&&<Heading level={2}>{title}</Heading>}</StackItem>
@@ -83,11 +85,12 @@ function Feed({admin,eventFilter,resultFilter,jobId,includeLifecycle,timeline,ti
   </HStack>
   {error&&<Banner status="error" role="alert" title="기록을 불러오지 못했습니다" description={error} />}
   {!page&&busy&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
-  {admin&&ordered.length>0&&<IncidentTable events={ordered} title={title}
-    includeLifecycle={includeLifecycle} eventFilter={eventFilter} resultFilter={resultFilter} onSelect={onSelect} />}
-  {page&&matchingItems.length===0&&<Text color="secondary">{admin
+  {rangeError&&<p role="alert">{rangeError}</p>}
+  {admin&&!rangeError&&ordered.length>0&&<IncidentTable events={ordered} title={title}
+    includeLifecycle={includeLifecycle} eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} onSelect={onSelect} />}
+  {page&&!rangeError&&matchingItems.length===0&&<Text color="secondary">{admin
     ? page.nextCursor ? '불러온 범위에 선택한 조건과 일치하는 사건이 없습니다. 이전 기록을 더 볼 수 있습니다.'
-      : eventFilter||resultFilter ? '선택한 조건과 일치하는 사건이 없습니다.' : '해당하는 장애·복구 기록이 없습니다.'
+      : eventFilter||resultFilter||locationFilter||timeFrom||timeTo ? '선택한 조건과 일치하는 사건이 없습니다.' : '해당하는 장애·복구 기록이 없습니다.'
     : '분류기가 app/refuse로 판정한 사용자 오류가 없습니다.'}</Text>}
   {!admin&&ordered.length>0&&<ol className="incident-refusals">{ordered.map(e=><li key={e.id}><strong>{e.message}</strong><p>세대 {e.generation??'-'} · <time dateTime={e.time}>{formatDateTime(e.time)}</time></p>{e.reason&&e.reason!==e.message&&<code>{e.reason}</code>}</li>)}</ol>}
   {page?.nextCursor&&<Button label="이전 기록 더 보기" variant="secondary" isDisabled={busy} onClick={()=>{void more();}} />}

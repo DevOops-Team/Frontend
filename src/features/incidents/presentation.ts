@@ -65,7 +65,28 @@ export const RESULT_FILTER_OPTIONS = [
     .map(label => ({ value: label, label })),
 ];
 
-export function matchesIncident(event: IncidentEvent, eventFilter = '', resultFilter = '') {
+export interface IncidentRangeFilter { locationFilter?: string; timeFrom?: string; timeTo?: string }
+
+export function incidentRangeError({ timeFrom = '', timeTo = '' }: IncidentRangeFilter) {
+  const start = timeFrom ? Date.parse(timeFrom + '+09:00') : undefined;
+  const end = timeTo ? Date.parse(timeTo + '+09:00') : undefined;
+  if ((start !== undefined && !Number.isFinite(start)) || (end !== undefined && !Number.isFinite(end)))
+    return '발생 시각을 올바르게 입력해 주세요.';
+  if (start !== undefined && end !== undefined && start > end)
+    return '시작 시각은 종료 시각보다 늦을 수 없습니다.';
+  return '';
+}
+
+export function matchesIncident(event: IncidentEvent, eventFilter = '', resultFilter = '', range: IncidentRangeFilter = {}) {
+  if (incidentRangeError(range)) return false;
+  if (range.locationFilter === '__unrecorded__' ? Boolean(event.cluster) :
+      Boolean(range.locationFilter && event.cluster !== range.locationFilter)) return false;
+  if (range.timeFrom || range.timeTo) {
+    const stamp = Date.parse(event.time);
+    if (!Number.isFinite(stamp)) return false;
+    if (range.timeFrom && stamp < Date.parse(range.timeFrom + '+09:00')) return false;
+    if (range.timeTo && stamp > Date.parse(range.timeTo + '+09:00')) return false;
+  }
   const display = describeIncident(event, { recoverySummary: true });
   return (!eventFilter || display.type === eventFilter) &&
     (!resultFilter || display.phase?.label === resultFilter);

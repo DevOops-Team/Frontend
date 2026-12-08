@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { describeIncident, matchesIncident, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from './presentation';
+import { describeIncident, matchesIncident, incidentRangeError, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from './presentation';
 import type { IncidentEvent } from './types';
 
 const summarize = (value: IncidentEvent) => describeIncident(value, { recoverySummary: true });
@@ -105,4 +105,20 @@ it('labels stop execution identity mismatch without assuming an older generation
  const unrelated=summarize({...value,reason:'generation mismatch'});
  expect(unrelated.type).toBe('복구 판정');
  expect(unrelated.phase?.label).toBe('이전 세대 사건');
+});
+
+it('filters exact clusters and inclusive KST time boundaries on the same event',()=>{
+ const range={locationFilter:'eks-a',timeFrom:'2026-12-08T09:00:00',timeTo:'2026-12-08T09:10:00'};
+ expect(matchesIncident({...event,time:'2026-12-08T00:00:00Z'},'','',range)).toBe(true);
+ expect(matchesIncident({...event,time:'2026-12-08T00:10:00Z'},'','',range)).toBe(true);
+ expect(matchesIncident({...event,time:'2026-12-07T23:59:59Z'},'','',range)).toBe(false);
+ expect(matchesIncident({...event,time:'2026-12-08T00:10:01Z'},'','',range)).toBe(false);
+ expect(matchesIncident({...event,cluster:'eks-b',time:'2026-12-08T00:05:00Z'},'','',range)).toBe(false);
+ expect(matchesIncident({...event,time:'invalid'},'','',range)).toBe(false);
+ expect(matchesIncident({...event,cluster:''},'','',{locationFilter:'__unrecorded__'})).toBe(true);
+ expect(matchesIncident(event,'','',{locationFilter:'__unrecorded__'})).toBe(false);
+ expect(matchesIncident({...event,time:'2026-12-08T00:11:00Z'},'','',{timeFrom:range.timeFrom})).toBe(true);
+ expect(matchesIncident({...event,time:'2026-12-07T23:00:00Z'},'','',{timeTo:range.timeTo})).toBe(true);
+ expect(incidentRangeError({timeFrom:range.timeTo,timeTo:range.timeFrom})).toContain('늦을 수 없습니다');
+ expect(matchesIncident(event,'','',{timeFrom:range.timeTo,timeTo:range.timeFrom})).toBe(false);
 });

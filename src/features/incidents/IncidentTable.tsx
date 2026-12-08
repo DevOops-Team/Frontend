@@ -1,7 +1,7 @@
 import { Fragment, useId, useState } from 'react';
 import { formatDateTime } from '../training/lib/format';
 import { groupIncidents } from './grouping';
-import { describeIncident, matchesIncident } from './presentation';
+import { describeIncident, matchesIncident, type IncidentRangeFilter } from './presentation';
 import type { IncidentEvent } from './types';
 
 function generationLabel(generation: number | null) {
@@ -26,7 +26,7 @@ function EventResult({ phase }: { phase: ReturnType<typeof describeIncident>['ph
   return phase && <span className="incident-event-result" data-tone={phase.tone}>{phase.label}</span>;
 }
 
-interface Props {
+interface Props extends IncidentRangeFilter {
   events: IncidentEvent[];
   title: string;
   includeLifecycle?: boolean;
@@ -35,7 +35,7 @@ interface Props {
   onSelect?: (event: IncidentEvent) => void;
 }
 
-export function IncidentTable({ events, title, includeLifecycle, eventFilter, resultFilter, onSelect }: Props) {
+export function IncidentTable({ events, title, includeLifecycle, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, onSelect }: Props) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const id = useId();
   const groups = groupIncidents(events, !includeLifecycle && Boolean(onSelect));
@@ -56,7 +56,7 @@ export function IncidentTable({ events, title, includeLifecycle, eventFilter, re
           .map(label => <th key={label} scope="col" className={label === '상세' ? 'admin-table-action' : undefined}>{label}</th>)}
       </tr></thead>
       <tbody>{Array.from(groups, ([key, group]) => {
-        const event = group.find(entry => matchesIncident(entry, eventFilter, resultFilter));
+        const event = group.find(entry => matchesIncident(entry, eventFilter, resultFilter, {locationFilter,timeFrom,timeTo}));
         if (!event) return null;
         const groupLabel = event.jobId || '작업 미연결';
         const display = describeIncident(event, { recoverySummary: true });

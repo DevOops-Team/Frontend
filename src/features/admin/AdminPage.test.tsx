@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminPage } from './AdminPage';
@@ -209,4 +209,27 @@ it('offers event/result/cause selects, combines filters, and removes the HOLD ch
  await selectFilter(user,'결과','');
  expect(screen.getByText('completed-job')).toBeInTheDocument();
  expect(screen.getByText('ignored-job')).toBeInTheDocument();
+});
+
+it('combines location and KST time inputs and rejects reversed ranges',async()=>{
+ const common={generation:1,node:'',source:'classifier',class:'fault',origin:'platform',topic:'gpu.fault',
+ suggestedAction:'restart_in_place',category:'infra',recoveryId:'',reason:'',message:'',type:'fault.detected',phase:'restart_in_place'};
+ const items=[
+ {...common,id:'a',jobId:'inside-a',cluster:'eks-a',time:'2026-12-08T00:05:00Z'},
+ {...common,id:'b',jobId:'inside-b',cluster:'eks-b',time:'2026-12-08T00:05:00Z'},
+ {...common,id:'late',jobId:'outside-a',cluster:'eks-a',time:'2026-12-08T00:11:00Z'},
+ ];
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.startsWith('/api/admin/gpus')?new Response('{}',{status:502}):Response.json({items,nextCursor:null})));
+ render(<AdminPage/>);
+ await screen.findByText('inside-a');
+ const user=userEvent.setup();
+ await selectFilter(user,'위치','eks-a');
+ expect(screen.queryByText('inside-b')).not.toBeInTheDocument();
+ fireEvent.change(screen.getByLabelText('발생 시각 시작 (KST)'),{target:{value:'2026-12-08T09:00:00'}});
+ fireEvent.change(screen.getByLabelText('발생 시각 종료 (KST)'),{target:{value:'2026-12-08T09:10:00'}});
+ expect(screen.getByText('inside-a')).toBeInTheDocument();
+ expect(screen.queryByText('outside-a')).not.toBeInTheDocument();
+ fireEvent.change(screen.getByLabelText('발생 시각 시작 (KST)'),{target:{value:'2026-12-08T10:00:00'}});
+ expect(screen.getByText('시작 시각은 종료 시각보다 늦을 수 없습니다.')).toBeInTheDocument();
+ expect(screen.queryByRole('table',{name:'전체 장애·복구 사건'})).not.toBeInTheDocument();
 });
