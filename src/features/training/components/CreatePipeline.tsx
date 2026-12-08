@@ -23,7 +23,7 @@ import { Icon } from '@/shared/ui/Icon';
 import { checkpointInterval, checkpointWriters, formatDuration, pickData, pickModel, pickTrain, readTensorShapes, savedParams, type PickedFile } from '../lib/upload';
 import { uploads } from '../uploads';
 
-const YOLO_DEFAULTS: Record<string, number> = { epochs: 20, batch_size_per_gpu: 4, learning_rate: 0.0001, warmup_steps: 0 };
+const YOLO_DEFAULTS: Record<string, number> = { epochs: 100, batch_size_per_gpu: 8, learning_rate: 0.01, warmup_steps: 2400 }; // GPU-383: 백엔드 YOLO 기본값과 같게
 
 const NAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const STRATEGY_TEXT: Record<string, { tag: string; title: string; body: string; choice: string }> = {
