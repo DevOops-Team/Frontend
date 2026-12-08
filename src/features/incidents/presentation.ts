@@ -61,7 +61,7 @@ export const EVENT_FILTER_OPTIONS = [
 ];
 export const RESULT_FILTER_OPTIONS = [
   { value: '', label: '전체' },
-  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료'])]
+  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료', '중단 요청 연결'])]
     .map(label => ({ value: label, label })),
 ];
 
@@ -120,6 +120,9 @@ function userStopPresentation(event: IncidentEvent) {
   if (code === 'user_cancelled_before_placement') {
     return { type: '사용자 취소 처리', result: '배치 전 취소' };
   }
+  if (code === 'user_stop_linked_to_recovery') {
+    return { type: '사용자 중단 처리', result: '중단 요청 연결', reason: '진행 중인 복구에 사용자 중단 요청 연결' };
+  }
   if (code === 'user_stop_recorded_without_active_rr') {
     return { type: '사용자 중단 처리', result: '중단 기록 완료' };
   }
@@ -149,7 +152,7 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
     phase: userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
     origin: userStop ? '사용자 요청' : decision ? decision.action : cancelledBeforePlacement || event.type === 'job.cancelled'
       ? '사용자 요청' : ORIGINS[event.origin] || '미확정',
-    reason: userStop ? userStop.result : decision ? decision.execution : reasonText,
+    reason: userStop ? userStop.reason || userStop.result : decision ? decision.execution : reasonText,
     location: event.cluster || event.node || (cancelledBeforePlacement ? '배치 전' : '위치 미기록'),
   };
 }

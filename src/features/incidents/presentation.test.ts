@@ -78,3 +78,15 @@ it('matches displayed event and result on the same event, including user stop ou
  expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='보류')).toBe(true);
  expect(new Set(RESULT_FILTER_OPTIONS.map(option=>option.value)).size).toBe(RESULT_FILTER_OPTIONS.length);
 });
+
+it('shows a linked stop request without claiming execution termination',()=>{
+ const value={...event,phase:'IGNORED',recoveryState:'IGNORED',reason:'user_stop_linked_to_recovery'};
+ for (const display of [summarize(value),describeIncident(value)]) {
+  expect(display.type).toBe('사용자 중단 처리');
+  expect(display.phase?.label).toBe('중단 요청 연결');
+  expect(display.origin).toBe('사용자 요청');
+  expect(display.reason).toBe('진행 중인 복구에 사용자 중단 요청 연결');
+ }
+ expect(matchesIncident(value,'사용자 중단 처리','중단 요청 연결')).toBe(true);
+ expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='중단 요청 연결')).toBe(true);
+});
