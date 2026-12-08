@@ -24,3 +24,11 @@ body { word-break: keep-all; }
 /* 긴 파일 이름: 앞부분만 말줄임표로 줄이고 끝(샤드 번호 · 확장자)은 항상 보인다. 글자는 DOM에 그대로 남는다. */
 .filename { display: flex; min-inline-size: 0; white-space: nowrap; }
 .filename > span { overflow: hidden; text-overflow: ellipsis; }
+
+/* Use the same UI typeface for theme components and native form controls. */
+:root { --app-font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+body, body * { font-family: var(--app-font-family); }
+body :is(code, pre, kbd, samp),
+body :is(code, pre, kbd, samp) * {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
