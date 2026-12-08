@@ -52,6 +52,25 @@ const PHASES: Record<string, { label: string; tone: Tone }> = {
   refuse: { label: '자동 복구 거절', tone: 'error' },
 };
 
+export const EVENT_FILTER_OPTIONS = [
+  { value: '', label: '전체' },
+  ...[...new Set([...Object.entries(EVENTS)
+    .filter(([type]) => type.startsWith('fault.') || type.startsWith('recovery.') || ['job.failed', 'job.init_failed', 'job.progress'].includes(type))
+    .map(([, label]) => label), '사용자 취소 처리', '사용자 중단 처리', '사건 기록'])]
+    .map(label => ({ value: label, label })),
+];
+export const RESULT_FILTER_OPTIONS = [
+  { value: '', label: '전체' },
+  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료'])]
+    .map(label => ({ value: label, label })),
+];
+
+export function matchesIncident(event: IncidentEvent, eventFilter = '', resultFilter = '') {
+  const display = describeIncident(event, { recoverySummary: true });
+  return (!eventFilter || display.type === eventFilter) &&
+    (!resultFilter || display.phase?.label === resultFilter);
+}
+
 const REASONS: Record<string, string> = {
   user_cancelled_before_placement: '배치 전 사용자 취소',
   'verified placement, restore and first completed step': '배치·체크포인트 복원·첫 완료 step 확인',

@@ -1,7 +1,7 @@
 import { Fragment, useId, useState } from 'react';
 import { formatDateTime } from '../training/lib/format';
 import { groupIncidents } from './grouping';
-import { describeIncident } from './presentation';
+import { describeIncident, matchesIncident } from './presentation';
 import type { IncidentEvent } from './types';
 
 function generationLabel(generation: number | null) {
@@ -30,11 +30,12 @@ interface Props {
   events: IncidentEvent[];
   title: string;
   includeLifecycle?: boolean;
-  holdOnly?: boolean;
+  eventFilter?: string;
+  resultFilter?: string;
   onSelect?: (event: IncidentEvent) => void;
 }
 
-export function IncidentTable({ events, title, includeLifecycle, holdOnly, onSelect }: Props) {
+export function IncidentTable({ events, title, includeLifecycle, eventFilter, resultFilter, onSelect }: Props) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const id = useId();
   const groups = groupIncidents(events, !includeLifecycle && Boolean(onSelect));
@@ -56,8 +57,8 @@ export function IncidentTable({ events, title, includeLifecycle, holdOnly, onSel
           .map(label => <th key={label} scope="col">{label}</th>)}
       </tr></thead>
       <tbody>{Array.from(groups, ([key, group]) => {
-        if (holdOnly && !group.some(entry => entry.type === 'recovery.held')) return null;
-        const event = (holdOnly ? group.find(entry => entry.type === 'recovery.held') : undefined) || group[0];
+        const event = group.find(entry => matchesIncident(entry, eventFilter, resultFilter));
+        if (!event) return null;
         const groupLabel = event.jobId || '작업 미연결';
         const display = describeIncident(event, { recoverySummary: true });
         const grouped = group.length > 1;

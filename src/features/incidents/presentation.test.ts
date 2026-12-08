@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { describeIncident } from './presentation';
+import { describeIncident, matchesIncident, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from './presentation';
 import type { IncidentEvent } from './types';
 
 const summarize = (value: IncidentEvent) => describeIncident(value, { recoverySummary: true });
@@ -63,4 +63,18 @@ it('does not relabel unrelated IGNORED decisions as user stops',()=>{
  expect(display.phase?.label).toBe('미실행');
  expect(display.origin).not.toMatch(/판정:/);
  expect(display.reason).not.toMatch(/실행:/);
+});
+
+it('matches displayed event and result on the same event, including user stop outcomes',()=>{
+ const completed={...event,phase:'RECOVERED'};
+ expect(matchesIncident(completed,'복구 판정','완료')).toBe(true);
+ expect(matchesIncident(completed,'복구 보류','완료')).toBe(false);
+ expect(matchesIncident(completed,'복구 판정','미실행')).toBe(false);
+ expect(matchesIncident({...event,type:'recovery.held',phase:'RECEIVED'},'복구 보류','보류')).toBe(true);
+ const stop={...event,phase:'IGNORED',reason:'user_stop_recorded_without_active_rr'};
+ expect(matchesIncident(stop,'사용자 중단 처리','중단 기록 완료')).toBe(true);
+ expect(matchesIncident(stop,'복구 판정','미실행')).toBe(false);
+ expect(EVENT_FILTER_OPTIONS.some(option=>option.value==='사용자 중단 처리')).toBe(true);
+ expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='보류')).toBe(true);
+ expect(new Set(RESULT_FILTER_OPTIONS.map(option=>option.value)).size).toBe(RESULT_FILTER_OPTIONS.length);
 });

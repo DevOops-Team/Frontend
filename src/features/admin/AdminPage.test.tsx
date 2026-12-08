@@ -4,6 +4,15 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { AdminPage } from './AdminPage';
 
 afterEach(() => vi.unstubAllGlobals());
+async function selectFilter(user: ReturnType<typeof userEvent.setup>, label: string, value: string) {
+ const control=screen.getByLabelText(label);
+ if (control instanceof HTMLSelectElement) await user.selectOptions(control,value);
+ else {
+  await user.click(control);
+  await user.click(await screen.findByRole('option',{name:value||'전체',exact:true}));
+ }
+}
+
 it('loads real incidents of every origin and opens the selected job flow', async () => {
  const event = { id:'fault1',type:'fault.detected',time:'2026-12-04T01:00:00Z',jobId:'abc123',generation:1,cluster:'eks-a',node:'node-1',source:'classifier',class:'failure',origin:'platform',category:'infra',recoveryId:'r1',phase:'isolate_migrate',reason:'',message:'node lost' };
  const fetchMock = vi.fn(async (url:string) => new Response(JSON.stringify({items:url.includes('includeLifecycle')?[{...event,id:'resume',type:'job.resumed',generation:2,message:'resumed from checkpoint'}]:[event],nextCursor:null})));
@@ -64,9 +73,9 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
  render(<AdminPage />);
 
  expect((await screen.findAllByText('장애 감지')).length).toBeGreaterThan(0);
- await user.click(screen.getByRole('checkbox',{name:'HOLD만 보기'}));
+ await selectFilter(user,'결과','보류');
  expect(screen.queryByText('장애 감지')).not.toBeInTheDocument();
- expect(screen.getByText(/불러온 범위에 HOLD 사건이 없습니다/)).toBeInTheDocument();
+ expect(screen.getByText(/불러온 범위에 선택한 조건과 일치하는 사건이 없습니다/)).toBeInTheDocument();
  await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
  expect(await screen.findByText('단계 마감 초과')).toBeInTheDocument();
  await user.click(screen.getByRole('button',{name:'abc123 상세 조치'}));
@@ -169,4 +178,35 @@ it('groups the same job across generations and lists its events chronologically 
 
  await user.click(updated);
  expect(screen.queryByRole('list',{name:'f3c5825a 사건 이력'})).not.toBeInTheDocument();
+});
+
+it('offers event/result/cause selects, combines filters, and removes the HOLD checkbox',async()=>{
+ const common={time:'2026-12-08T00:00:00Z',generation:2,cluster:'eks-a',node:'',source:'recovery-controller',
+  class:'recovery',origin:'unknown',topic:'recovery.action',suggestedAction:'',category:'',recoveryId:'',reason:'',message:''};
+ const completed={...common,id:'c',jobId:'completed-job',type:'recovery.decided',phase:'RECOVERED'};
+ const ignored={...common,id:'i',jobId:'ignored-job',type:'recovery.decided',phase:'IGNORED'};
+ const held={...common,id:'h',jobId:'held-job',type:'recovery.held',phase:'RECEIVED'};
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.startsWith('/api/admin/gpus')?new Response('{}',{status:502}):Response.json({items:[completed,ignored,held],nextCursor:null})));
+ const user=userEvent.setup();
+ render(<AdminPage/>);
+ await screen.findByText('completed-job');
+ expect(screen.getByLabelText('사건')).toBeInTheDocument();
+ expect(screen.getByLabelText('결과')).toBeInTheDocument();
+ expect(screen.getByLabelText('원인·사유')).toBeInTheDocument();
+ expect(screen.queryByLabelText('원인 구분')).not.toBeInTheDocument();
+ expect(screen.queryByRole('checkbox',{name:'HOLD만 보기'})).not.toBeInTheDocument();
+ await selectFilter(user,'사건','복구 판정');
+ expect(screen.getByText('completed-job')).toBeInTheDocument();
+ expect(screen.getByText('ignored-job')).toBeInTheDocument();
+ expect(screen.queryByText('held-job')).not.toBeInTheDocument();
+ await selectFilter(user,'결과','완료');
+ expect(screen.getByText('completed-job')).toBeInTheDocument();
+ expect(screen.queryByText('ignored-job')).not.toBeInTheDocument();
+ await selectFilter(user,'사건','');
+ await selectFilter(user,'결과','보류');
+ expect(screen.getByText('held-job')).toBeInTheDocument();
+ expect(screen.queryByText('completed-job')).not.toBeInTheDocument();
+ await selectFilter(user,'결과','');
+ expect(screen.getByText('completed-job')).toBeInTheDocument();
+ expect(screen.getByText('ignored-job')).toBeInTheDocument();
 });

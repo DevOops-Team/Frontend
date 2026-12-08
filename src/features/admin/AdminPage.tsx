@@ -6,7 +6,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Layout, LayoutContent, LayoutHeader, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
-import { describeIncident } from '../incidents/presentation';
+import { describeIncident, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from '../incidents/presentation';
 import { IncidentFeed } from '../incidents/IncidentFeed';
 import { ORIGINS, type IncidentEvent } from '../incidents/types';
 import { HoldDetails } from './HoldDetails';
@@ -14,7 +14,8 @@ import './gpu.css';
 
 export function AdminPage(){
  const [origin,setOrigin]=useState('');
- const [holdOnly,setHoldOnly]=useState(false);
+ const [eventFilter,setEventFilter]=useState('');
+ const [resultFilter,setResultFilter]=useState('');
  const [jobId,setJobId]=useState('');
  const [selected,setSelected]=useState<IncidentEvent|null>(null);
  const [gpuJob,setGPUJob]=useState<GPUJobSelection|null>(null);
@@ -27,14 +28,13 @@ export function AdminPage(){
  </LayoutHeader>} content={<LayoutContent><div className="admin-dashboard">
   <GPUOverview onClusterChange={()=>setGPUJob(null)} onOpenJob={job=>{setSelected(null);setGPUJob(job);}} />
   <section className="admin-section" aria-label="장애·복구 사건">
-   <IncidentFeed admin holdOnly={holdOnly} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
+   <IncidentFeed admin eventFilter={eventFilter} resultFilter={resultFilter} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
     filters={<div className="admin-incident-filters" role="group" aria-label="장애·복구 필터">
-     <Selector label="원인 구분" width={180} value={origin} onChange={value=>{setOrigin(value);clearDetail();}} options={[{value:'',label:'전체'},...Object.entries(ORIGINS).map(([value,label])=>({value,label}))]} />
+     <Selector label="사건" width={180} value={eventFilter} onChange={value=>{setEventFilter(value);clearDetail();}} options={EVENT_FILTER_OPTIONS} />
+     <Selector label="결과" width={180} value={resultFilter} onChange={value=>{setResultFilter(value);clearDetail();}} options={RESULT_FILTER_OPTIONS} />
+     <Selector label="원인·사유" width={180} value={origin} onChange={value=>{setOrigin(value);clearDetail();}} options={[{value:'',label:'전체'},...Object.entries(ORIGINS).map(([value,label])=>({value,label}))]} />
      <TextInput label="작업 ID 필터" value={jobId} onChange={value=>{setJobId(value);clearDetail();}} placeholder="예: abc123" />
-     <label className="admin-hold-filter">
-      <input type="checkbox" checked={holdOnly} onChange={event=>{setHoldOnly(event.target.checked);clearDetail();}} />
-      HOLD만 보기
-     </label>
+
     </div>} />
   </section>
   <div ref={detail} className="admin-details">
