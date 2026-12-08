@@ -5,7 +5,8 @@ describe('parseRoute (GPU-319)', () => {
   it('maps paths to screens', () => {
     expect(parseRoute('/admin')).toEqual({ name: 'admin' });
     expect(parseRoute('/admin/')).toEqual({ name: 'admin' });
-    expect(parseRoute('/')).toEqual({ name: 'list' });
+    expect(parseRoute('/')).toEqual({ name: 'landing' });
+    expect(parseRoute('/login')).toEqual({ name: 'login' });
     expect(parseRoute('/trainings')).toEqual({ name: 'list' });
     expect(parseRoute('/trainings/')).toEqual({ name: 'list' });
     expect(parseRoute('/trainings/new')).toEqual({ name: 'create' });
@@ -14,3 +15,4 @@ describe('parseRoute (GPU-319)', () => {
     expect(parseRoute('/nope/x/y')).toEqual({ name: 'list' });
   });
 });
+

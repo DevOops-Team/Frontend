@@ -14,8 +14,10 @@ seen = []
 class Backend(http.server.BaseHTTPRequestHandler):
  def do_GET(self):
   seen.append((self.path, dict(self.headers)))
-  authenticated = self.headers.get('Cookie') == 'devoops_operator=test-session'
-  self.send_response(200 if authenticated else 401)
+  cookie = self.headers.get('Cookie')
+  authenticated = cookie in ('devoops_operator=test-session', 'devoops_operator=user-session')
+  forbidden = cookie == 'devoops_operator=user-session' and (self.path == '/api/auth/operator-session' or self.path.startswith('/api/admin/'))
+  self.send_response(403 if forbidden else 200 if authenticated else 401)
   self.end_headers()
   self.wfile.write(b'{"username":"admin","role":"operator"}' if authenticated else b'{}')
  def log_message(self, *_): pass
@@ -61,6 +63,10 @@ def main():
    assert call('/admin', authorization='Basic YWRtaW46cGFzcw==')[0] == 302
    assert call('/api/admin/gpus')[0] == 401
    assert call('/api/admin/holds/original', authorization='Bearer old-gateway-token')[0] == 401
+   assert call('/api/auth/session', cookie='devoops_operator=user-session')[0] == 200
+   assert call('/admin', cookie='devoops_operator=user-session')[0] == 403
+   assert call('/admin/nested', cookie='devoops_operator=user-session')[0] == 403
+   assert call('/api/admin/gpus', cookie='devoops_operator=user-session')[0] == 403
    assert call('/admin', cookie='devoops_operator=test-session')[0] == 200
    assert call('/api/admin/holds/original', cookie='devoops_operator=test-session')[0] == 200
    assert seen[-1][1].get('Cookie') == 'devoops_operator=test-session'

@@ -43,3 +43,28 @@ it('logs out and removes admin content after successful revocation', async () =>
   await waitFor(() => expect(window.location.pathname).toBe('/login'));
   expect(screen.queryByText('private admin content')).not.toBeInTheDocument();
 });
+
+it('regular user login redirects to trainings using the server session role', async () => {
+ let authenticated=false;
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+   if(url.endsWith('/login'))authenticated=true;
+   return new Response(JSON.stringify({username:'learner',role:'user'}),{status:authenticated?200:401});
+ }));
+ render(<OperatorGate login />);
+ await userEvent.type(await screen.findByLabelText('아이디'),'learner');
+ await userEvent.type(screen.getByLabelText('비밀번호'),'test-password');
+ await userEvent.click(screen.getByRole('button',{name:'로그인'}));
+ await waitFor(()=>expect(window.location.pathname).toBe('/trainings'));
+});
+it('regular sessions and unknown roles never mount admin content', async () => {
+ window.history.replaceState(null,'','/admin');
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({username:'learner',role:'user'})));
+ const view=render(<OperatorGate><p>private admin content</p></OperatorGate>);
+ await waitFor(()=>expect(window.location.pathname).toBe('/trainings'));
+ expect(screen.queryByText('private admin content')).not.toBeInTheDocument();
+ view.unmount();
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({username:'learner',role:'root'})));
+ render(<OperatorGate><p>private admin content</p></OperatorGate>);
+ expect(await screen.findByRole('alert')).toHaveTextContent('계정 권한');
+ expect(screen.queryByText('private admin content')).not.toBeInTheDocument();
+});

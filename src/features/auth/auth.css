@@ -10,3 +10,8 @@
 .operator-login-card a:last-child { text-align: center; color: #175cd3; }
 .operator-login-error { color: #b42318; }
 .operator-session { display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding: 12px 24px; }
+
+.operator-login-card .general-user-entry { display: block; padding: 13px 16px; border: 1px solid #175cd3; border-radius: 7px; text-decoration: none; text-align: center; color: #175cd3; font-weight: 600; }
+.operator-login-card .general-user-entry:hover { background: #eef4ff; }
+.operator-login-card .general-user-entry:focus-visible { outline: 2px solid #175cd3; outline-offset: 3px; }
+.operator-login-card .operator-form-heading { border-top: 1px solid #dfe3e8; padding-top: 22px; margin-top: 8px; font-size: 13px; font-weight: 600; }

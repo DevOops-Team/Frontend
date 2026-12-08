@@ -48,7 +48,7 @@ describe('create training (GPU-319)', () => {
 
   it('routes the list and the create page by URL', async () => {
     backend();
-    window.history.replaceState(null, '', '/');
+    window.history.replaceState(null, '', '/trainings');
     render(<App />);
     expect(window.location.pathname).toBe('/trainings');
     await userEvent.click(screen.getByRole('button', { name: '새 학습 만들기' }));

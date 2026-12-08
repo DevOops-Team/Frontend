@@ -1,3 +1,5 @@
+import { TopBar } from './shared/ui/TopBar';
+import { LandingPage } from './features/landing/LandingPage';
 import { OperatorGate } from './features/auth/OperatorGate';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -163,7 +165,7 @@ export function App() {
   const submitted = pending.filter((u) => u.state === 'done').length;
   const goHome = useCallback(() => navigate(PATHS.list), []);
   const openJob = useCallback((id: string) => navigate(PATHS.run(id)), []);
-  // "/"이나 모르는 주소는 학습 목록 주소로 바꿔 둔다.
+  // 모르는 주소는 학습 목록 주소로 바꿔 둔다.
   useEffect(() => { if (route.name === 'list' && window.location.pathname !== PATHS.list) navigate(PATHS.list, { replace: true }); }, [route.name]);
   const [refresh, setRefresh] = useState(0);
   const reload = useCallback(() => setRefresh((n) => n + 1), []);
@@ -177,6 +179,8 @@ export function App() {
     return () => { live = false; clearInterval(timer); };
   }, [route.name, submitted, refresh]);
 
+  if (route.name === 'landing') return <LandingPage />;
+
   if (route.name === 'login') return <OperatorGate login />;
 
   if (route.name === 'admin') return <Theme theme={neutralTheme} mode={theme}>
@@ -185,13 +189,13 @@ export function App() {
 
   const sideNav = <SideNav
     aria-label="주 메뉴"
-    header={<HStack paddingInline={2}><Button label="DevOops" variant="ghost" icon={<Icon name="layers" size={22} />} onClick={goHome}><Text type="large" weight="semibold">DevOops</Text></Button></HStack>}
+    
     footer={<VStack gap={3} paddingInline={2}>
       <SegmentedControl label="화면 모드" value={theme} onChange={(v) => setTheme(v === 'dark' ? 'dark' : 'light')} size="sm" layout="fill">
         <SegmentedControlItem value="light" label="화이트" />
         <SegmentedControlItem value="dark" label="다크" />
       </SegmentedControl>
-      <a href="/login">운영자 로그인</a><VStack gap={0}><Text weight="medium">DevOops 프로젝트</Text><Text type="supporting">GPU Failover</Text></VStack>
+      <VStack gap={0}><Text weight="medium">DevOops 프로젝트</Text><Text type="supporting">GPU Failover</Text></VStack>
     </VStack>}>
     <SideNavSection title="워크스페이스">
       <SideNavItem label="개요" icon={GridIcon} isSelected={route.name === 'list'} onClick={goHome} />
@@ -204,6 +208,9 @@ export function App() {
     {/* 학습 생성 · 삭제 · S3 업로드 알림은 오른쪽 아래 토스트로 (GPU-302) */}
     <ToastViewport position="bottomEnd">
     <UploadToasts onOpenJob={openJob} />
+    <div className="training-workspace">
+      <TopBar />
+      <div className="training-workspace-content">
     <AppShell height="fill" sideNav={sideNav}>
       {route.name === 'create' ? <CreatePipeline onSubmitted={(key) => navigate(PATHS.upload(key))} onCancel={goHome} />
         // 업로드가 끝나 학습이 생기면 업로드 주소를 학습 주소로 바꾼다(뒤로 가기 = 목록).
@@ -211,7 +218,10 @@ export function App() {
           : route.name === 'run' ? <RunPage key={route.id} id={route.id} onBack={goHome} />
             : <Overview jobs={jobs} pending={pending} listError={listError} reload={reload} />}
     </AppShell>
+      </div>
+    </div>
     </ToastViewport>
   </Theme>;
 }
+
 

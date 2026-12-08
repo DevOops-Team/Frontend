@@ -1,8 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import type { Job } from '@/features/training';
+
+beforeEach(() => { window.history.replaceState(null, '', '/trainings'); });
 
 function job(id: string, name: string, status: Job['status']): Job {
   return {
@@ -168,3 +170,40 @@ it('관리자는 인증 후 주 메뉴 없이 독립 페이지로 표시한다',
   expect(screen.queryByText('API 문서')).not.toBeInTheDocument();
 });
 
+
+
+it('홈은 API 요청 없이 랜딩을 표시하고 학습·운영자 화면으로 연결한다', () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  window.history.replaceState(null, '', '/');
+  render(<App />);
+  expect(screen.getByRole('heading', { level: 1, name: /학습은 길게.*중단은 짧게/ })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /콘솔 열기/ })).toHaveAttribute('href', '/trainings');
+  expect(screen.getByRole('link', { name: /^학습 시작하기/ })).toHaveAttribute('href', '/trainings/new');
+  expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
+  for (const name of ['노찬경', '김성모', '한송이', '김현수', '박기현', '이태림']) {
+    expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+  }
+  expect(window.location.pathname).toBe('/');
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it('학습 화면 로그인 링크는 사이드바가 아닌 상단 사용자 메뉴에 표시한다', async () => {
+  backend([]);
+  render(<App />);
+  const topNav = screen.getByRole('navigation', { name: '사용자 메뉴' });
+  expect(within(topNav).getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
+  expect(screen.queryByRole('link', { name: '운영자 로그인' })).not.toBeInTheDocument();
+  await screen.findByRole('heading', { name: '내 학습' });
+});
+
+it('상단 로고는 홈으로 연결하고 테마 전환 시 제공된 다크·화이트 이미지를 선택한다', async () => {
+ backend([]); render(<App />);
+ const nav = screen.getByRole('navigation', { name: '사용자 메뉴' });
+ const logo = screen.getByRole('img', { name: 'DevOoops!' });
+ expect(logo.closest('a')).toHaveAttribute('href', '/');
+ const previous = logo.getAttribute('src');
+ await userEvent.click(within(nav).getByRole('button', { name: /모드로 전환/ }));
+ expect(logo.getAttribute('src')).not.toBe(previous);
+ expect(logo.getAttribute('src')).toMatch(/\/brand\/horizontal-(dark|light)\.png/);
+});
