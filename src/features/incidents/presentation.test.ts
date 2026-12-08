@@ -90,3 +90,19 @@ it('shows a linked stop request without claiming execution termination',()=>{
  expect(matchesIncident(value,'사용자 중단 처리','중단 요청 연결')).toBe(true);
  expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='중단 요청 연결')).toBe(true);
 });
+
+it('labels stop execution identity mismatch without assuming an older generation',()=>{
+ const value={...event,phase:'STALE',recoveryState:'STALE',reason:'stop_execution_identity_mismatch'};
+ for (const display of [summarize(value),describeIncident(value)]) {
+  expect(display.type).toBe('사용자 중단 요청 확인');
+  expect(display.phase?.label).toBe('실행 정보 불일치');
+  expect(display.origin).toBe('사용자 요청');
+  expect(display.reason).toBe('취소 사건의 세대·JobSet UID·클러스터가 현재 실행 기록과 일치하지 않음');
+ }
+ expect(matchesIncident(value,'사용자 중단 요청 확인','실행 정보 불일치')).toBe(true);
+ expect(EVENT_FILTER_OPTIONS.some(option=>option.value==='사용자 중단 요청 확인')).toBe(true);
+ expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='실행 정보 불일치')).toBe(true);
+ const unrelated=summarize({...value,reason:'generation mismatch'});
+ expect(unrelated.type).toBe('복구 판정');
+ expect(unrelated.phase?.label).toBe('이전 세대 사건');
+});

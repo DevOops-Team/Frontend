@@ -56,12 +56,12 @@ export const EVENT_FILTER_OPTIONS = [
   { value: '', label: '전체' },
   ...[...new Set([...Object.entries(EVENTS)
     .filter(([type]) => type.startsWith('fault.') || type.startsWith('recovery.') || ['job.failed', 'job.init_failed', 'job.progress'].includes(type))
-    .map(([, label]) => label), '사용자 취소 처리', '사용자 중단 처리', '사건 기록'])]
+    .map(([, label]) => label), '사용자 취소 처리', '사용자 중단 처리', '사용자 중단 요청 확인', '사건 기록'])]
     .map(label => ({ value: label, label })),
 ];
 export const RESULT_FILTER_OPTIONS = [
   { value: '', label: '전체' },
-  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료', '중단 요청 연결'])]
+  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료', '중단 요청 연결', '실행 정보 불일치'])]
     .map(label => ({ value: label, label })),
 ];
 
@@ -115,8 +115,17 @@ function recoveryDecision(event: IncidentEvent) {
 
 
 function userStopPresentation(event: IncidentEvent) {
-  if (event.type !== 'recovery.decided' || (event.recoveryState || event.phase) !== 'IGNORED') return;
+  if (event.type !== 'recovery.decided') return;
+  const state = event.recoveryState || event.phase;
   const code = event.reason || event.message;
+  if (state === 'STALE' && code === 'stop_execution_identity_mismatch') {
+    return {
+      type: '사용자 중단 요청 확인',
+      result: '실행 정보 불일치',
+      reason: '취소 사건의 세대·JobSet UID·클러스터가 현재 실행 기록과 일치하지 않음',
+    };
+  }
+  if (state !== 'IGNORED') return;
   if (code === 'user_cancelled_before_placement') {
     return { type: '사용자 취소 처리', result: '배치 전 취소' };
   }
