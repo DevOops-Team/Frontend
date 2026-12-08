@@ -1,8 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import type { Job } from '@/features/training';
+
+beforeEach(() => { window.history.replaceState(null, '', '/trainings'); });
 
 function job(id: string, name: string, status: Job['status']): Job {
   return {
@@ -168,3 +170,20 @@ it('관리자는 인증 후 주 메뉴 없이 독립 페이지로 표시한다',
   expect(screen.queryByText('API 문서')).not.toBeInTheDocument();
 });
 
+
+
+it('홈은 API 요청 없이 랜딩을 표시하고 학습·운영자 화면으로 연결한다', () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  window.history.replaceState(null, '', '/');
+  render(<App />);
+  expect(screen.getByRole('heading', { level: 1, name: /학습은 길게.*중단은 짧게/ })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /콘솔 열기/ })).toHaveAttribute('href', '/trainings');
+  expect(screen.getByRole('link', { name: /^학습 시작하기/ })).toHaveAttribute('href', '/trainings/new');
+  expect(screen.getByRole('link', { name: /운영자 로그인/ })).toHaveAttribute('href', '/login');
+  for (const name of ['노찬경', '김성모', '한송이', '김현수', '박기현', '이태림']) {
+    expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+  }
+  expect(window.location.pathname).toBe('/');
+  expect(fetchMock).not.toHaveBeenCalled();
+});

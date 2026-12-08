@@ -1,0 +1,84 @@
+import './landing.css';
+
+function Arrow({ diagonal = false }: { diagonal?: boolean }) {
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+function Mark() {
+  return <svg viewBox="0 0 32 32" width="29" height="29" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13L16 2Z" stroke="currentColor" strokeWidth="1.5" /><path d="m10 12 6-3.5 6 3.5v8l-6 3.5-6-3.5v-8Zm6-3.5v15M3 9.5l7 4m12 0 7-4M3 22.5l7-4m12 0 7 4" stroke="currentColor" strokeWidth="1.5" /></svg>;
+}
+const TEAM = [
+  { name: '노찬경', role: 'SERVICE & DELIVERY', detail: 'Frontend · Backend · CI/CD', code: 'NC', number: '01' },
+  { name: '김성모', role: 'SCHEDULING', detail: 'GPU 배치 · Relocator', code: 'KS', number: '02' },
+  { name: '한송이', role: 'RECOVERY', detail: '장애 판단 · 안전한 복구', code: 'HS', number: '03' },
+  { name: '김현수', role: 'DATA', detail: '체크포인트 · Kafka · 데이터', code: 'KH', number: '04' },
+  { name: '박기현', role: 'INFRASTRUCTURE', detail: 'AWS · Terraform · 네트워크', code: 'PK', number: '05' },
+  { name: '이태림', role: 'OBSERVABILITY', detail: '모니터링 · 장애 신호 분류', code: 'LT', number: '06' },
+];
+const FLOW = [
+  { title: '감지하고', text: 'GPU와 학습의 신호를 모아 장애 원인을 구분합니다.', code: 'DETECT' },
+  { title: '안전하게 판단하고', text: '이전 실행의 종료를 확인합니다. 근거가 부족하면 HOLD로 기다립니다.', code: 'VERIFY' },
+  { title: '저장한 곳에서 이어갑니다', text: '승인된 체크포인트를 복원하고 다음 학습 step을 확인합니다.', code: 'RESUME' },
+];
+
+export function LandingPage() {
+  return <div className="landing">
+    <a className="landing-skip" href="#landing-main">본문으로 건너뛰기</a>
+    <header className="landing-header">
+      <div className="landing-nav landing-width">
+        <a href="/" className="landing-brand" aria-label="DevOops 홈"><Mark /><span>DevOops<span className="landing-brand-dot">.</span></span></a>
+        <nav aria-label="프로젝트 소개"><a href="#platform">플랫폼</a><a href="#recovery">장애복구</a><a href="#team">팀 소개</a></nav>
+        <a href="/trainings" className="landing-nav-console">콘솔 열기 <Arrow diagonal /></a>
+      </div>
+    </header>
+
+    <main id="landing-main">
+      <section className="landing-hero landing-width" aria-labelledby="landing-title">
+        <div className="landing-hero-copy">
+          <div className="landing-eyebrow"><span className="landing-signal" /> BUILT FOR THE NEXT STEP</div>
+          <h1 id="landing-title">학습은 길게.<br /><span>중단은 짧게.</span></h1>
+          <p className="landing-hero-description">GPU의 힘으로 학습하고,<br />장애 너머에서도 계속 나아가세요.</p>
+          <p className="landing-hero-detail">멀티 클러스터 GPU 학습부터 체크포인트 기반 재개까지.<br className="landing-desktop-break" /> DevOops가 학습의 다음 단계를 연결합니다.</p>
+          <div className="landing-hero-actions"><a className="landing-button landing-button-primary" href="/trainings/new">학습 시작하기 <Arrow /></a><a className="landing-text-link" href="#platform">플랫폼 살펴보기 <span>↓</span></a></div>
+          <div className="landing-hero-footnote"><span>GPU TRAINING</span><i /><span>CHECKPOINT</span><i /><span>FAILOVER</span></div>
+        </div>
+        <div className="landing-hero-art">
+          <div className="landing-art-glow" />
+          <div className="landing-orbit landing-orbit-one" /><div className="landing-orbit landing-orbit-two" />
+          <span className="landing-art-coordinate">DEV / GPU-CORE / 001</span>
+          <img className="landing-gpu-image" src="/images/devoops-gpu.svg" width="1000" height="820" fetchPriority="high" alt="라임색 회로와 메탈 GPU 코어를 형상화한 DevOops GPU 보드 일러스트" />
+          <div className="landing-art-label"><span className="landing-signal" /><div><strong>ENGINEERED TO CONTINUE</strong><span>학습의 흐름을 지키는 인프라</span></div><span className="landing-art-cross">+</span></div>
+          <div className="landing-art-bottom"><span>DISTRIBUTED BY DESIGN</span><span>01 — ∞</span></div>
+        </div>
+      </section>
+
+      <section className="landing-stack" aria-label="프로젝트 기술 스택"><div className="landing-width"><span className="landing-stack-label">POWERED BY</span><div><span>Kubernetes</span><span>AWS</span><span>PyTorch</span><span>Kafka</span><span>Terraform</span></div></div></section>
+
+      <section id="platform" className="landing-platform landing-width landing-section" aria-labelledby="platform-title">
+        <div className="landing-section-header"><div><p className="landing-eyebrow">01 / THE PLATFORM</p><h2 id="platform-title">복잡한 인프라 뒤에,<br />단순한 학습 경험.</h2></div><p>모델을 올리는 순간부터 다시 학습을 이어가는 순간까지.<br />각자의 역할을 연결해 하나의 플랫폼으로 만들었습니다.</p></div>
+        <div className="landing-features">
+          <article className="landing-feature"><div className="landing-feature-top"><span>01</span><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="12" y="12" width="24" height="24" rx="3" /><rect x="18" y="18" width="12" height="12" /><path d="M18 5v7m12-7v7M18 36v7m12-7v7M5 18h7m-7 12h7m24-12h7m-7 12h7" /></svg></div><p className="landing-kicker">DISTRIBUTED TRAINING</p><h3>학습에 집중하세요.<br />GPU는 연결해 둘게요.</h3><p>모델과 데이터, 학습 코드를 올리면 GPU 워크로드를 클러스터에 배치합니다. 진행 상황과 학습 결과를 한곳에서 확인하세요.</p><div className="landing-feature-tags"><span>GPU CLUSTER</span><span>WORKLOAD SCHEDULING</span></div></article>
+          <article className="landing-feature"><div className="landing-feature-top"><span>02</span><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="m24 5 15 6v12c0 10-15 20-15 20S9 33 9 23V11l15-6Z" /><path d="m17 24 5 5 10-11" /></svg></div><p className="landing-kicker">APPROVED CHECKPOINTS</p><h3>쌓아 온 학습을,<br />다음 실행으로.</h3><p>체크포인트를 저장하고 검증된 승인본을 재개에 사용합니다. 모든 것을 처음부터 다시 시작하지 않도록 학습 상태를 연결합니다.</p><div className="landing-feature-tags"><span>S3 STORAGE</span><span>GENERATION FENCING</span></div></article>
+          <article className="landing-feature landing-feature-accent"><div className="landing-feature-top"><span>03</span><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M39 22A15 15 0 0 0 12 13L7 19m0-11v11h11M9 26a15 15 0 0 0 27 9l5-6m0 11V29H30" /></svg></div><p className="landing-kicker">EVIDENCE-BASED RECOVERY</p><h3>장애를 넘어서.<br />안전한 다음 단계로.</h3><p>장애 신호와 실행 상태를 대조해 복구를 판단합니다. 확실할 때 재개하고, 불확실할 때는 멈춰 이중 실행을 방지합니다.</p><div className="landing-feature-tags"><span>FAULT CLASSIFICATION</span><span>SAFE RECOVERY</span></div></article>
+        </div>
+      </section>
+
+      <section id="recovery" className="landing-recovery" aria-labelledby="recovery-title"><div className="landing-width landing-section landing-recovery-grid">
+        <div><p className="landing-eyebrow">02 / RECOVERY, WITH REASON</p><h2 id="recovery-title">그냥 다시 켜는 것보다,<br /><span>제대로 이어가는 것.</span></h2><p className="landing-recovery-description">빠른 재시작만으로는 충분하지 않으니까.<br />원인을 보고, 실행을 확인하고, 저장한 학습에서 이어갑니다.</p><ol className="landing-flow">{FLOW.map((item, index) => <li key={item.code}><span className="landing-flow-index">0{index + 1}</span><div><h3>{item.title}</h3><p>{item.text}</p></div></li>)}</ol></div>
+        <div className="landing-system" aria-label="체크포인트 기반 복구 흐름 예시">
+          <div className="landing-system-header"><span>SYSTEM / RECOVERY SEQUENCE</span><span>구성 예시</span></div>
+          <div className="landing-system-cluster"><div className="landing-system-node"><span>WORKER / A</span><div className="landing-node-slots"><i /><i /><i /><i /></div><strong>학습 실행</strong></div><span className="landing-system-connector" aria-hidden="true">↘</span><div className="landing-system-store"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><ellipse cx="24" cy="11" rx="16" ry="6" /><path d="M8 11v25c0 8 32 8 32 0V11M8 23c0 8 32 8 32 0" /></svg><span>APPROVED<br />CHECKPOINT</span></div></div>
+          <div className="landing-system-transfer"><span>VERIFY OLD EXECUTION</span><div><i /><i /><i /><i /><i /><i /><i /><i /></div><span>RESTORE STATE</span></div>
+          <div className="landing-system-resume"><div><span className="landing-signal" /> NEXT GENERATION</div><strong>다음 step으로.</strong><span className="landing-resume-arrow" aria-hidden="true">↗</span><p>승인본 복원 → 학습 진행 확인</p></div>
+          <div className="landing-system-log"><span>DETECT</span><b>→</b><span>VERIFY</span><b>→</b><span>RESTORE</span><b>→</b><span>RESUME</span></div>
+        </div>
+      </div></section>
+
+      <section id="team" className="landing-team landing-width landing-section" aria-labelledby="team-title"><div className="landing-section-header"><div><p className="landing-eyebrow">03 / THE PEOPLE BEHIND THE SYSTEM</p><h2 id="team-title">여섯 개의 시선.<br />하나의 DevOops.</h2></div><p>서비스부터 데이터, 인프라와 복구까지.<br />각자의 전문성을 하나의 흐름으로 연결했습니다.</p></div>
+        <div className="landing-team-grid">{TEAM.map(member => <article className="landing-member" key={member.name}><div className="landing-member-top"><span className="landing-member-number">/{member.number}</span><div className="landing-member-avatar" aria-hidden="true"><span>{member.code}</span><i /><i /><i /></div></div><p className="landing-member-role">{member.role}</p><h3>{member.name}</h3><p className="landing-member-detail">{member.detail}</p></article>)}</div>
+      </section>
+
+      <section className="landing-final landing-width" aria-labelledby="landing-final-title"><div className="landing-final-grid" aria-hidden="true" /><p className="landing-eyebrow">YOUR NEXT STEP STARTS HERE</p><h2 id="landing-final-title">다음 학습을,<br />DevOops에서.</h2><a className="landing-button landing-button-primary" href="/trainings/new">새 학습 시작하기 <Arrow /></a></section>
+    </main>
+    <footer className="landing-footer landing-width"><a href="/" className="landing-brand"><Mark /><span>DevOops.</span></a><p>GPU TRAINING. BUILT TO CONTINUE.</p><div><a href="https://github.com/DevOops-Team" target="_blank" rel="noreferrer">GitHub <Arrow diagonal /></a><a href="/login">운영자 로그인 <Arrow diagonal /></a></div></footer>
+  </div>;
+}
