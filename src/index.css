@@ -32,3 +32,6 @@ body :is(code, pre, kbd, samp),
 body :is(code, pre, kbd, samp) * {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
+
+.training-workspace { height:100%; display:flex; flex-direction:column; }
+.training-workspace-content { flex:1; min-height:0; }
