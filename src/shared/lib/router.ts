@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 // 주소창 경로 = 화면 (GPU-319). 라이브러리 없이 History API만 쓴다.
 // nginx는 모르는 경로를 index.html로 돌려주므로(try_files) 새로고침 · 북마크도 된다.
 export type Route =
+  | { name: 'landing' }
   | { name: 'admin' }
   | { name: 'login' }
   | { name: 'list' }
@@ -11,6 +12,7 @@ export type Route =
   | { name: 'upload'; key: string };
 
 export const PATHS = {
+  home: '/',
   admin: '/admin',
   login: '/login',
   list: '/trainings',
@@ -20,13 +22,14 @@ export const PATHS = {
 };
 
 export function parseRoute(pathname: string): Route {
+  if (pathname === PATHS.home) return { name: 'landing' };
   if (pathname.replace(/\/+$/, '') === PATHS.login) return { name: 'login' };
   if (pathname.replace(/\/+$/, '') === PATHS.admin) return { name: 'admin' };
   const parts = pathname.replace(/\/+$/, '').split('/').filter(Boolean).map(decodeURIComponent);
   if (parts[0] === 'trainings' && parts[1] === 'new' && parts.length === 2) return { name: 'create' };
   if (parts[0] === 'trainings' && parts.length === 2) return { name: 'run', id: parts[1] };
   if (parts[0] === 'uploads' && parts.length === 2) return { name: 'upload', key: parts[1] };
-  return { name: 'list' }; // "/", "/trainings", 모르는 경로
+  return { name: 'list' }; // "/trainings", 모르는 경로
 }
 
 const EVENT = 'devoops:navigate';
@@ -47,4 +50,5 @@ function subscribe(onChange: () => void) {
 export function usePathname() {
   return useSyncExternalStore(subscribe, () => window.location.pathname);
 }
+
 

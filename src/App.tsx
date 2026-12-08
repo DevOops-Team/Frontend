@@ -1,3 +1,4 @@
+import { LandingPage } from './features/landing/LandingPage';
 import { OperatorGate } from './features/auth/OperatorGate';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -163,7 +164,7 @@ export function App() {
   const submitted = pending.filter((u) => u.state === 'done').length;
   const goHome = useCallback(() => navigate(PATHS.list), []);
   const openJob = useCallback((id: string) => navigate(PATHS.run(id)), []);
-  // "/"이나 모르는 주소는 학습 목록 주소로 바꿔 둔다.
+  // 모르는 주소는 학습 목록 주소로 바꿔 둔다.
   useEffect(() => { if (route.name === 'list' && window.location.pathname !== PATHS.list) navigate(PATHS.list, { replace: true }); }, [route.name]);
   const [refresh, setRefresh] = useState(0);
   const reload = useCallback(() => setRefresh((n) => n + 1), []);
@@ -177,6 +178,8 @@ export function App() {
     return () => { live = false; clearInterval(timer); };
   }, [route.name, submitted, refresh]);
 
+  if (route.name === 'landing') return <LandingPage />;
+
   if (route.name === 'login') return <OperatorGate login />;
 
   if (route.name === 'admin') return <Theme theme={neutralTheme} mode={theme}>
@@ -185,7 +188,7 @@ export function App() {
 
   const sideNav = <SideNav
     aria-label="주 메뉴"
-    header={<HStack paddingInline={2}><Button label="DevOops" variant="ghost" icon={<Icon name="layers" size={22} />} onClick={goHome}><Text type="large" weight="semibold">DevOops</Text></Button></HStack>}
+    header={<HStack paddingInline={2}><Button label="DevOops" variant="ghost" icon={<Icon name="layers" size={22} />} onClick={() => navigate(PATHS.home)}><Text type="large" weight="semibold">DevOops</Text></Button></HStack>}
     footer={<VStack gap={3} paddingInline={2}>
       <SegmentedControl label="화면 모드" value={theme} onChange={(v) => setTheme(v === 'dark' ? 'dark' : 'light')} size="sm" layout="fill">
         <SegmentedControlItem value="light" label="화이트" />
@@ -214,4 +217,5 @@ export function App() {
     </ToastViewport>
   </Theme>;
 }
+
 
