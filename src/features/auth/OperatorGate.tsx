@@ -59,7 +59,9 @@ export function OperatorGate({ login = false, children }: { login?: boolean; chi
   if (!login) return <main className="operator-login"><p role="alert">{error || '로그인이 필요합니다.'}</p><a href="/login">운영자 로그인</a></main>;
   return <main className="operator-login"><form onSubmit={(event) => { void submit(event); }} className="operator-login-card">
     <a href="/trainings" className="operator-brand">DevOops</a>
-    <h1>운영자 로그인</h1><p>장애·복구 관리에 접속합니다.</p>
+    <h1>로그인</h1><p>학습을 시작하거나 운영자 계정으로 접속하세요.</p>
+    <a href="/trainings" className="general-user-entry">일반 사용자로 계속하기 →</a>
+    <p className="operator-form-heading">운영자 로그인 · 장애·복구 관리</p>
     <label htmlFor="operator-username">아이디</label><input id="operator-username" autoComplete="username" required maxLength={64} value={username} onChange={(e) => setUsername(e.target.value)} disabled={busy} />
     <label htmlFor="operator-password">비밀번호</label><input id="operator-password" type="password" autoComplete="current-password" required maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
     {error && <p role="alert" className="operator-login-error">{error}</p>}

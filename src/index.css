@@ -32,3 +32,13 @@ body :is(code, pre, kbd, samp),
 body :is(code, pre, kbd, samp) * {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
+
+/* 모든 학습 화면의 로그인 진입점은 우측 상단에 고정한다. */
+.training-workspace { height: 100%; display: flex; flex-direction: column; }
+.training-topbar { flex: 0 0 auto; display: flex; justify-content: flex-end; padding: 12px 24px; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.training-topbar nav { display: flex; align-items: center; }
+.training-login-link { display: inline-flex; align-items: center; justify-content: center; padding: 10px 20px; border-radius: 7px; background: #175cd3; color: #fff; font-size: 13px; font-weight: 650; text-decoration: none; }
+.training-login-link:hover { background: #124bb1; }
+.training-login-link:focus-visible { outline: 2px solid #175cd3; outline-offset: 4px; }
+.training-workspace-content { flex: 1; min-height: 0; }
+@media (max-width: 600px) { .training-topbar { padding: 10px 16px; } }

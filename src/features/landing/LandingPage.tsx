@@ -27,7 +27,7 @@ export function LandingPage() {
       <div className="landing-nav landing-width">
         <a href="/" className="landing-brand" aria-label="DevOops 홈"><Mark /><span>DevOops<span className="landing-brand-dot">.</span></span></a>
         <nav aria-label="프로젝트 소개"><a href="#platform">플랫폼</a><a href="#recovery">장애복구</a><a href="#team">팀 소개</a></nav>
-        <a href="/trainings" className="landing-nav-console">콘솔 열기 <Arrow diagonal /></a>
+        <div className="landing-nav-actions"><a href="/trainings" className="landing-nav-console">콘솔 열기 <Arrow diagonal /></a><a href="/login" className="landing-nav-login">로그인 <Arrow diagonal /></a></div>
       </div>
     </header>
 
@@ -79,6 +79,6 @@ export function LandingPage() {
 
       <section className="landing-final landing-width" aria-labelledby="landing-final-title"><div className="landing-final-grid" aria-hidden="true" /><p className="landing-eyebrow">YOUR NEXT STEP STARTS HERE</p><h2 id="landing-final-title">다음 학습을,<br />DevOops에서.</h2><a className="landing-button landing-button-primary" href="/trainings/new">새 학습 시작하기 <Arrow /></a></section>
     </main>
-    <footer className="landing-footer landing-width"><a href="/" className="landing-brand"><Mark /><span>DevOops.</span></a><p>GPU TRAINING. BUILT TO CONTINUE.</p><div><a href="https://github.com/DevOops-Team" target="_blank" rel="noreferrer">GitHub <Arrow diagonal /></a><a href="/login">운영자 로그인 <Arrow diagonal /></a></div></footer>
+    <footer className="landing-footer landing-width"><a href="/" className="landing-brand"><Mark /><span>DevOops.</span></a><p>GPU TRAINING. BUILT TO CONTINUE.</p><div><a href="https://github.com/DevOops-Team" target="_blank" rel="noreferrer">GitHub <Arrow diagonal /></a></div></footer>
   </div>;
 }

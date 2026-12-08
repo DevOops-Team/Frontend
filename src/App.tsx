@@ -194,7 +194,7 @@ export function App() {
         <SegmentedControlItem value="light" label="화이트" />
         <SegmentedControlItem value="dark" label="다크" />
       </SegmentedControl>
-      <a href="/login">운영자 로그인</a><VStack gap={0}><Text weight="medium">DevOops 프로젝트</Text><Text type="supporting">GPU Failover</Text></VStack>
+      <VStack gap={0}><Text weight="medium">DevOops 프로젝트</Text><Text type="supporting">GPU Failover</Text></VStack>
     </VStack>}>
     <SideNavSection title="워크스페이스">
       <SideNavItem label="개요" icon={GridIcon} isSelected={route.name === 'list'} onClick={goHome} />
@@ -207,6 +207,9 @@ export function App() {
     {/* 학습 생성 · 삭제 · S3 업로드 알림은 오른쪽 아래 토스트로 (GPU-302) */}
     <ToastViewport position="bottomEnd">
     <UploadToasts onOpenJob={openJob} />
+    <div className="training-workspace">
+      <header className="training-topbar"><nav aria-label="사용자 메뉴"><a href="/login" className="training-login-link">로그인</a></nav></header>
+      <div className="training-workspace-content">
     <AppShell height="fill" sideNav={sideNav}>
       {route.name === 'create' ? <CreatePipeline onSubmitted={(key) => navigate(PATHS.upload(key))} onCancel={goHome} />
         // 업로드가 끝나 학습이 생기면 업로드 주소를 학습 주소로 바꾼다(뒤로 가기 = 목록).
@@ -214,6 +217,8 @@ export function App() {
           : route.name === 'run' ? <RunPage key={route.id} id={route.id} onBack={goHome} />
             : <Overview jobs={jobs} pending={pending} listError={listError} reload={reload} />}
     </AppShell>
+      </div>
+    </div>
     </ToastViewport>
   </Theme>;
 }

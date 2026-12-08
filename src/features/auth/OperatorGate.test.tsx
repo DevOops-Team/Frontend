@@ -43,3 +43,13 @@ it('logs out and removes admin content after successful revocation', async () =>
   await waitFor(() => expect(window.location.pathname).toBe('/login'));
   expect(screen.queryByText('private admin content')).not.toBeInTheDocument();
 });
+
+it('일반 사용자는 인증 요청을 보내지 않고 학습 화면으로 진입할 수 있다', async () => {
+  const fetchMock = vi.fn(async () => new Response('', { status: 401 }));
+  vi.stubGlobal('fetch', fetchMock);
+  render(<OperatorGate login />);
+  const entry = await screen.findByRole('link', { name: /일반 사용자로 계속하기/ });
+  expect(entry).toHaveAttribute('href', '/trainings');
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/auth/session');
+});
