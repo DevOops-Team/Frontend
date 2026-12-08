@@ -96,7 +96,7 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
  expect(screen.getByRole('columnheader',{name:/^결과$/})).toBeInTheDocument();
  const cells = within(row).getAllByRole('cell');
  expect(cells[0]).toHaveTextContent(/^사용자 취소 처리$/);
- expect(cells[1]).toHaveTextContent(/^미실행$/);
+ expect(cells[1]).toHaveTextContent(/^배치 전 취소$/);
  expect(row).toHaveTextContent('사용자 요청');
  expect(row).toHaveTextContent('배치 전 취소');
  expect(row).toHaveTextContent('배치 전');
