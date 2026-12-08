@@ -61,6 +61,8 @@ jobs:
         run: npm test
       - name: build
         run: npm run build
+      - name: HOLD gateway auth smoke
+        run: python3 tools/test_hold_gateway.py
 
   image:
     name: image

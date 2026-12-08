@@ -95,7 +95,7 @@ it('reuses the request ID after an ambiguous network failure', async () => {
 
 it.each([
   [401, /운영자 인증이 필요합니다/],
-  [503, /조치 API가 아직 활성화되지 않았습니다/],
+  [503, /조치 API 연결을 확인할 수 없습니다/],
 ] as const)('shows a disabled placement action before HOLD controls are available (%s)', async (status, message) => {
   const fetchMock = vi.fn(async () => Response.json({}, { status }));
   vi.stubGlobal('fetch', fetchMock);
@@ -217,4 +217,21 @@ it('does not enable a straggler recheck without live backend authorization',asyn
  await screen.findByText('현재 HOLD');
  expect(button).toHaveAttribute('aria-disabled','true');
  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+});
+
+it('sends the projected state version and shows controller rejection without claiming recovery',async()=>{
+ let latest: HoldRequestStatus | undefined;
+ vi.stubGlobal('fetch',vi.fn(async(_url:string,init?:RequestInit)=>{
+  if(init?.method==='POST'){
+   expect(JSON.parse(String(init.body)).stateVersion).toBe(7);
+   latest={requestId:JSON.parse(String(init.body)).requestId,action:'recheck_after_repair',state:'rejected',message:'상태가 변경되어 요청을 거절했습니다.'};
+   return Response.json(latest,{status:202});
+  }
+  return Response.json({...snapshot,stateVersion:7,observedAt:new Date().toISOString(),projectionFresh:true,
+   reasonCode:'config_mismatch',availableActions:['recheck_after_repair'],latestRequest:latest});
+ }));
+ const user=userEvent.setup();render(<HoldActions sourceEventId={eventId}/>);
+ await user.type(await screen.findByRole('textbox',{name:'수정·검증 내용'}),'설정 검증 완료');
+ await user.click(screen.getByRole('button',{name:'수정 후 재검토 요청'}));
+ expect(await screen.findByText('상태가 변경되어 요청을 거절했습니다.')).toBeInTheDocument();
 });

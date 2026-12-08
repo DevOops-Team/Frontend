@@ -22,7 +22,8 @@ export type HoldAction = keyof typeof HOLD_ACTIONS;
 export interface HoldRequestStatus {
   requestId: string;
   action: HoldAction;
-  state: 'accepted' | 'published' | 'consumed' | 'expired' | 'completed';
+  state: 'accepted' | 'published' | 'consumed' | 'expired' | 'completed' | 'rejected';
+  message?: string;
   resultCode?: 'published' | 'no_evidence' | 'lookup_failed' | 'execution_inactive';
   newEventId?: string;
   resultAt?: string;
@@ -30,6 +31,9 @@ export interface HoldRequestStatus {
 }
 
 export interface CurrentHold {
+  stateVersion?: number;
+  observedAt?: string;
+  projectionFresh?: boolean;
   sourceEventId: string;
   jobId: string;
   state: string;
@@ -45,6 +49,7 @@ export interface CurrentHold {
 }
 
 export interface HoldActionRequest {
+  stateVersion?: number;
   requestId: string;
   action: HoldAction;
   generation: number;
@@ -56,9 +61,9 @@ export interface HoldActionRequest {
 export class HoldRequestError extends Error {
   readonly status: number;
 
-  constructor(status: number) {
+  constructor(status: number, code = '') {
     super(status === 401 || status === 403 ? '운영자 인증이 필요합니다.'
-      : status === 503 ? '운영자 조치 API가 아직 활성화되지 않았습니다.'
+      : status === 503 ? code === 'HOLD_PROJECTION_UNAVAILABLE' ? '복구 상태가 PostgreSQL에 아직 반영되지 않았거나 조회할 수 없습니다.' : '운영자 조치 API 연결을 확인할 수 없습니다.'
       : status === 404 ? '현재 복구 기록을 찾을 수 없습니다.'
       : status === 409 ? 'HOLD 상태가 바뀌었거나 이미 요청이 진행 중입니다.'
       : '요청을 확인하지 못했습니다. 같은 요청으로 다시 시도할 수 있습니다.');
@@ -69,7 +74,10 @@ export class HoldRequestError extends Error {
 async function read(url: string, init: RequestInit) {
   // The authenticated same-origin gateway supplies operator credentials.
   const response = await fetch(url, { ...init, credentials: 'same-origin', cache: 'no-store' });
-  if (!response.ok) throw new HoldRequestError(response.status);
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new HoldRequestError(response.status, body.code);
+  }
   return response.json();
 }
 
@@ -81,7 +89,7 @@ function isRequestStatus(value: unknown): value is HoldRequestStatus {
   if (!value || typeof value !== 'object') return false;
   const request = value as Partial<HoldRequestStatus>;
   return typeof request.requestId === 'string' && isKnownAction(request.action) &&
-    ['accepted', 'published', 'consumed', 'expired', 'completed'].includes(request.state ?? '') &&
+    ['accepted', 'published', 'consumed', 'expired', 'completed', 'rejected'].includes(request.state ?? '') &&
     (request.state !== 'completed' || (
       ['published','no_evidence','lookup_failed','execution_inactive'].includes(request.resultCode ?? '') &&
       typeof request.retryable === 'boolean' &&
