@@ -41,9 +41,9 @@
   min-inline-size: 0;
 }
 
-.admin-incident-filter-layout { display: grid; gap: .75rem; min-inline-size: 0; }
+.admin-incident-filter-layout { --incident-search-width: 15rem; display: grid; gap: .75rem; min-inline-size: 0; }
 .admin-incident-filters > * { flex-basis: 10rem; }
-.admin-incident-filters > .admin-incident-time { flex-basis: 15rem; }
+.admin-incident-filters > .admin-incident-time { flex-basis: var(--incident-search-width); }
 .admin-incident-time { display: grid; gap: .5rem; font-size: .875rem; font-weight: 500; }
 .admin-incident-select { display: grid; gap: .5rem; font-size: .875rem; font-weight: 500; }
 .admin-incident-select > span { cursor: default; }
@@ -58,7 +58,15 @@
  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
  border-radius: .375rem; background-color: transparent; color: inherit; font: inherit;
 }
-.admin-incident-select select:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.admin-incident-select select:focus,
+.admin-incident-select select:focus-visible {
+ outline: none; box-shadow: none;
+ border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+.admin-incident-select select:hover,
+.admin-incident-select select:focus-visible {
+ background-color: light-dark(#f3f4f6, #30343b);
+}
 .incident-date-control {
  display: flex; align-items: center; border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
  border-radius: .375rem; background: transparent;
@@ -105,7 +113,7 @@
 .incident-date-footer .incident-date-apply { background: #111; color: #fff; }
 .incident-date-footer .incident-date-apply:hover { background: #303030; }
 .admin-incident-filter-bottom { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }
-.admin-incident-job-filter { flex: 0 0 14rem; margin-inline-start: auto; }
+.admin-incident-job-filter { flex: 0 0 var(--incident-search-width); inline-size: var(--incident-search-width); margin-inline-start: auto; }
 @media (max-width: 40rem) {
   .admin-incident-filter-bottom { flex-wrap: wrap; }
 }
@@ -513,7 +521,12 @@
  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
  border-radius: .375rem; font: inherit; background: transparent; color: inherit;
 }
-.admin-incident-job-search input:focus-visible { outline: 2px solid light-dark(#111, #eee); outline-offset: 2px; }
+.admin-incident-job-search input:focus,
+.admin-incident-job-search input:focus-visible {
+ outline: none; box-shadow: none;
+ border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+.admin-incident-job-search input:focus-visible { background-color: light-dark(#f3f4f6, #30343b); }
 .admin-incident-job-search input::placeholder { color: light-dark(#68717e, #adb5c2); opacity: 1; }
 .admin-incident-job-search svg { position: absolute; inset-inline-end: .75rem; inset-block-start: 50%; transform: translateY(-50%); pointer-events: none; }
 
