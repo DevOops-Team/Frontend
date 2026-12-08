@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { GPUOverview, type GPUJobSelection } from './GPUOverview';
 import { Card } from '@astryxdesign/core/Card';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Layout, LayoutContent, LayoutHeader, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
@@ -46,7 +45,12 @@ export function AdminPage(){
     </div>
     <div className="admin-incident-filter-bottom">
      <Text type="supporting">불러온 기록에서 필터링합니다. 이전 기록 더 보기로 조회 범위를 넓힐 수 있습니다.</Text>
-     <div className="admin-incident-job-filter"><TextInput label="작업 ID 필터" value={jobId} onChange={value=>{setJobId(value);clearDetail();}} placeholder="예: abc123" /></div>
+     <div className="admin-incident-job-filter admin-incident-job-search">
+      <input type="text" aria-label="작업 ID 필터" placeholder="작업 ID 필터" value={jobId} onChange={event=>{setJobId(event.target.value);clearDetail();}} />
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+       <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>
+      </svg>
+     </div>
     </div>
     </div>} />
   </section>

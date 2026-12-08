@@ -25,6 +25,8 @@
 
 .admin-incident-filters {
   display: flex;
+  justify-content: space-between;
+  inline-size: 100%;
   flex-wrap: nowrap;
   align-items: end;
   gap: .75rem;
@@ -494,3 +496,14 @@
 .admin-hold-repair-confirmations legend { font-size: .875rem; font-weight: 600; padding-inline: .25rem; }
 .admin-hold-repair-confirmations label { display: flex; align-items: start; gap: .5rem; font-size: .875rem; }
 .admin-hold-repair-confirmations input { flex-shrink: 0; margin-block-start: .2rem; }
+
+.admin-incident-job-search { position: relative; }
+.admin-incident-job-search input {
+ box-sizing: border-box; inline-size: 100%; block-size: 2.5rem;
+ padding: .5rem 2.5rem .5rem .75rem;
+ border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+ border-radius: .375rem; font: inherit; background: transparent; color: inherit;
+}
+.admin-incident-job-search input:focus-visible { outline: 2px solid light-dark(#111, #eee); outline-offset: 2px; }
+.admin-incident-job-search input::placeholder { color: light-dark(#68717e, #adb5c2); opacity: 1; }
+.admin-incident-job-search svg { position: absolute; inset-inline-end: .75rem; inset-block-start: 50%; transform: translateY(-50%); pointer-events: none; }

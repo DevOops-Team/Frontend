@@ -241,3 +241,12 @@ it('shows selection placeholders with date labels that omit the timezone suffix'
  expect(screen.getByRole('textbox',{name:'발생 시각 종료'})).toHaveAttribute('placeholder','선택');
  expect(screen.queryByLabelText('발생 시각 시작 (KST)')).not.toBeInTheDocument();
 });
+
+it('uses an accessible placeholder-only job search without a visible field title',()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
+ render(<AdminPage/>);
+ const search=screen.getByRole('textbox',{name:'작업 ID 필터'});
+ expect(search).toHaveAttribute('placeholder','작업 ID 필터');
+ expect(screen.queryByText('작업 ID 필터')).not.toBeInTheDocument();
+ expect(search.parentElement?.querySelector('svg')).toHaveAttribute('aria-hidden','true');
+});
