@@ -167,8 +167,8 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
     : event.type === 'recovery.held' ? PHASES.HOLD
       : event.type === 'recovery.completed' ? PHASES.COMPLETED : undefined;
   const cancelledBeforePlacement = event.reason === 'user_cancelled_before_placement' || event.message === 'user_cancelled_before_placement';
-  const reason = [event.reason, event.message].filter(Boolean).map(code =>
-    Object.hasOwn(REASONS, code) ? REASONS[code] : holdReasonLabel(code),
+  const reason = [event.reason, event.message].map(code => code?.trim()).filter(Boolean).map(code =>
+    code && Object.hasOwn(REASONS, code) ? REASONS[code] : holdReasonLabel(code || ''),
   ).find(Boolean);
   const message = event.message?.trim();
   const held = resultPhase === 'HOLD';
