@@ -256,9 +256,9 @@ it('keeps filter titles inert while the selector control remains clickable',asyn
  const user=userEvent.setup();
  render(<AdminPage/>);
  const control=screen.getByRole('combobox',{name:'사건'});
- await user.click(screen.getByText('사건',{selector:'label'}));
- expect(control).toHaveAttribute('aria-expanded','false');
- await user.click(control);
- expect(control).toHaveAttribute('aria-expanded','true');
+ await user.click(screen.getByText('사건',{selector:'.admin-incident-select > span'}));
+ expect(control).not.toHaveFocus();
+ await user.selectOptions(control, '장애 감지');
+ expect(control).toHaveValue('장애 감지');
  expect(screen.queryByText('불러온 기록에서 필터링합니다. 이전 기록 더 보기로 조회 범위를 넓힐 수 있습니다.')).not.toBeInTheDocument();
 });

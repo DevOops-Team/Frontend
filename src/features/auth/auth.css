@@ -1,0 +1,12 @@
+.operator-login { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #f4f6f8; color: #172b4d; }
+.operator-login-card { width: min(100%, 400px); display: grid; gap: 14px; padding: 36px; border: 1px solid #dfe3e8; border-radius: 16px; background: #fff; box-shadow: 0 12px 40px #172b4d0c; }
+.operator-brand { font-size: 22px; font-weight: 750; text-decoration: none; color: #172b4d; }
+.operator-login-card h1 { margin: 8px 0 0; font-size: 25px; }
+.operator-login-card p { margin: 0 0 10px; }
+.operator-login-card label { font-weight: 600; }
+.operator-login-card input { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #a7b0bd; border-radius: 7px; font: inherit; }
+.operator-login-card button, .operator-session button { padding: 12px 16px; border: 0; border-radius: 7px; background: #175cd3; color: #fff; font: inherit; cursor: pointer; }
+.operator-login-card button:disabled { opacity: .6; cursor: wait; }
+.operator-login-card a:last-child { text-align: center; color: #175cd3; }
+.operator-login-error { color: #b42318; }
+.operator-session { display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding: 12px 24px; }

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 // nginx는 모르는 경로를 index.html로 돌려주므로(try_files) 새로고침 · 북마크도 된다.
 export type Route =
   | { name: 'admin' }
+  | { name: 'login' }
   | { name: 'list' }
   | { name: 'create' }
   | { name: 'run'; id: string }
@@ -11,6 +12,7 @@ export type Route =
 
 export const PATHS = {
   admin: '/admin',
+  login: '/login',
   list: '/trainings',
   create: '/trainings/new',
   run: (id: string) => `/trainings/${encodeURIComponent(id)}`,
@@ -18,6 +20,7 @@ export const PATHS = {
 };
 
 export function parseRoute(pathname: string): Route {
+  if (pathname.replace(/\/+$/, '') === PATHS.login) return { name: 'login' };
   if (pathname.replace(/\/+$/, '') === PATHS.admin) return { name: 'admin' };
   const parts = pathname.replace(/\/+$/, '').split('/').filter(Boolean).map(decodeURIComponent);
   if (parts[0] === 'trainings' && parts[1] === 'new' && parts.length === 2) return { name: 'create' };
@@ -44,3 +47,4 @@ function subscribe(onChange: () => void) {
 export function usePathname() {
   return useSyncExternalStore(subscribe, () => window.location.pathname);
 }
+

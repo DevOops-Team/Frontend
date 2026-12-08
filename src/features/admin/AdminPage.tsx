@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { GPUOverview, type GPUJobSelection } from './GPUOverview';
 import { Card } from '@astryxdesign/core/Card';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Selector } from '@astryxdesign/core/Selector';
 import { Layout, LayoutContent, LayoutHeader, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { describeIncident, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from '../incidents/presentation';
@@ -11,6 +10,16 @@ import { ORIGINS, type IncidentEvent } from '../incidents/types';
 import { IncidentDateTimeFilter } from './IncidentDateTimeFilter';
 import { HoldDetails } from './HoldDetails';
 import './gpu.css';
+
+function IncidentFilter({label,value,onChange,options}: {label:string;value:string;onChange:(value:string)=>void;options:ReadonlyArray<{value:string;label:string}>}) {
+ const id=useId();
+ return <div className="admin-incident-select">
+  <span id={id}>{label}</span>
+  <select aria-labelledby={id} value={value} onChange={event=>onChange(event.target.value)}>
+   {options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+  </select>
+ </div>;
+}
 
 export function AdminPage(){
  const [origin,setOrigin]=useState('');
@@ -34,10 +43,10 @@ export function AdminPage(){
    <IncidentFeed admin locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} eventFilter={eventFilter} resultFilter={resultFilter} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
     filters={<div className="admin-incident-filter-layout" role="group" aria-label="장애·복구 필터"
      onClickCapture={event=>{if((event.target as HTMLElement).closest('label')?.closest('.admin-incident-filters')){event.preventDefault();event.stopPropagation();}}}><div className="admin-incident-filters">
-     <Selector label="사건" width={180} value={eventFilter} onChange={value=>{setEventFilter(value);clearDetail();}} options={EVENT_FILTER_OPTIONS} />
-     <Selector label="결과" width={180} value={resultFilter} onChange={value=>{setResultFilter(value);clearDetail();}} options={RESULT_FILTER_OPTIONS} />
-     <Selector label="원인·사유" width={180} value={origin} onChange={value=>{setOrigin(value);clearDetail();}} options={[{value:'',label:'전체'},...Object.entries(ORIGINS).map(([value,label])=>({value,label}))]} />
-     <Selector label="위치" width={180} value={locationFilter} onChange={value=>{setLocationFilter(value);clearDetail();}} options={[
+     <IncidentFilter label="사건" value={eventFilter} onChange={value=>{setEventFilter(value);clearDetail();}} options={EVENT_FILTER_OPTIONS} />
+     <IncidentFilter label="결과" value={resultFilter} onChange={value=>{setResultFilter(value);clearDetail();}} options={RESULT_FILTER_OPTIONS} />
+     <IncidentFilter label="원인·사유" value={origin} onChange={value=>{setOrigin(value);clearDetail();}} options={[{value:'',label:'전체'},...Object.entries(ORIGINS).map(([value,label])=>({value,label}))]} />
+     <IncidentFilter label="위치" value={locationFilter} onChange={value=>{setLocationFilter(value);clearDetail();}} options={[
       {value:'',label:'전체'},...['eks-a','eks-b','eks-c','onprem'].map(value=>({value,label:value})),
       {value:'__unrecorded__',label:'클러스터 미기록'},
      ]} />

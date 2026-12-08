@@ -159,10 +159,12 @@ describe('job list restart (GPU-240)', () => {
   });
 });
 
-it('관리자는 주 메뉴 없이 독립 페이지로 표시한다', () => {
+it('관리자는 인증 후 주 메뉴 없이 독립 페이지로 표시한다', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ username: 'admin', role: 'operator' }), { status: 200 })));
   window.history.replaceState(null, '', '/admin');
   render(<App />);
-  expect(screen.getByRole('heading', { name: '장애·복구 관리' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: '장애·복구 관리' })).toBeInTheDocument();
   expect(screen.queryByRole('navigation', { name: '주 메뉴' })).not.toBeInTheDocument();
   expect(screen.queryByText('API 문서')).not.toBeInTheDocument();
 });
+
