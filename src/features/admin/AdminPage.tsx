@@ -32,7 +32,8 @@ export function AdminPage(){
   <GPUOverview onClusterChange={()=>setGPUJob(null)} onOpenJob={job=>{setSelected(null);setGPUJob(job);}} />
   <section className="admin-section" aria-label="장애·복구 사건">
    <IncidentFeed admin locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} eventFilter={eventFilter} resultFilter={resultFilter} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
-    filters={<div className="admin-incident-filter-layout" role="group" aria-label="장애·복구 필터"><div className="admin-incident-filters">
+    filters={<div className="admin-incident-filter-layout" role="group" aria-label="장애·복구 필터"
+     onClickCapture={event=>{if((event.target as HTMLElement).closest('label')){event.preventDefault();event.stopPropagation();}}}><div className="admin-incident-filters">
      <Selector label="사건" width={180} value={eventFilter} onChange={value=>{setEventFilter(value);clearDetail();}} options={EVENT_FILTER_OPTIONS} />
      <Selector label="결과" width={180} value={resultFilter} onChange={value=>{setResultFilter(value);clearDetail();}} options={RESULT_FILTER_OPTIONS} />
      <Selector label="원인·사유" width={180} value={origin} onChange={value=>{setOrigin(value);clearDetail();}} options={[{value:'',label:'전체'},...Object.entries(ORIGINS).map(([value,label])=>({value,label}))]} />
@@ -44,7 +45,6 @@ export function AdminPage(){
      <IncidentDateTimeFilter label="발생 시각 종료" value={timeTo} min={timeFrom} onChange={value=>{setTimeTo(value);clearDetail();}} />
     </div>
     <div className="admin-incident-filter-bottom">
-     <Text type="supporting">불러온 기록에서 필터링합니다. 이전 기록 더 보기로 조회 범위를 넓힐 수 있습니다.</Text>
      <div className="admin-incident-job-filter admin-incident-job-search">
       <input type="text" aria-label="작업 ID 필터" placeholder="작업 ID 필터" value={jobId} onChange={event=>{setJobId(event.target.value);clearDetail();}} />
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">

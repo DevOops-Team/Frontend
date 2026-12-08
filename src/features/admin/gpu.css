@@ -53,7 +53,6 @@
  display: flex; align-items: center; border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
  border-radius: .375rem; background: transparent;
 }
-.incident-date-control:focus-within { outline: 2px solid light-dark(#111, #eee); outline-offset: 2px; }
 .incident-date-control input {
  inline-size: 100%; min-inline-size: 0; block-size: 100%; padding: .5rem .625rem;
  border: 0; outline: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit;
@@ -507,3 +506,5 @@
 .admin-incident-job-search input:focus-visible { outline: 2px solid light-dark(#111, #eee); outline-offset: 2px; }
 .admin-incident-job-search input::placeholder { color: light-dark(#68717e, #adb5c2); opacity: 1; }
 .admin-incident-job-search svg { position: absolute; inset-inline-end: .75rem; inset-block-start: 50%; transform: translateY(-50%); pointer-events: none; }
+
+.admin-incident-filter-layout label { cursor: default; }

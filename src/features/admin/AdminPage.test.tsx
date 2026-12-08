@@ -250,3 +250,15 @@ it('uses an accessible placeholder-only job search without a visible field title
  expect(screen.queryByText('작업 ID 필터')).not.toBeInTheDocument();
  expect(search.parentElement?.querySelector('svg')).toHaveAttribute('aria-hidden','true');
 });
+
+it('keeps filter titles inert while the selector control remains clickable',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
+ const user=userEvent.setup();
+ render(<AdminPage/>);
+ const control=screen.getByRole('combobox',{name:'사건'});
+ await user.click(screen.getByText('사건',{selector:'label'}));
+ expect(control).toHaveAttribute('aria-expanded','false');
+ await user.click(control);
+ expect(control).toHaveAttribute('aria-expanded','true');
+ expect(screen.queryByText('불러온 기록에서 필터링합니다. 이전 기록 더 보기로 조회 범위를 넓힐 수 있습니다.')).not.toBeInTheDocument();
+});
