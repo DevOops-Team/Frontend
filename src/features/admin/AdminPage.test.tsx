@@ -5,11 +5,11 @@ import { AdminPage } from './AdminPage';
 
 afterEach(() => vi.unstubAllGlobals());
 async function selectFilter(user: ReturnType<typeof userEvent.setup>, label: string, value: string) {
- const control=screen.getByLabelText(label);
+ const control=screen.getByRole('combobox',{name:label});
  if (control instanceof HTMLSelectElement) await user.selectOptions(control,value);
  else {
   await user.click(control);
-  await user.click(await screen.findByRole('option',{name:value||'전체'}));
+  await user.click(within(screen.getByRole('listbox',{name:label})).getByRole('option',{name:value||'전체'}));
  }
 }
 
@@ -72,9 +72,9 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
  const user = userEvent.setup();
  render(<AdminPage />);
 
- expect((await screen.findAllByText('장애 감지')).length).toBeGreaterThan(0);
+ expect(await screen.findByText('abc123')).toBeInTheDocument();
  await selectFilter(user,'결과','보류');
- expect(screen.queryByText('장애 감지')).not.toBeInTheDocument();
+ expect(within(screen.getByRole('table',{name:'전체 장애·복구 사건'})).queryByText('장애 감지')).not.toBeInTheDocument();
  expect(screen.getByText(/불러온 범위에 선택한 조건과 일치하는 사건이 없습니다/)).toBeInTheDocument();
  await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
  expect(await screen.findByText('단계 마감 초과')).toBeInTheDocument();
@@ -162,7 +162,7 @@ it('groups the same job across generations and lists its events chronologically 
  const button = await screen.findByRole('button',{name:'f3c5825a 사건 2건'});
  expect(button).toHaveAttribute('aria-expanded','false');
  expect(screen.getByRole('row',{name:/f3c5825a.*세대 2.*복구 판정.*완료/})).toBeVisible();
- expect(screen.queryByText('장애 감지')).not.toBeInTheDocument();
+ expect(within(screen.getByRole('table',{name:'전체 장애·복구 사건'})).queryByText('장애 감지')).not.toBeInTheDocument();
 
  await user.click(button);
  const history = screen.getByRole('list',{name:'f3c5825a 사건 이력'});
@@ -190,9 +190,9 @@ it('offers event/result/cause selects, combines filters, and removes the HOLD ch
  const user=userEvent.setup();
  render(<AdminPage/>);
  await screen.findByText('completed-job');
- expect(screen.getByLabelText('사건')).toBeInTheDocument();
- expect(screen.getByLabelText('결과')).toBeInTheDocument();
- expect(screen.getByLabelText('원인·사유')).toBeInTheDocument();
+ expect(screen.getByRole('combobox',{name:'사건'})).toBeInTheDocument();
+ expect(screen.getByRole('combobox',{name:'결과'})).toBeInTheDocument();
+ expect(screen.getByRole('combobox',{name:'원인·사유'})).toBeInTheDocument();
  expect(screen.queryByLabelText('원인 구분')).not.toBeInTheDocument();
  expect(screen.queryByRole('checkbox',{name:'HOLD만 보기'})).not.toBeInTheDocument();
  await selectFilter(user,'사건','복구 판정');
