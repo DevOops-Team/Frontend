@@ -225,11 +225,19 @@ it('combines location and KST time inputs and rejects reversed ranges',async()=>
  const user=userEvent.setup();
  await selectFilter(user,'위치','eks-a');
  expect(screen.queryByText('inside-b')).not.toBeInTheDocument();
- fireEvent.change(screen.getByLabelText('발생 시각 시작 (KST)'),{target:{value:'2026-12-08T09:00:00'}});
- fireEvent.change(screen.getByLabelText('발생 시각 종료 (KST)'),{target:{value:'2026-12-08T09:10:00'}});
+ fireEvent.change(screen.getByLabelText('발생 시각 시작'),{target:{value:'2026-12-08T09:00:00'}});
+ fireEvent.change(screen.getByLabelText('발생 시각 종료'),{target:{value:'2026-12-08T09:10:00'}});
  expect(screen.getByText('inside-a')).toBeInTheDocument();
  expect(screen.queryByText('outside-a')).not.toBeInTheDocument();
- fireEvent.change(screen.getByLabelText('발생 시각 시작 (KST)'),{target:{value:'2026-12-08T10:00:00'}});
+ fireEvent.change(screen.getByLabelText('발생 시각 시작'),{target:{value:'2026-12-08T10:00:00'}});
  expect(screen.getByText('시작 시각은 종료 시각보다 늦을 수 없습니다.')).toBeInTheDocument();
  expect(screen.queryByRole('table',{name:'전체 장애·복구 사건'})).not.toBeInTheDocument();
+});
+
+it('shows selection placeholders with date labels that omit the timezone suffix',()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
+ render(<AdminPage/>);
+ expect(screen.getByRole('textbox',{name:'발생 시각 시작'})).toHaveAttribute('placeholder','선택');
+ expect(screen.getByRole('textbox',{name:'발생 시각 종료'})).toHaveAttribute('placeholder','선택');
+ expect(screen.queryByLabelText('발생 시각 시작 (KST)')).not.toBeInTheDocument();
 });

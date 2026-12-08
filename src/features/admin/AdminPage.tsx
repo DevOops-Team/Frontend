@@ -9,6 +9,7 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { describeIncident, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from '../incidents/presentation';
 import { IncidentFeed } from '../incidents/IncidentFeed';
 import { ORIGINS, type IncidentEvent } from '../incidents/types';
+import { IncidentDateTimeFilter } from './IncidentDateTimeFilter';
 import { HoldDetails } from './HoldDetails';
 import './gpu.css';
 
@@ -40,12 +41,8 @@ export function AdminPage(){
       {value:'',label:'전체'},...['eks-a','eks-b','eks-c','onprem'].map(value=>({value,label:value})),
       {value:'__unrecorded__',label:'클러스터 미기록'},
      ]} />
-     <label className="admin-incident-time">발생 시각 시작 (KST)
-      <input type="datetime-local" step="1" value={timeFrom} max={timeTo||undefined} onChange={e=>{setTimeFrom(e.target.value);clearDetail();}} />
-     </label>
-     <label className="admin-incident-time">발생 시각 종료 (KST)
-      <input type="datetime-local" step="1" value={timeTo} min={timeFrom||undefined} onChange={e=>{setTimeTo(e.target.value);clearDetail();}} />
-     </label>
+     <IncidentDateTimeFilter label="발생 시각 시작" value={timeFrom} max={timeTo} onChange={value=>{setTimeFrom(value);clearDetail();}} />
+     <IncidentDateTimeFilter label="발생 시각 종료" value={timeTo} min={timeFrom} onChange={value=>{setTimeTo(value);clearDetail();}} />
     </div>
     <div className="admin-incident-filter-bottom">
      <Text type="supporting">불러온 기록에서 필터링합니다. 이전 기록 더 보기로 조회 범위를 넓힐 수 있습니다.</Text>

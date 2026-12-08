@@ -68,6 +68,12 @@ export const RESULT_FILTER_OPTIONS = [
 export interface IncidentRangeFilter { locationFilter?: string; timeFrom?: string; timeTo?: string }
 
 export function incidentRangeError({ timeFrom = '', timeTo = '' }: IncidentRangeFilter) {
+  for (const value of [timeFrom, timeTo].filter(Boolean)) {
+    const stamp = new Date(value + 'Z');
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value) ||
+        !Number.isFinite(stamp.getTime()) || stamp.toISOString().slice(0, value.length) !== value)
+      return '발생 시각을 올바르게 입력해 주세요.';
+  }
   const start = timeFrom ? Date.parse(timeFrom + '+09:00') : undefined;
   const end = timeTo ? Date.parse(timeTo + '+09:00') : undefined;
   if ((start !== undefined && !Number.isFinite(start)) || (end !== undefined && !Number.isFinite(end)))
