@@ -13,7 +13,15 @@ const REQUEST_STATUS: Record<HoldRequestStatus['state'], string> = {
   published: 'Kafka 전송 확인 · 증거 결과 대기',
   consumed: '복구 컨트롤러가 요청을 처리함',
   expired: '요청 기한 만료',
+  completed: '증거 재조회 결과 수신',
 };
+
+const RESULT_MESSAGES = {
+  published: '새 장애 근거 발행됨 · 복구 완료를 뜻하지 않습니다.',
+  no_evidence: '조회했지만 해당 실행의 장애 근거를 찾지 못했습니다.',
+  lookup_failed: '증거 조회에 실패했습니다. 연결 상태를 확인한 뒤 다시 요청할 수 있습니다.',
+  execution_inactive: '이미 종료·취소되었거나 세대가 바뀐 실행입니다.',
+} as const;
 
 const EVIDENCE: Record<string, string> = {
   old_execution_stop: '옛 실행 종료',
@@ -71,7 +79,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
         if (abort.signal.aborted) return;
         setStatus(next);
         setLoadError('');
-        if (next.state === 'HOLD') timer = setTimeout(() => void load(), 10_000);
+        if (next.state === 'HOLD' || next.latestRequest?.state === 'accepted' || next.latestRequest?.state === 'published') timer = setTimeout(() => void load(), 10_000);
       } catch (error) {
         if (!abort.signal.aborted) {
           setLoadError(error instanceof Error ? error.message : '현재 복구 상태를 불러오지 못했습니다.');
@@ -100,7 +108,9 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
     : '이 HOLD에서 Backend가 허용한 실행 조치가 없습니다.';
 
   function actionLocked(action: HoldAction) {
-    return latest?.state === 'published' || (latest?.state === 'accepted' && action === 'recheck_after_repair');
+    return latest?.state === 'published' ||
+      (latest?.state === 'completed' && !latest.retryable) ||
+      (latest?.state === 'accepted' && action === 'recheck_after_repair');
   }
 
   function reload() {
@@ -112,7 +122,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
     if (!sourceEventId || !status || checking || post.current || !actions.includes(action) || actionLocked(action) ||
       (action === 'recheck_after_repair' && !note.trim())) return;
     const previous = retry.current;
-    const canRetry = previous?.action === action && previous.generation === status.generation &&
+    const canRetry = (latest?.state !== 'completed' && latest?.state !== 'expired') && previous?.action === action && previous.generation === status.generation &&
       previous.holdRecordedAt === status.holdRecordedAt && previous.reasonCode === status.reasonCode;
     const pendingPublish = action !== 'recheck_after_repair' && latest?.action === action && latest.state === 'accepted';
     const abort = new AbortController();
@@ -169,6 +179,9 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
       {latest && <div className="admin-hold-request-status" role="status">
         <div><strong>{REQUEST_STATUS[latest.state]}</strong> · {HOLD_ACTIONS[latest.action].label}</div>
         <div>요청 ID <code>{latest.requestId}</code></div>
+        {latest.state === 'completed' && latest.resultCode && <Text>{RESULT_MESSAGES[latest.resultCode]}</Text>}
+        {latest.state === 'completed' && latest.resultCode === 'published' && latest.newEventId &&
+          <div>새 장애 사건 ID <code>{latest.newEventId}</code></div>}
       </div>}
       {visibleActions.map(action => {
         const currentAction = HOLD_ACTIONS[action];
@@ -183,7 +196,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
             <textarea value={note} onChange={event => setNoteDraft({ version, text: event.target.value })}
               maxLength={250} rows={3} disabled={sending || locked} placeholder="예: 권한 수정 후 학습 계정으로 S3 읽기 성공 확인" />
           </label>}
-          <div><Button label={pendingPublish ? '같은 요청 다시 전송' : currentAction.label}
+          <div><Button label={pendingPublish ? '같은 요청 다시 전송' : latest?.state === 'completed' && latest.retryable && latest.action === action ? '증거 재조회 다시 요청' : currentAction.label}
             isDisabled={!allowed || checking || sending || locked || (repair && !note.trim())}
             onClick={() => void submit(action)} /></div>
           {!allowed && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}

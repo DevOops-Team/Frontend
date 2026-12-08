@@ -118,3 +118,40 @@ it('uses the live allowed action when the historical reason differs', async () =
   expect(button).not.toHaveAttribute('aria-disabled', 'true');
   expect(screen.queryByRole('button', { name: '배치 정보 다시 확인' })).not.toBeInTheDocument();
 });
+
+
+it.each([
+ ['no_evidence','조회했지만 해당 실행의 장애 근거를 찾지 못했습니다.'],
+ ['lookup_failed','증거 조회에 실패했습니다. 연결 상태를 확인한 뒤 다시 요청할 수 있습니다.'],
+] as const)('shows %s and retries with a new UUID while preserving the HOLD snapshot',async(resultCode,message)=>{
+ const oldID='11111111-1111-4111-8111-111111111111';
+ let latest:HoldRequestStatus={requestId:oldID,action:'recheck_fault',state:'completed',resultCode,retryable:true};
+ const requests:HoldActionRequest[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init?.method==='POST'){
+   const request=JSON.parse(String(init.body)) as HoldActionRequest;requests.push(request);
+   latest={requestId:request.requestId,action:'recheck_fault',state:'published'};
+   return Response.json(latest,{status:202});
+  }
+  return Response.json({...snapshot,reasonCode:'unclassified_job_failure',availableActions:['recheck_fault'],latestRequest:latest});
+ }));
+ render(<HoldActions sourceEventId={eventId}/>);
+ expect(await screen.findByText(message)).toBeInTheDocument();
+ await userEvent.click(screen.getByRole('button',{name:'증거 재조회 다시 요청'}));
+ await waitFor(()=>expect(requests).toHaveLength(1));
+ expect(requests[0].requestId).not.toBe(oldID);
+ expect(requests[0]).toMatchObject({generation:2,holdRecordedAt:snapshot.holdRecordedAt,reasonCode:'unclassified_job_failure'});
+ expect(await screen.findByText('Kafka 전송 확인 · 증거 결과 대기')).toBeInTheDocument();
+});
+it.each([
+ ['published','새 장애 근거 발행됨 · 복구 완료를 뜻하지 않습니다.'],
+ ['execution_inactive','이미 종료·취소되었거나 세대가 바뀐 실행입니다.'],
+] as const)('shows %s without offering another request or claiming recovery succeeded',async(resultCode,message)=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({...snapshot,availableActions:['recheck_fault'],
+  latestRequest:{requestId:'r',action:'recheck_fault',state:'completed',resultCode,retryable:false,
+   ...(resultCode==='published'?{newEventId:'new-fault'}:{})}})));
+ render(<HoldActions sourceEventId={eventId}/>);
+ expect(await screen.findByText(message)).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'장애 증거 정정 요청'})).toHaveAttribute('aria-disabled','true');
+ if(resultCode==='published')expect(screen.getByText('new-fault')).toBeInTheDocument();
+});
