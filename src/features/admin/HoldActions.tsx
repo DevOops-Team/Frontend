@@ -41,15 +41,9 @@ const EVIDENCE: Record<string, string> = {
 // Historical reasons determine which control to preview. Only the live API can enable it.
 function previewAction(reason: string): HoldAction | undefined {
   switch (reason) {
-    case 'old_placement_pending':
-    case 'old_placement_incomplete':
-      return 'recheck_placement';
     case 'old_placement_mismatch':
     case 'unclassified_job_failure':
       return 'recheck_fault';
-    case 'init_identity_missing':
-    case 'init_jobset_unverified':
-      return 'recheck_init';
     case 'init_non_transient_failure':
     case 'config_mismatch':
     case 'registration_missing':
@@ -100,7 +94,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
   useEffect(() => () => post.current?.abort(), []);
 
   const latest = status?.latestRequest;
-  const version = status ? `${status.generation}/${status.reasonCode}/${status.holdRecordedAt}` : '';
+  const version = status ? `${status.stateVersion}/${status.generation}/${status.reasonCode}/${status.holdRecordedAt}` : '';
   const note = noteDraft?.version === version ? noteDraft.text : '';
   const confirmed = loadError ? null : status;
   const external = (!confirmed || confirmed.state === 'HOLD') ? externalHoldGuidance(confirmed?.reasonCode || historyReason) : undefined;
@@ -133,7 +127,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
       (action === 'recheck_after_repair' && (!note.trim() || !verified))) return;
     const previous = retry.current;
     const canRetry = (latest?.state !== 'completed' && latest?.state !== 'expired') && previous?.action === action && previous.generation === status.generation &&
-      previous.holdRecordedAt === status.holdRecordedAt && previous.reasonCode === status.reasonCode;
+      previous.stateVersion === status.stateVersion && previous.holdRecordedAt === status.holdRecordedAt && previous.reasonCode === status.reasonCode;
     const pendingPublish = action !== 'recheck_after_repair' && latest?.action === action && latest.state === 'accepted';
     const abort = new AbortController();
     post.current = abort;
@@ -242,7 +236,8 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
           <div><strong>{latest.state === 'published' && latest.action === 'recheck_after_repair' ? 'Kafka 전송 확인 · 복구 컨트롤러 검토 대기' : REQUEST_STATUS[latest.state]}</strong> · {HOLD_ACTIONS[latest.action].label}</div>
           <div>요청 ID <code>{latest.requestId}</code></div>
           {latest.message && <Text>{latest.message}</Text>}
-          {latest.state === 'completed' && latest.resultCode && <Text>{RESULT_MESSAGES[latest.resultCode]}</Text>}
+          {latest.handler === 'classifier' && latest.state === 'completed' && latest.resultCode && <Text>{RESULT_MESSAGES[latest.resultCode]}</Text>}
+          {latest.handler === 'controller' && latest.state === 'consumed' && <Text>재검토 요청이 처리되었습니다. 실제 복구 진행·완료는 현재 복구 상태에서 확인해 주세요.</Text>}
           {latest.state === 'completed' && latest.resultCode === 'published' && latest.newEventId && <div>새 장애 사건 ID <code>{latest.newEventId}</code></div>}
           {latest.resultAt && <Text type="supporting">결과 발생 시각 · {formatDateTime(latest.resultAt)}</Text>}
         </div>
@@ -250,4 +245,5 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
     </section>}
   </section>;
 }
+
 
