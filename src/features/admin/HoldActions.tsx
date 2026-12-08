@@ -193,7 +193,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
           {!external && actions.length === 0 && visibleActions.length === 0 && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}
         </> : <Text color="secondary">{visibleActions.length ? '최신 상태를 확인한 후 요청 가능 여부를 표시합니다.' : unavailableReason}</Text>}
       </VStack>
-      {!confirmed && loadError && <a href="/api/admin/holds/login">운영자 로그인</a>}
+      {!confirmed && loadError && <a href="/login">운영자 로그인</a>}
     </section>
     <section className="admin-hold-panel" aria-label={external ? "외부 조치 안내" : "재조회·재검토 요청"}>
       <VStack gap={3}>
@@ -250,3 +250,4 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
     </section>}
   </section>;
 }
+

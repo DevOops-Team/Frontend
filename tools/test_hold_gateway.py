@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Linux CI smoke: real nginx auth, token isolation and same-origin writes."""
-import base64
+"""Real nginx smoke: Backend session gate, cookie forwarding, no Basic/token bypass."""
 import http.server
 import pathlib
 import subprocess
@@ -10,62 +9,65 @@ import time
 import urllib.error
 import urllib.request
 
-ROOT=pathlib.Path(__file__).resolve().parents[1]
-seen=[]
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+seen = []
 class Backend(http.server.BaseHTTPRequestHandler):
  def do_GET(self):
-  seen.append(dict(self.headers));self.send_response(200);self.end_headers();self.wfile.write(b'{"ok":true}')
- do_POST=do_GET
- def log_message(self,*_):pass
-def call(path,auth=None,origin=None,method='GET'):
- headers={}
- if auth:headers['Authorization']=auth
- if origin:headers['Origin']=origin
- request=urllib.request.Request('http://127.0.0.1:19080'+path,headers=headers,method=method)
+  seen.append((self.path, dict(self.headers)))
+  authenticated = self.headers.get('Cookie') == 'devoops_operator=test-session'
+  self.send_response(200 if authenticated else 401)
+  self.end_headers()
+  self.wfile.write(b'{"username":"admin","role":"operator"}' if authenticated else b'{}')
+ def log_message(self, *_): pass
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+ def redirect_request(self, *args): return None
+
+def call(path, cookie=None, authorization=None):
+ headers = {}
+ if cookie: headers['Cookie'] = cookie
+ if authorization: headers['Authorization'] = authorization
+ headers['X-Hold-Operator'] = 'spoofed'
+ request = urllib.request.Request('http://127.0.0.1:19080' + path, headers=headers)
  try:
-  with urllib.request.urlopen(request,timeout=3) as response:return response.status,response.read()
- except urllib.error.HTTPError as error:return error.code,error.read()
+  with urllib.request.build_opener(NoRedirect).open(request, timeout=3) as response:
+   return response.status, response.read(), response.headers
+ except urllib.error.HTTPError as error:
+  return error.code, error.read(), error.headers
 
 def main():
- name='hold-gateway-smoke'
- token='a'*64
- basic='Basic '+base64.b64encode(b'operator:test-password-only').decode()
- upstream=http.server.ThreadingHTTPServer(('127.0.0.1',19081),Backend)
- threading.Thread(target=upstream.serve_forever,daemon=True).start()
- image=next(line.split()[1] for line in (ROOT/'Dockerfile').read_text().splitlines() if line.startswith('FROM nginx'))
+ name = 'operator-session-gateway-smoke'
+ upstream = http.server.ThreadingHTTPServer(('127.0.0.1', 19081), Backend)
+ threading.Thread(target=upstream.serve_forever, daemon=True).start()
+ image = next(line.split()[1] for line in (ROOT/'Dockerfile').read_text().splitlines() if line.startswith('FROM nginx'))
  try:
   with tempfile.TemporaryDirectory() as folder:
-   root=pathlib.Path(folder)
-   template=(ROOT/'nginx.conf.template').read_text().replace('listen 8080;','listen 19080;')
-   for key,value in {'BACKEND_URL':'http://127.0.0.1:19081','NGINX_LOCAL_RESOLVERS':'127.0.0.1',
-     'HOLD_OPERATOR_TOKEN':token,'HOLD_PUBLIC_ORIGIN':'https://devoops.site'}.items():
-    template=template.replace('${'+key+'}',value)
+   root = pathlib.Path(folder)
+   template = (ROOT/'nginx.conf.template').read_text().replace('listen 8080;', 'listen 19080;')
+   for key, value in {'BACKEND_URL':'http://127.0.0.1:19081', 'NGINX_LOCAL_RESOLVERS':'127.0.0.1'}.items():
+    template = template.replace('${'+key+'}', value)
    (root/'default.conf').write_text(template)
-   hashed=subprocess.run(['openssl','passwd','-apr1','-stdin'],input='test-password-only\n',text=True,capture_output=True,check=True).stdout.strip()
-   (root/'htpasswd').write_text('operator:'+hashed+'\n')
-   for file in root.iterdir():file.chmod(0o644)
+   (root/'index.html').write_text('test-spa-shell')
+   for file in root.iterdir(): file.chmod(0o644)
    subprocess.run(['docker','run','-d','--name',name,'--network','host',
     '-v',str(root/'default.conf')+':/etc/nginx/conf.d/default.conf:ro',
-    '-v',str(root/'htpasswd')+':/etc/hold-operator/htpasswd:ro',
-    '-v',str(ROOT/'public/operator-login.html')+':/usr/share/nginx/html/operator-login.html:ro',image],
-    check=True,capture_output=True,text=True)
+    '-v',str(root/'index.html')+':/usr/share/nginx/html/index.html:ro',image],check=True,capture_output=True,text=True)
    for _ in range(30):
     try:
-     if call('/api/admin/holds/login')[0]==401:break
-    except (urllib.error.URLError,TimeoutError):pass
+     if call('/api/auth/session')[0] == 401: break
+    except (urllib.error.URLError, TimeoutError): pass
     time.sleep(.2)
-   assert call('/api/admin/holds/original')[0]==401
-   assert call('/api/admin/holds/original',auth='Bearer '+token)[0]==401
-   status,body=call('/api/admin/holds/login',auth=basic)
-   assert status==200 and token.encode() not in body
-   assert call('/api/admin/holds/original',auth=basic)[0]==200
-   assert seen[-1].get('Authorization')=='Bearer '+token
-   assert seen[-1].get('X-Hold-Operator')=='operator'
-   assert call('/api/admin/holds/original/requests',auth=basic,method='POST')[0]==403
-   assert call('/api/admin/holds/original/requests',auth=basic,origin='https://evil.example',method='POST')[0]==403
-   assert call('/api/admin/holds/original/requests',auth=basic,origin='https://devoops.site',method='POST')[0]==200
-   print('HOLD gateway authentication, token isolation and origin checks passed')
+   status, _, headers = call('/admin')
+   assert status == 302 and headers['Location'].endswith('/login')
+   assert call('/admin', authorization='Basic YWRtaW46cGFzcw==')[0] == 302
+   assert call('/api/admin/gpus')[0] == 401
+   assert call('/api/admin/holds/original', authorization='Bearer old-gateway-token')[0] == 401
+   assert call('/admin', cookie='devoops_operator=test-session')[0] == 200
+   assert call('/api/admin/holds/original', cookie='devoops_operator=test-session')[0] == 200
+   assert seen[-1][1].get('Cookie') == 'devoops_operator=test-session'
+   assert not seen[-1][1].get('Authorization') and not seen[-1][1].get('X-Hold-Operator')
+   assert call('/_operator_session', cookie='devoops_operator=test-session')[0] == 404
+   print('Backend session gate and credential isolation passed')
  finally:
   subprocess.run(['docker','rm','-f',name],capture_output=True)
   upstream.shutdown()
-if __name__=='__main__':main()
+if __name__ == '__main__': main()
