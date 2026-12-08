@@ -77,7 +77,6 @@ function Feed({admin,holdOnly,jobId,includeLifecycle,timeline,title,filters,onSe
   </HStack>
   {error&&<Banner status="error" role="alert" title="기록을 불러오지 못했습니다" description={error} />}
   {!page&&busy&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
-  {holdOnly&&<Text type="supporting">HOLD 상세·조치에서 현재 상태와 실행 가능한 요청을 확인하세요.</Text>}
   {holdOnly&&page&&matchingItems.length===0&&<Text color="secondary">{page.nextCursor?'불러온 범위에 HOLD 사건이 없습니다. 이전 기록을 더 볼 수 있습니다.':'해당하는 HOLD 사건이 없습니다.'}</Text>}
   {!holdOnly&&page&&matchingItems.length===0&&<Text color="secondary">{admin?'해당하는 장애·복구 기록이 없습니다.':'분류기가 app/refuse로 판정한 사용자 오류가 없습니다.'}</Text>}
   {admin&&ordered.length>0&&<IncidentTable events={ordered} title={title}
