@@ -45,10 +45,20 @@
 .admin-incident-filters > * { flex-basis: 10rem; }
 .admin-incident-filters > .admin-incident-time { flex-basis: 15rem; }
 .admin-incident-time { display: grid; gap: .5rem; font-size: .875rem; font-weight: 500; }
-.admin-incident-filters [role="combobox"],
+.admin-incident-select { display: grid; gap: .5rem; font-size: .875rem; font-weight: 500; }
+.admin-incident-select > span { cursor: default; }
+.admin-incident-select select,
 .incident-date-control {
- box-sizing: border-box; block-size: 2.5rem; min-block-size: 2.5rem;
+ box-sizing: border-box;
+ height: 40px; min-height: 40px; max-height: 40px;
+ block-size: 40px; min-block-size: 40px; max-block-size: 40px;
 }
+.admin-incident-select select {
+ inline-size: 100%; margin: 0; padding: 0 .625rem;
+ border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+ border-radius: .375rem; background-color: transparent; color: inherit; font: inherit;
+}
+.admin-incident-select select:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .incident-date-control {
  display: flex; align-items: center; border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
  border-radius: .375rem; background: transparent;
