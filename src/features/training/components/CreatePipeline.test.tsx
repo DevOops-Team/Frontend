@@ -73,9 +73,9 @@ describe('YOLO S3 preset (GPU-337)', () => {
   expect(await screen.findByText(/yolo26n-visdrone/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /다음:/ }));
   expect(screen.getByRole('radio', { name: 'DDP' })).toBeChecked();
-  expect(screen.getByRole('textbox', { name: 'learning_rate' })).toHaveValue('0.0001');
+  expect(screen.getByRole('textbox', { name: 'learning_rate' })).toHaveValue('0.01');
   expect(screen.getByRole('radio', { name: 'FSDP' })).toBeDisabled();
   await userEvent.clear(screen.getByRole('textbox', { name: 'learning_rate' }));
-  expect(screen.getByRole('textbox', { name: 'learning_rate' })).toHaveAttribute('placeholder', '0.0001');
+  expect(screen.getByRole('textbox', { name: 'learning_rate' })).toHaveAttribute('placeholder', '0.01');
  });
 });
