@@ -22,16 +22,17 @@ server {
   }
   location = /admin {
     auth_request /_operator_session;
-    error_page 401 =302 /login;
+    error_page 401 = @operator_login;
     add_header Cache-Control "no-store" always;
     try_files /index.html =404;
   }
   location ^~ /admin/ {
     auth_request /_operator_session;
-    error_page 401 =302 /login;
+    error_page 401 = @operator_login;
     add_header Cache-Control "no-store" always;
     try_files /index.html =404;
   }
+  location @operator_login { return 302 /login; }
   location = /api/admin/holds/login { return 302 /login; }
 
   # 브라우저는 같은 주소의 /api · /swagger · /openapi.yaml만 부른다(src/features/training/api.ts).
