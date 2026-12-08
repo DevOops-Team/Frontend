@@ -28,7 +28,7 @@ export function HoldDetails({ event, onClose }: { event: IncidentEvent; onClose:
       </div>
       <Text color="secondary">{hold.description}</Text>
       <dl className="admin-hold-overview">
-       <div><dt>작업·세대</dt><dd>{event.jobId||'작업 미연결'} · 세대 {event.generation??'미확정'}</dd></div>
+       <div><dt>작업·세대</dt><dd>{event.jobId||'작업 미연결'} · {event.generation==null?'세대 미기록':`세대 ${event.generation}`}</dd></div>
        <div><dt>멈춘 단계</dt><dd>{hold.stage}</dd></div>
        <div><dt>클러스터</dt><dd>{event.cluster||'미기록'}</dd></div>
        <div><dt>HOLD 기록 시각</dt><dd><time dateTime={event.time}>{formatDateTime(event.time)}</time></dd></div>

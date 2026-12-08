@@ -161,7 +161,7 @@ function userStopPresentation(event: IncidentEvent) {
 export function describeIncident(event: IncidentEvent, { recoverySummary = false } = {}) {
   const userStop = userStopPresentation(event);
   const type = userStop?.type || (Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록');
-  const resultPhase = event.type === 'recovery.held' ? 'HOLD' : (event.type === 'recovery.decided' || event.type === 'recovery.completed')
+  const resultPhase = event.type === 'recovery.held' || event.type === 'fault.held' ? 'HOLD' : (event.type === 'recovery.decided' || event.type === 'recovery.completed')
     ? event.recoveryState || event.phase : event.phase;
   const phase = Object.hasOwn(PHASES, resultPhase) ? PHASES[resultPhase]
     : event.type === 'recovery.held' ? PHASES.HOLD
@@ -171,17 +171,21 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
     Object.hasOwn(REASONS, code) ? REASONS[code] : holdReasonLabel(code),
   ).find(Boolean);
   const message = event.message?.trim();
-  // Identifiers and undeclared machine codes remain available in the raw event details.
-  const reasonText = reason || (message && message !== event.type && !/^[a-z0-9_.-]+$/i.test(message) ? message : '—');
+  const held = resultPhase === 'HOLD';
+  // A missing translation must not hide the evidence explaining a HOLD.
+  const rawReason = event.reason?.trim();
+  const reasonText = reason || (held
+    ? rawReason || (message && message !== event.type ? message : '보류 사유 미기록')
+    : message && message !== event.type && !/^[a-z0-9_.-]+$/i.test(message) ? message : '—');
 
-  const decision = recoverySummary && !cancelledBeforePlacement ? recoveryDecision(event) : undefined;
+  const decision = recoverySummary && !cancelledBeforePlacement && !held ? recoveryDecision(event) : undefined;
 
   return {
     type,
     hideListReason: false,
     phase: userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
     origin: userStop ? '사용자 요청' : decision ? decision.action : cancelledBeforePlacement || event.type === 'job.cancelled'
-      ? '사용자 요청' : ORIGINS[event.origin] || '미확정',
+      ? '사용자 요청' : held && (!event.origin || event.origin === 'unknown') ? '복구 보류' : ORIGINS[event.origin] || '미확정',
     reason: userStop ? userStop.reason || userStop.result : decision ? decision.execution : reasonText,
     location: event.cluster || event.node || (cancelledBeforePlacement ? '배치 전' : '위치 미기록'),
   };

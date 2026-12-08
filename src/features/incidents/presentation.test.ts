@@ -122,3 +122,14 @@ it('filters exact clusters and inclusive KST time boundaries on the same event',
  expect(incidentRangeError({timeFrom:range.timeTo,timeTo:range.timeFrom})).toContain('늦을 수 없습니다');
  expect(matchesIncident(event,'','',{timeFrom:range.timeTo,timeTo:range.timeFrom})).toBe(false);
 });
+
+it.each(['recovery.held','fault.held','recovery.decided'])('keeps unrecognized HOLD reasons visible for %s',type=>{
+ const value={...event,type,phase:'HOLD',recoveryState:'HOLD',reason:'unmapped_hold_reason',message:'',origin:'unknown' as const};
+ for(const display of [summarize(value),describeIncident(value)]) {
+  expect(display.phase?.label).toBe('보류');
+  expect(display.reason).toBe('unmapped_hold_reason');
+  expect(display.origin).toBe('복구 보류');
+ }
+ expect(summarize({...value,reason:'',message:'fallback_hold_message'}).reason).toBe('fallback_hold_message');
+ expect(summarize({...value,reason:'',message:type}).reason).toBe('보류 사유 미기록');
+});
