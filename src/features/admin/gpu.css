@@ -24,11 +24,22 @@
 .admin-gpu-controls { align-items: end; }
 
 .admin-incident-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: end;
   gap: .75rem;
-  max-inline-size: 36rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding-block-end: .25rem;
 }
+
+.admin-incident-filters > * {
+  flex: 0 0 11.25rem;
+  min-inline-size: 0;
+}
+
+.admin-incident-filters > :last-child { flex-basis: 14rem; }
 
 .admin-gpu-stats,
 .admin-gpu-overview {
