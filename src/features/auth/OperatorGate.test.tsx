@@ -45,7 +45,7 @@ it('logs out and removes admin content after successful revocation', async () =>
 });
 
 it('일반 사용자는 인증 요청을 보내지 않고 학습 화면으로 진입할 수 있다', async () => {
-  const fetchMock = vi.fn(async () => new Response('', { status: 401 }));
+  const fetchMock = vi.fn(async (url: string) => new Response(url, { status: 401 }));
   vi.stubGlobal('fetch', fetchMock);
   render(<OperatorGate login />);
   const entry = await screen.findByRole('link', { name: /일반 사용자로 계속하기/ });
