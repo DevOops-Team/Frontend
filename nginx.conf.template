@@ -13,7 +13,7 @@ server {
   # Authentication is verified by Backend PostgreSQL sessions, never browser-supplied identity.
   location = /_operator_session {
     internal;
-    proxy_pass $backend/api/auth/session;
+    proxy_pass $backend/api/auth/operator-session;
     proxy_pass_request_body off;
     proxy_set_header Content-Length "";
     proxy_set_header Cookie $http_cookie;

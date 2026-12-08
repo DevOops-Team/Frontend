@@ -1,11 +1,11 @@
+import { BrandLogo } from '@/shared/ui/BrandLogo';
+import '@/shared/ui/topBar.css';
 import './landing.css';
 
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
-function Mark() {
-  return <svg viewBox="0 0 32 32" width="29" height="29" fill="none" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13L16 2Z" stroke="currentColor" strokeWidth="1.5" /><path d="m10 12 6-3.5 6 3.5v8l-6 3.5-6-3.5v-8Zm6-3.5v15M3 9.5l7 4m12 0 7-4M3 22.5l7-4m12 0 7 4" stroke="currentColor" strokeWidth="1.5" /></svg>;
-}
+
 const TEAM = [
   { name: '노찬경', role: 'SERVICE & DELIVERY', detail: 'Frontend · Backend · CI/CD', code: 'NC', number: '01' },
   { name: '김성모', role: 'SCHEDULING', detail: 'GPU 배치 · Relocator', code: 'KS', number: '02' },
@@ -25,7 +25,7 @@ export function LandingPage() {
     <a className="landing-skip" href="#landing-main">본문으로 건너뛰기</a>
     <header className="landing-header">
       <div className="landing-nav landing-width">
-        <a href="/" className="landing-brand" aria-label="DevOops 홈"><Mark /><span>DevOops<span className="landing-brand-dot">.</span></span></a>
+        <BrandLogo mode="dark" />
         <nav aria-label="프로젝트 소개"><a href="#platform">플랫폼</a><a href="#recovery">장애복구</a><a href="#team">팀 소개</a></nav>
         <div className="landing-nav-actions"><a href="/trainings" className="landing-nav-console">콘솔 열기 <Arrow diagonal /></a><a href="/login" className="landing-nav-login">로그인 <Arrow diagonal /></a></div>
       </div>
@@ -79,6 +79,6 @@ export function LandingPage() {
 
       <section className="landing-final landing-width" aria-labelledby="landing-final-title"><div className="landing-final-grid" aria-hidden="true" /><p className="landing-eyebrow">YOUR NEXT STEP STARTS HERE</p><h2 id="landing-final-title">다음 학습을,<br />DevOops에서.</h2><a className="landing-button landing-button-primary" href="/trainings/new">새 학습 시작하기 <Arrow /></a></section>
     </main>
-    <footer className="landing-footer landing-width"><a href="/" className="landing-brand"><Mark /><span>DevOops.</span></a><p>GPU TRAINING. BUILT TO CONTINUE.</p><div><a href="https://github.com/DevOops-Team" target="_blank" rel="noreferrer">GitHub <Arrow diagonal /></a></div></footer>
+    <footer className="landing-footer landing-width"><BrandLogo mode="dark" /><p>GPU TRAINING. BUILT TO CONTINUE.</p><div><a href="https://github.com/DevOops-Team" target="_blank" rel="noreferrer">GitHub <Arrow diagonal /></a></div></footer>
   </div>;
 }

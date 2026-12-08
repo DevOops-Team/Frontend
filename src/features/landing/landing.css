@@ -128,3 +128,6 @@
 .landing-nav-login { display: inline-flex; align-items: center; gap: 14px; padding: 12px 17px; border-radius: 4px; background: var(--lp-accent); color: #10150b !important; font-size: 12px; font-weight: 650; }
 .landing-nav-login:hover { background: #dfff9c; }
 @media (max-width: 760px) { .landing-nav-actions { gap: 8px; }.landing-nav-login { padding: 10px 12px; font-size: 11px; gap: 8px; }.landing-nav-actions .landing-nav-console { display: none; } }
+
+.landing-header { background:#000; }
+@media(max-width:760px) { .landing-nav .site-brand img { width:155px;height:52px; } }

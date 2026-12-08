@@ -44,12 +44,27 @@ it('logs out and removes admin content after successful revocation', async () =>
   expect(screen.queryByText('private admin content')).not.toBeInTheDocument();
 });
 
-it('일반 사용자는 인증 요청을 보내지 않고 학습 화면으로 진입할 수 있다', async () => {
-  const fetchMock = vi.fn(async (url: string) => new Response(url, { status: 401 }));
-  vi.stubGlobal('fetch', fetchMock);
-  render(<OperatorGate login />);
-  const entry = await screen.findByRole('link', { name: /일반 사용자로 계속하기/ });
-  expect(entry).toHaveAttribute('href', '/trainings');
-  expect(fetchMock).toHaveBeenCalledTimes(1);
-  expect(fetchMock.mock.calls[0][0]).toBe('/api/auth/session');
+it('regular user login redirects to trainings using the server session role', async () => {
+ let authenticated=false;
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+   if(url.endsWith('/login'))authenticated=true;
+   return new Response(JSON.stringify({username:'learner',role:'user'}),{status:authenticated?200:401});
+ }));
+ render(<OperatorGate login />);
+ await userEvent.type(await screen.findByLabelText('아이디'),'learner');
+ await userEvent.type(screen.getByLabelText('비밀번호'),'test-password');
+ await userEvent.click(screen.getByRole('button',{name:'로그인'}));
+ await waitFor(()=>expect(window.location.pathname).toBe('/trainings'));
+});
+it('regular sessions and unknown roles never mount admin content', async () => {
+ window.history.replaceState(null,'','/admin');
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({username:'learner',role:'user'})));
+ const view=render(<OperatorGate><p>private admin content</p></OperatorGate>);
+ await waitFor(()=>expect(window.location.pathname).toBe('/trainings'));
+ expect(screen.queryByText('private admin content')).not.toBeInTheDocument();
+ view.unmount();
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({username:'learner',role:'root'})));
+ render(<OperatorGate><p>private admin content</p></OperatorGate>);
+ expect(await screen.findByRole('alert')).toHaveTextContent('계정 권한');
+ expect(screen.queryByText('private admin content')).not.toBeInTheDocument();
 });

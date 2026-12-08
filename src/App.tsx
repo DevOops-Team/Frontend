@@ -1,3 +1,4 @@
+import { TopBar } from './shared/ui/TopBar';
 import { LandingPage } from './features/landing/LandingPage';
 import { OperatorGate } from './features/auth/OperatorGate';
 import { AdminPage } from '@/features/admin/AdminPage';
@@ -188,7 +189,7 @@ export function App() {
 
   const sideNav = <SideNav
     aria-label="주 메뉴"
-    header={<HStack paddingInline={2}><Button label="DevOops" variant="ghost" icon={<Icon name="layers" size={22} />} onClick={() => navigate(PATHS.home)}><Text type="large" weight="semibold">DevOops</Text></Button></HStack>}
+    
     footer={<VStack gap={3} paddingInline={2}>
       <SegmentedControl label="화면 모드" value={theme} onChange={(v) => setTheme(v === 'dark' ? 'dark' : 'light')} size="sm" layout="fill">
         <SegmentedControlItem value="light" label="화이트" />
@@ -208,7 +209,7 @@ export function App() {
     <ToastViewport position="bottomEnd">
     <UploadToasts onOpenJob={openJob} />
     <div className="training-workspace">
-      <header className="training-topbar"><nav aria-label="사용자 메뉴"><a href="/login" className="training-login-link">로그인</a></nav></header>
+      <TopBar />
       <div className="training-workspace-content">
     <AppShell height="fill" sideNav={sideNav}>
       {route.name === 'create' ? <CreatePipeline onSubmitted={(key) => navigate(PATHS.upload(key))} onCancel={goHome} />

@@ -1,0 +1,19 @@
+.site-topbar { display:flex; align-items:center; justify-content:space-between; gap:20px; flex:0 0 auto; min-height:84px; padding:8px 28px; background:#fff; color:#172b4d; border-bottom:1px solid #e1e6ed; }
+.site-topbar[data-theme="dark"] { background:#000; color:#e8edf4; border-color:#263020; }
+.site-brand { display:inline-flex; flex-shrink:0; align-items:center; text-decoration:none; }
+.site-brand img { display:block; width:204px; height:68px; object-fit:contain; }
+.site-topbar nav { display:flex; align-items:center; gap:16px; font-size:13px; }
+.site-topbar button,.site-topbar .site-login-link { border:0; border-radius:6px; padding:10px 17px; background:#175cd3; color:#fff; font:inherit; cursor:pointer; text-decoration:none; white-space:nowrap; }
+.site-topbar .site-theme-toggle { background:transparent; color:inherit; font-size:21px; padding:7px 10px; }
+.site-topbar :is(a,button):focus-visible { outline:2px solid #86a8ff; outline-offset:4px; }
+.site-topbar button:disabled { opacity:.6; cursor:wait; }
+.auth-workspace { min-height:100svh; display:flex; flex-direction:column; background:#f4f6f8; color:#172b4d; }
+.auth-workspace[data-theme="dark"] { background:#090c10; color:#edf2fa; }
+.auth-workspace-content { flex:1; min-height:0; }
+.auth-workspace .operator-login { min-height:calc(100svh - 85px); }
+.auth-workspace[data-theme="dark"] .operator-login { background:#090c10; color:#edf2fa; }
+.auth-workspace[data-theme="dark"] .operator-login-card { background:#121820; border-color:#303c4b; }
+.auth-workspace[data-theme="dark"] .operator-login-card input { background:#090c10; color:#edf2fa; border-color:#54677e; }
+.auth-workspace[data-theme="dark"] .operator-login-card a { color:#95baff; }
+.auth-workspace[data-theme="dark"] .operator-login-error { color:#ff9b9b; }
+@media(max-width:600px) { .site-topbar { padding:6px 16px; gap:10px; min-height:66px; }.site-brand img { width:150px;height:50px; }.site-topbar nav { gap:8px; }.site-topbar button,.site-topbar .site-login-link { padding:9px 12px; }.site-topbar nav>span { max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }.auth-workspace .operator-login { min-height:calc(100svh - 67px); } }
