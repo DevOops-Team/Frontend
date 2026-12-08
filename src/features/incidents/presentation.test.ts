@@ -32,7 +32,7 @@ it('does not infer a missing controller action from classifier suggestions',()=>
 });
 it('preserves HOLD reasons instead of replacing them with a recovery summary',()=>{
  const display=summarize({...event,type:'recovery.held',phase:'HOLD',reason:'stage_timeout',recoveryAction:'HOLD',recoveryState:'HOLD'});
- expect(display.origin).toBe('미확정');
+ expect(display.origin).toBe('복구 보류');
  expect(display.reason).not.toMatch(/^실행:/);
 });
 it('shows a submitted request as pending instead of completed',()=>{
