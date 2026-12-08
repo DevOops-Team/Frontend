@@ -427,3 +427,15 @@
  .admin-hold-overview, .admin-hold-live-facts { grid-template-columns: minmax(0, 1fr); }
  .admin-hold-panel { padding: 1rem; }
 }
+
+/* Keep incident rows softly tinted in both the overview and job history. */
+.admin-incident-table tbody tr {
+  background: light-dark(#f1f7ff, #19283b);
+}
+.admin-incident-table tbody tr:nth-child(even) {
+  background: light-dark(#e8f2ff, #1e3047);
+}
+.admin-incident-table tbody tr.incident-summary-row[data-expanded],
+.admin-incident-table tbody tr:hover {
+  background: light-dark(#dcecff, #263e5b);
+}
