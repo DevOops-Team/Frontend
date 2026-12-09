@@ -64,8 +64,8 @@ export function OperatorGate({ login = false, children }: { login?: boolean; chi
   return wrap(<main className="operator-login"><form onSubmit={(event) => { void submit(event); }} className="operator-login-card">
     
     <h1>로그인</h1><p>DevOops를 시작해 보세요.</p>{new URLSearchParams(window.location.search).get('registered') === '1' && <p className="auth-success" role="status">회원가입이 완료됐습니다. 로그인해 주세요.</p>}
-    <label htmlFor="operator-username">아이디</label><input id="operator-username" autoComplete="username" required maxLength={64} value={username} onChange={(e) => setUsername(e.target.value)} disabled={busy} />
-    <label htmlFor="operator-password">비밀번호</label><input id="operator-password" type="password" autoComplete="current-password" required maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
+    <label htmlFor="operator-username">아이디</label><input id="operator-username" placeholder="아이디를 적어주세요." autoComplete="username" required maxLength={64} value={username} onChange={(e) => setUsername(e.target.value)} disabled={busy} />
+    <label htmlFor="operator-password">비밀번호</label><input id="operator-password" placeholder="비밀번호를 적어주세요." type="password" autoComplete="current-password" required maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
     {error && <p role="alert" className="operator-login-error">{error}</p>}
     <button type="submit" disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button>
     <div className="auth-secondary-links"><a href="/register">회원가입</a><span className="auth-contact-placeholder">문의하기</span></div>
