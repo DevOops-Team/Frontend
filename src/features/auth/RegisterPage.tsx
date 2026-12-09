@@ -11,8 +11,8 @@ export function RegisterPage() {
   const [confirmation, setConfirmation] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const fieldErrors = {
-    username: !username.trim() ? '아이디를 적어주세요.' : !/^[A-Za-z0-9_.@-]{1,64}$/.test(username.trim()) ? '아이디는 영문·숫자·._@-를 사용해 64자 이내로 적어주세요.' : '',
-    password: !password ? '비밀번호를 적어주세요.' : Array.from(password).length < 8 ? '비밀번호를 8글자 이상으로 적어주세요.' : new TextEncoder().encode(password).length > 72 ? '비밀번호가 너무 깁니다. 조금 짧게 적어주세요.' : '',
+    username: !username.trim() ? '아이디를 입력하세요.' : !/^[A-Za-z0-9_.@-]{1,64}$/.test(username.trim()) ? '아이디는 영문·숫자·._@-를 사용해 64자 이내로 적어주세요.' : '',
+    password: !password ? '비밀번호 8자리 이상 입력하세요.' : Array.from(password).length < 8 ? '비밀번호 8자리 이상 입력하세요.' : new TextEncoder().encode(password).length > 72 ? '비밀번호가 너무 깁니다. 조금 짧게 적어주세요.' : '',
     confirmation: !confirmation ? '비밀번호 확인을 적어주세요.' : password !== confirmation ? '비밀번호가 일치하지 않습니다.' : '',
   };
   const [busy, setBusy] = useState(false);
@@ -61,9 +61,9 @@ export function RegisterPage() {
     <div className="auth-workspace-content"><main className="operator-login">
       <form className="operator-login-card" noValidate onSubmit={event => { void submit(event); }}>
         <h1>회원가입</h1><p>DevOops와 함께 시작해 보세요.</p>
-        <label htmlFor="register-username">아이디 <span className="auth-required" aria-hidden="true">*</span></label><input id="register-username" placeholder="아이디를 적어주세요." aria-label="아이디" aria-invalid={submitted && !!fieldErrors.username} aria-describedby={submitted && fieldErrors.username ? 'register-username-error' : undefined} autoComplete="username" required maxLength={64} pattern="[A-Za-z0-9_.@-]+" value={username} onChange={event => setUsername(event.target.value)} disabled={busy} />
+        <label htmlFor="register-username">아이디 <span className="auth-required" aria-hidden="true">*</span></label><input id="register-username" placeholder="아이디를 입력하세요." aria-label="아이디" aria-invalid={submitted && !!fieldErrors.username} aria-describedby={submitted && fieldErrors.username ? 'register-username-error' : undefined} autoComplete="username" required maxLength={64} pattern="[A-Za-z0-9_.@-]+" value={username} onChange={event => setUsername(event.target.value)} disabled={busy} />
         {submitted && fieldErrors.username && <p id="register-username-error" className="auth-field-error" role="alert">{fieldErrors.username}</p>}
-        <label htmlFor="register-password">비밀번호 <span className="auth-required" aria-hidden="true">*</span></label><input id="register-password" aria-label="비밀번호" aria-invalid={submitted && !!fieldErrors.password} aria-describedby={submitted && fieldErrors.password ? 'register-password-error' : undefined} type="password" autoComplete="new-password" required minLength={8} maxLength={72} placeholder="비밀번호를 8글자 이상으로 적어주세요." value={password} onChange={event => setPassword(event.target.value)} disabled={busy} />
+        <label htmlFor="register-password">비밀번호 <span className="auth-required" aria-hidden="true">*</span></label><input id="register-password" aria-label="비밀번호" aria-invalid={submitted && !!fieldErrors.password} aria-describedby={submitted && fieldErrors.password ? 'register-password-error' : undefined} type="password" autoComplete="new-password" required minLength={8} maxLength={72} placeholder="비밀번호 8자리 이상 입력하세요." value={password} onChange={event => setPassword(event.target.value)} disabled={busy} />
         {submitted && fieldErrors.password && <p id="register-password-error" className="auth-field-error" role="alert">{fieldErrors.password}</p>}
         <label htmlFor="register-confirmation">비밀번호 확인 <span className="auth-required" aria-hidden="true">*</span></label><input id="register-confirmation" placeholder="비밀번호를 다시 적어주세요." aria-label="비밀번호 확인" aria-invalid={submitted && !!fieldErrors.confirmation} aria-describedby={submitted && fieldErrors.confirmation ? 'register-confirmation-error' : undefined} type="password" autoComplete="new-password" required minLength={8} maxLength={72} value={confirmation} onChange={event => setConfirmation(event.target.value)} disabled={busy} />
         {submitted && fieldErrors.confirmation && <p id="register-confirmation-error" className="auth-field-error" role="alert">{fieldErrors.confirmation}</p>}
