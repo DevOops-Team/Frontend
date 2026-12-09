@@ -32,3 +32,10 @@
 .operator-login-card .auth-field-error { color:#b42318; font-size:13px; line-height:1.6; margin:-7px 0 0; }
 .operator-login-card input[aria-invalid="true"] { border-color:#d92d20; }
 .auth-workspace[data-theme="dark"] .auth-required, .auth-workspace[data-theme="dark"] .auth-field-error { color:#fda29b; }
+
+/* Explicit control colors prevent OS dark controls leaking into the light theme. */
+.operator-login-card input { color-scheme:light; background:#fff; color:#172b4d; caret-color:#175cd3; }
+.operator-login-card input::placeholder { color:#7b8797; opacity:1; }
+.auth-workspace[data-theme="dark"] .operator-login-card input { color-scheme:dark; background:#151b26; color:#f1f3f5; caret-color:#95baff; border-color:#526074; }
+.auth-workspace[data-theme="dark"] .operator-login-card input::placeholder { color:#a1adbd; }
+.auth-workspace[data-theme="dark"] .operator-login-card input[aria-invalid="true"] { border-color:#fda29b; }
