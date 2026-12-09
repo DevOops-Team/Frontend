@@ -1,0 +1,8 @@
+.run-event-timeline { list-style:none; display:block; margin:8px 0 0; padding:0; }
+.run-event-timeline>li { position:relative; margin:0; padding:0 0 26px 27px; border:0; }
+.run-event-timeline>li:last-child { padding-bottom:0; }
+.run-event-timeline>li:not(:last-child)::before { content:""; position:absolute; left:5px; top:11px; bottom:-9px; width:1px; background:#c7d7ef; }
+.run-event-timeline>li::after { content:""; position:absolute; top:5px; left:0; width:11px; height:11px; box-sizing:border-box; border:2px solid #fff; border-radius:50%; background:#6693dd; box-shadow:0 0 0 1px #c7d7ef; }
+.run-event-timeline>li>span { line-height:1.7; }
+[data-theme="dark"] .run-event-timeline>li:not(:last-child)::before { background:#3a4a60; }
+[data-theme="dark"] .run-event-timeline>li::after { border-color:#111a28; box-shadow:0 0 0 1px #3a4a60; }
