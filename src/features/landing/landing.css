@@ -248,30 +248,55 @@
 @media(max-width:760px) { .landing-footer>.landing-footer-content { padding-block:36px 24px; }.landing-footer-main { grid-template-columns:1fr 1fr; gap:32px 20px; }.landing-footer-brand,.landing-footer-project { grid-column:1 / -1; }.landing-footer-bottom { align-items:flex-start; flex-direction:column; margin-top:30px; gap:12px; } }
 
 /* Low-saturation cards: lighter slate blue, deeper navy, muted indigo purple. */
-.landing-feature:nth-child(1) { background:linear-gradient(145deg,#1e2b3a,#16202c 85%); box-shadow:inset 0 2px #637b9666; }
-.landing-feature:nth-child(2) { background:linear-gradient(145deg,#172334,#111a26 85%); box-shadow:inset 0 2px #4f6c8f66; }
-.landing-feature:nth-child(3) { background:linear-gradient(145deg,#292235,#1c1726 85%); box-shadow:inset 0 2px #8c779c66; }
+.landing-feature:nth-child(1) { background:linear-gradient(145deg,rgba(151,188,226,.14),rgba(151,188,226,.025) 85%); box-shadow:inset 0 2px #90afd333; }
+.landing-feature:nth-child(2) { background:linear-gradient(145deg,rgba(100,139,185,.10),rgba(100,139,185,.015) 85%); box-shadow:inset 0 2px #718faf2e; }
+.landing-feature:nth-child(3) { background:linear-gradient(145deg,rgba(182,151,210,.12),rgba(182,151,210,.02) 85%); box-shadow:inset 0 2px #b499cf33; }
 .landing-feature:nth-child(1) .landing-kicker { color:#b8c8dc; }
 .landing-feature:nth-child(2) .landing-kicker { color:#a6bad5; }
 .landing-feature:nth-child(2) .landing-feature-top svg { stroke:#9baec8; }
 .landing-feature:nth-child(3) .landing-kicker { color:#c7b4dc; stroke:none; }
 .landing-feature:nth-child(3) .landing-feature-top svg { color:#baa6cf; stroke:#baa6cf; }
-.landing-overview-heading h2 { color:#a99cde; }
-.landing-recovery h2, .landing-recovery h2>span { color:#75aaff; }
+.landing-overview-heading h2 { color:var(--lp-ink); }
+.landing-recovery .landing-eyebrow, .landing-recovery h2, .landing-recovery h2>span { color:var(--lp-ink); }
 
-/* Indigo-purple palette throughout the project overview diagram. */
-.landing-overview-environment { color:#b7a9d6; }
-.landing-overview-panel { border-color:#4c3b65; background:radial-gradient(ellipse at top left,#44306055,transparent 65%),#120e1c; }
-.landing-overview-pipeline>li { border-color:#574271; background:#221a30; }
-.landing-overview-pipeline>li:not(:last-child)::after, .landing-overview-recovery li:not(:last-child)::after { color:#b99be7; }
-.landing-overview-step { color:#c3a9e7; }
-.landing-overview-pipeline p { color:#d4c8e3; }
-.landing-overview-tech { color:#bba7d6; }
-.landing-overview-recovery { border-color:#70538e; background:linear-gradient(110deg,#44305d80,#21182e); }
-.landing-overview-recovery-heading>span:last-child { color:#d3bcec; }
-.landing-overview .landing-signal { background:#b394e0; box-shadow:0 0 14px #a27dce55; }
-.landing-overview-recovery li>span { color:#eee3fc; }
-.landing-overview-recovery small { color:#c8b7dc; }
-.landing-overview-safety { border-color:#594271; color:#d1bde9; }
-.landing-overview-foundation p { color:#cfc3de; }
-.landing-overview-foundation span { color:#b59bd4; }
+/* Subtle blue palette throughout the project overview diagram. */
+.landing-overview-environment { color:#a9bdd8; }
+.landing-overview-panel { border-color:#80a4bd33; background:linear-gradient(145deg,rgba(123,160,195,.10),rgba(123,160,195,.015) 80%); }
+.landing-overview-pipeline>li { border-color:#8aa6bd3d; background:linear-gradient(145deg,rgba(143,176,206,.12),rgba(143,176,206,.025) 85%); }
+.landing-overview-pipeline>li:not(:last-child)::after, .landing-overview-recovery li:not(:last-child)::after { color:#9bbce7; }
+.landing-overview-step { color:#a9c6e7; }
+.landing-overview-pipeline p { color:#c8d6e3; }
+.landing-overview-tech { color:#a7bfd6; }
+.landing-overview-recovery { border-color:#8cafce44; background:linear-gradient(110deg,rgba(136,174,210,.13),rgba(136,174,210,.025) 85%); }
+.landing-overview-recovery-heading>span:last-child { color:#bccfec; }
+.landing-overview .landing-signal { background:#94b4e0; box-shadow:0 0 14px #7da3ce55; }
+.landing-overview-recovery li>span { color:#e3edfc; }
+.landing-overview-recovery small { color:#b7cbdc; }
+.landing-overview-safety { border-color:#88a9bf33; color:#bdd3e9; }
+.landing-overview-foundation p { color:#c3d2de; }
+.landing-overview-foundation span { color:#9bb6d4; }
+
+.landing-overview-heading .landing-eyebrow { color:#8bb8ff; }
+
+.landing-footer-contact p { font-size:13px; color:#b3c0d2; line-height:1.8; }
+.landing-footer-contact a { overflow-wrap:anywhere; }
+.landing-footer-main { grid-template-columns:1.3fr 1fr .8fr 1.2fr; }
+@media(max-width:1100px) { .landing-footer-main { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* White recovery copy with a purple illustration. */
+.landing-recovery .landing-flow-index { color:var(--lp-ink); }
+.landing-recovery .landing-recovery-description, .landing-recovery .landing-flow p { color:#dfe5ee; }
+.landing-recovery .landing-system { border-color:#a88bc344; background:linear-gradient(145deg,rgba(164,133,193,.09),rgba(164,133,193,.015) 85%); }
+.landing-recovery .landing-system-node { border-color:#a88bc344; background:rgba(155,123,185,.07); }
+.landing-recovery .landing-node-slots>i { border-color:#b99ccc55; background:linear-gradient(#8b76a6,#33293f); }
+.landing-recovery .landing-system-connector { color:#b69bce; }
+.landing-recovery .landing-system-store>svg { stroke:#c4addb; }
+.landing-recovery .landing-system-transfer i { background:#ad8fcb; }
+.landing-recovery .landing-system-resume { border-color:#b08dca66; background:linear-gradient(130deg,rgba(174,136,210,.13),rgba(174,136,210,.025)); }
+.landing-recovery .landing-signal { background:#baa0d5; box-shadow:0 0 14px #aa84cb44; }
+.landing-recovery .landing-resume-arrow, .landing-recovery .landing-system-log>b { color:#baa0d5; }
+.landing-recovery .landing-system-header, .landing-recovery .landing-system-header>span:last-child,
+.landing-recovery .landing-system-node>span, .landing-recovery .landing-system-node>strong,
+.landing-recovery .landing-system-store>span, .landing-recovery .landing-system-transfer,
+.landing-recovery .landing-system-resume>div, .landing-recovery .landing-system-resume>p,
+.landing-recovery .landing-system-log { color:#e5e9f0; }
