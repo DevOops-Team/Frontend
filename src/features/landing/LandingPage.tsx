@@ -65,14 +65,14 @@ const TEAM = [
 ];
 const RECOVERY_LAYERS = [
   { title: '장애 감지', text: 'GPU·노드·학습 신호를 수집하고 원인을 확인합니다.', code: 'DETECT' },
-  { title: '종료 확인', text: '이전 학습이 끝났다는 증거를 확인합니다.', code: 'VERIFY' },
+  { title: '종료 지점 저장', text: '저장된 학습 상태에서 복원 가능한 승인 지점을 남깁니다.', code: 'CHECKPOINT' },
   { title: '승인본 복원', text: '마지막 승인 체크포인트에서 학습 상태를 복원합니다.', code: 'RESTORE' },
   { title: '학습 재개', text: '새 세대에서 학습 step이 진행되는지 확인합니다.', code: 'RESUME' },
 ];
 
 const FLOW = [
   { title: '장애 원인을 확인합니다', text: 'GPU 오류인지, 노드 문제인지, 학습 코드 문제인지 수집한 신호를 바탕으로 구분합니다.', code: 'DETECT' },
-  { title: '이전 실행을 정리합니다', text: '기존 학습이 종료됐는지 확인합니다. 종료를 확인할 수 없으면 새 실행을 보류합니다.', code: 'VERIFY' },
+  { title: '종료 지점을 저장합니다', text: '학습 중 저장한 체크포인트를 확인하고, 마지막 승인 지점을 남깁니다.', code: 'CHECKPOINT' },
   { title: '마지막 승인 지점부터 이어갑니다', text: '승인된 체크포인트를 복원하고, 학습이 실제로 진행되는지 확인합니다.', code: 'RESUME' },
 ];
 

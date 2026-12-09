@@ -128,8 +128,8 @@
 
 @media (max-width: 760px) { .landing-nav { height:auto; min-height:70px; padding-block:9px; flex-wrap:wrap; row-gap:8px; }.landing-nav nav { display:flex; order:3; flex-basis:100%; justify-content:flex-end; gap:22px; padding-bottom:6px; font-size:12px; }.landing-nav-actions { margin-left:auto; } }
 
-.landing-member-github { width:54px; height:54px; display:grid; place-items:center; border:0; border-radius:0; background:transparent; color:#a8c9ff !important; transition:background .2s,color .2s,border-color .2s; }
-.landing-member-github:hover { background:transparent; color:#75aaff !important; }
+.landing-member-github { width:54px; height:54px; display:grid; place-items:center; border:0; border-radius:0; background:transparent; color:rgba(203,214,227,.65) !important; transition:background .2s,color .2s,border-color .2s; }
+.landing-member-github:hover { background:transparent; color:rgba(235,243,255,.9) !important; }
 @media(max-width:760px) { .landing-member-github { width:45px; height:45px; } }
 
 /* Equal-width duplicate groups keep the three marquee rows seamless. */
@@ -424,7 +424,7 @@
 @media(max-width:900px) { .landing-kafka-node-copy { background:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding:6px; } }
 
 /* Separate the section heading from the diagram and anchor routes to orb centers. */
-.landing-overview-heading { margin-bottom:48px; }
+.landing-overview-heading { margin-bottom:80px; }
 .landing-kafka-map { margin-top:0; }
 @media(min-width:901px) {
   .landing-kafka-map { min-height:650px; }
@@ -436,7 +436,7 @@
   .landing-kafka-packet-1,.landing-kafka-packet-2 { top:138px; }
   .landing-kafka-packet-3,.landing-kafka-packet-4 { top:348px; }
 }
-@media(max-width:900px) { .landing-overview-heading { margin-bottom:32px; } }
+@media(max-width:900px) { .landing-overview-heading { margin-bottom:48px; } }
 
 /* Kafka alone uses a purple hub and matching route accents; its copy stays white. */
 .landing-kafka-hub-orb { border-color:#c09be7a6; background:radial-gradient(circle at 35% 22%,#9b73c77a,#38234980 70%); box-shadow:0 0 0 12px #b295d40c,0 0 0 25px #b295d406,0 22px 60px #12081e55; }
