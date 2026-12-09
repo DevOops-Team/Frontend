@@ -277,3 +277,8 @@
 .landing-overview-foundation span { color:#b59bd4; }
 
 .landing-overview-heading .landing-eyebrow { color:#bca1e6; }
+
+.landing-footer-contact p { font-size:13px; color:#b3c0d2; line-height:1.8; }
+.landing-footer-contact a { overflow-wrap:anywhere; }
+.landing-footer-main { grid-template-columns:1.3fr 1fr .8fr 1.2fr; }
+@media(max-width:1100px) { .landing-footer-main { grid-template-columns:repeat(2,minmax(0,1fr)); } }
