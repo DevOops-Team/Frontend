@@ -58,3 +58,14 @@ body :is(code, pre, kbd, samp) * {
 .training-workspace .astryx-side-nav-item, .training-workspace .astryx-side-nav-item>span { font-weight:650; }
 
 .training-list-section { margin-top:28px; }
+
+/* Keep run progress blue while preserving the textual failure/cancellation state. */
+[aria-labelledby="run-progress-title"] .astryx-progress-bar-fill { background:#4f86da; }
+[aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="completed"],
+[aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="completed"] .astryx-icon,
+[aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="in-progress"] { color:#4f86da; }
+[aria-labelledby="run-progress-title"] .astryx-step[data-progress="completed"] .astryx-step-bar { background:#4f86da; }
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-progress-bar-fill { background:#6693dd; }
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="completed"],
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="completed"] .astryx-icon,
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="in-progress"] { color:#8ab1ef; }
