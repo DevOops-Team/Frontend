@@ -115,7 +115,7 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
         <StackItem size="fill">
           <VStack gap={1}>
             <Heading level={1}>다음 모델을 함께 만들어 볼까요?</Heading>
-            <Text color="secondary">내 컴퓨터의 Hugging Face 모델과 학습 데이터를 올려 GPU 클러스터에서 학습합니다.</Text>
+            <Text color="secondary">Hugging Face 모델과 학습 데이터를 등록하면 GPU 클러스터에서 실행할 수 있습니다.</Text>
           </VStack>
         </StackItem>
         <Button label="새 학습 만들기" variant="primary" icon={<Icon name="add" size={18} />} onClick={() => navigate(PATHS.create)} />
