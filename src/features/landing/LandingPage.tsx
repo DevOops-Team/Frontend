@@ -111,7 +111,7 @@ export function LandingPage() {
         <div className="landing-overview-heading"><div><p className="landing-eyebrow">THE DEVOOPS PLATFORM</p><h2 id="overview-title">학습부터 복구까지, 하나의 흐름으로</h2></div><span className="landing-overview-environment">ON-PREMISE × AWS EKS</span></div>
         <div className="landing-kafka-map" aria-label="Kafka를 중심으로 상태·장애·복구 이벤트를 연결하는 프로젝트 구성도">
           <svg className="landing-kafka-connections" viewBox="0 0 1000 560" preserveAspectRatio="none" fill="none" aria-hidden="true">
-            <defs><linearGradient id="kafka-route-hub" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c2a0e3" stopOpacity="0.6" /><stop offset="1" stopColor="#8058ab" stopOpacity="0.3" /></linearGradient></defs>
+            <defs><linearGradient id="kafka-route-hub" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#8bb8ee" stopOpacity="0.65" /><stop offset="1" stopColor="#5984b4" stopOpacity="0.2" /></linearGradient></defs>
             <path d="M170 90C170 235 370 92 500 225M830 90C830 235 630 92 500 225M170 400C170 265 370 360 500 225M830 400C830 265 630 360 500 225" stroke="url(#kafka-route-hub)" strokeWidth="2" />
             <circle cx="170" cy="90" r="61" stroke="#92b6df" strokeOpacity="0.15" /><circle cx="830" cy="90" r="61" stroke="#92b6df" strokeOpacity="0.15" /><circle cx="170" cy="400" r="61" stroke="#92b6df" strokeOpacity="0.15" /><circle cx="830" cy="400" r="61" stroke="#92b6df" strokeOpacity="0.15" />
           </svg>
