@@ -1,5 +1,6 @@
 import { TopBar } from './shared/ui/TopBar';
 import { LandingPage } from './features/landing/LandingPage';
+import { RegisterPage } from './features/auth/RegisterPage';
 import { OperatorGate } from './features/auth/OperatorGate';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -182,6 +183,8 @@ export function App() {
   if (route.name === 'landing') return <LandingPage />;
 
   if (route.name === 'login') return <OperatorGate login />;
+
+  if (route.name === 'register') return <RegisterPage />;
 
   if (route.name === 'admin') return <Theme theme={neutralTheme} mode={theme}>
     <OperatorGate><main className="admin-standalone"><AdminPage /></main></OperatorGate>
