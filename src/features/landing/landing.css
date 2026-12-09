@@ -182,3 +182,48 @@
   .landing-flow h3 { font-size:18px; }
   .landing-member-role { font-size:10px; overflow-wrap:anywhere; }
 }
+
+/* Platform overview connects submission, execution and safe recovery. */
+.landing-overview { padding-block:48px 64px; }
+.landing-overview-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:28px; }
+.landing-overview-heading h2 { font-size:clamp(26px,2.8vw,38px); margin-top:12px; letter-spacing:-1.3px; }
+.landing-overview-environment { color:#a9bdd8; font-family:ui-monospace,monospace; font-size:12px; white-space:nowrap; padding-bottom:6px; }
+.landing-overview-panel { border:1px solid #2a3d58; border-radius:14px; padding:30px; background:radial-gradient(ellipse at top left,#18345950,transparent 65%),#0c121d; }
+.landing-overview-pipeline { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:28px; list-style:none; padding:0; margin:0; }
+.landing-overview-pipeline>li { position:relative; min-width:0; padding:22px 18px; border:1px solid #304665; border-radius:8px; background:#101d2d; }
+.landing-overview-pipeline>li:not(:last-child)::after { content:'→'; position:absolute; right:-24px; top:45%; color:#7ea4d9; font-size:20px; }
+.landing-overview-step { color:#98b9e7; font-size:11px; font-family:ui-monospace,monospace; letter-spacing:.7px; }
+.landing-overview-pipeline h3 { font-size:20px; margin-top:16px; font-weight:650; letter-spacing:-.6px; }
+.landing-overview-pipeline p { color:#c0cddd; font-size:15px; line-height:1.7; margin-top:12px; min-height:52px; word-break:keep-all; }
+.landing-overview-tech { display:block; color:#9bb4d4; font-size:11px; line-height:1.7; margin-top:18px; }
+.landing-overview-recovery { margin-top:28px; padding:24px; border:1px solid #355b8e; border-radius:9px; background:linear-gradient(110deg,#16345b70,#111d2b); }
+.landing-overview-recovery-heading { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.landing-overview-recovery-heading strong { font-size:16px; }
+.landing-overview-recovery-heading>span:last-child { margin-left:auto; font-size:14px; color:#bbd1ef; }
+.landing-overview-recovery ol { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:34px; list-style:none; padding:0; margin:24px 0 0; }
+.landing-overview-recovery li { position:relative; }
+.landing-overview-recovery li:not(:last-child)::after { content:'→'; position:absolute; right:-18px; top:1px; color:#86aee7; }
+.landing-overview-recovery li>span { display:block; font-size:17px; font-weight:600; color:#e2edfc; line-height:1.6; }
+.landing-overview-recovery small { display:block; margin-top:7px; color:#b1c2d8; font-size:13px; line-height:1.7; }
+.landing-overview-safety { margin-top:22px !important; padding-top:16px; border-top:1px solid #304766; font-size:14px; color:#b8cce7; line-height:1.7; }
+.landing-overview-foundation { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-top:24px; }
+.landing-overview-foundation p { font-size:13px; color:#bdcbdc; line-height:1.9; }
+.landing-overview-foundation span { color:#8eadd4; font-size:10px; letter-spacing:.6px; display:block; }
+@media(max-width:1100px) {
+  .landing-overview-pipeline { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .landing-overview-pipeline>li:nth-child(2)::after { content:none; }
+  .landing-overview-recovery-heading>span:last-child { flex-basis:100%; margin-left:16px; }
+}
+@media(max-width:760px) {
+  .landing-overview { padding-block:32px 40px; }
+  .landing-overview-heading { display:block; }.landing-overview-environment { display:block; margin-top:16px; }
+  .landing-overview-panel { padding:20px; }
+  .landing-overview-pipeline { grid-template-columns:1fr; gap:30px; }
+  .landing-overview-pipeline>li { padding:20px; }
+  .landing-overview-pipeline>li:not(:last-child)::after { content:'↓'; top:auto; bottom:-27px; left:50%; right:auto; }
+  .landing-overview-pipeline p { min-height:0; }
+  .landing-overview-recovery { padding:20px; }
+  .landing-overview-recovery ol { grid-template-columns:1fr; gap:32px; }
+  .landing-overview-recovery li:not(:last-child)::after { content:'↓'; top:auto; bottom:-27px; left:0; right:auto; }
+  .landing-overview-recovery-heading>span:last-child { margin-left:0; }
+}
