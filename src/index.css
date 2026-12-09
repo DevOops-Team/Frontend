@@ -69,3 +69,5 @@ body :is(code, pre, kbd, samp) * {
 [data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="completed"],
 [data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="completed"] .astryx-icon,
 [data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="in-progress"] { color:#8ab1ef; }
+
+.training-resume-action { display:inline-flex; }.training-resume-action>button { background:#175cd3; color:#fff; border-color:#175cd3; }.training-resume-action>button:hover { background:#144fb5; border-color:#144fb5; }
