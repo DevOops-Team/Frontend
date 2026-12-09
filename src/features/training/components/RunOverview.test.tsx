@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { Job } from '../types';
@@ -64,7 +65,8 @@ describe('RunOverview checkpoints (GPU-369)', () => {
     const list = screen.getByRole('list', { name: '승인된 체크포인트' });
     expect(within(list).getByText('step 31,000')).toBeInTheDocument();
     expect(within(list).getByText('loss 9.500')).toBeInTheDocument();
-    expect(within(list).getByText('loss 최저')).toBeInTheDocument();
+    expect(within(list).queryByText('loss 최저')).not.toBeInTheDocument();
+    expect(within(list).queryByText('최근')).not.toBeInTheDocument();
     expect(screen.queryByText('체크포인트를 고르면 파일 목록이 나타납니다.')).not.toBeInTheDocument();
   });
 
@@ -83,8 +85,10 @@ it('체크포인트 정렬 선택이 실제 행 순서를 바꾸고 다운로드
  stubApi(true);render(<RunOverview job={job} files={[]} onBack={()=>{}} />);
  const list=await screen.findByRole('list',{name:'승인된 체크포인트'});
  await screen.findByRole('link',{name:'step 31,000 체크포인트 다운로드'});
- fireEvent.change(screen.getByLabelText('정렬'),{target:{value:'oldest'}});
+ await userEvent.click(screen.getByRole('combobox',{name:'정렬'}));
+ await userEvent.click(await screen.findByText('오래된순',{exact:true}));
  expect(within(list).getAllByRole('link')[0]).toHaveAttribute('href','/api/jobs/0b7d5262/checkpoints/1/500/download');
- fireEvent.change(screen.getByLabelText('Loss',{exact:true}),{target:{value:'asc'}});
+ await userEvent.click(screen.getByRole('combobox',{name:'Loss'}));
+ await userEvent.click(await screen.findByText('오름차순',{exact:true}));
  expect(within(list).getAllByRole('link')[0]).toHaveAttribute('href','/api/jobs/0b7d5262/checkpoints/2/31000/download');
 });
