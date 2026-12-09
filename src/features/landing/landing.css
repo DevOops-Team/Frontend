@@ -252,3 +252,6 @@
 .landing-feature:nth-child(2) { background:linear-gradient(145deg,#302344,#1b1527 85%); box-shadow:inset 0 3px #8b6bb1; }
 .landing-feature:nth-child(2) .landing-kicker { color:#cdb6ec; }
 .landing-feature:nth-child(2) .landing-feature-top svg { stroke:#b8a0d3; }
+
+.landing-overview-heading h2 { color:#a99cde; }
+.landing-recovery h2, .landing-recovery h2>span { color:#75aaff; }
