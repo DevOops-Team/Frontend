@@ -1,3 +1,5 @@
+import { TrainingStats } from '@/features/training/TrainingStats';
+import { ThemeToggle } from '@/shared/ui/ThemeToggle';
 import { TopBar } from './shared/ui/TopBar';
 import { LandingPage } from './features/landing/LandingPage';
 import { RegisterPage } from './features/auth/RegisterPage';
@@ -10,10 +12,8 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { Grid } from '@astryxdesign/core/Grid';
 import { HStack, Layout, LayoutContent, LayoutHeader, StackItem, VStack } from '@astryxdesign/core/Layout';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { SideNav, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
 import { Table, TableSelectionToolbar, pixel, proportional, useTableSelection, useTableSelectionState } from '@astryxdesign/core/Table';
 import { Heading, Text } from '@astryxdesign/core/Text';
@@ -95,12 +95,12 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
     reload();
   }
   const columns = useMemo(() => [
-    { key: 'name', header: '학습 이름', width: proportional(2, { minWidth: 160 }), renderCell: (r: Row) => <Button label={r.name} variant="ghost" size="sm" onClick={() => openRow(r)} /> },
-    { key: 'strategy', header: '방식', width: pixel(128), renderCell: (r: Row) => <Badge variant="neutral" label={r.finetune === 'qlora' ? `${r.strategy.toUpperCase()} · QLoRA` : r.strategy.toUpperCase()} /> },
-    { key: 'gpus', header: '사용 GPU', width: pixel(96), renderCell: (r: Row) => <Text hasTabularNumbers>{r.gpus}개</Text> },
-    { key: 'progress', header: '진행', width: proportional(2, { minWidth: 200 }), renderCell: (r: Row) => r.kind === 'upload' ? <UploadProgress upload={r.upload} /> : <RowProgress job={r.job} /> },
-    { key: 'status', header: '상태', width: pixel(130), renderCell: (r: Row) => r.kind === 'upload' ? <StateBadge state={uploadUiState(r.upload.state)} label={UPLOAD_LABEL[r.upload.state]} /> : <StateBadge state={uiState(r.job.status)} label={STATUS_LABEL[r.job.status]} /> },
-    { key: 'detail', header: '', width: pixel(220), align: 'end' as const, renderCell: (r: Row) => <HStack gap={2} hAlign="end">
+    { key: 'name', align: 'center' as const, header: '학습 이름', width: proportional(2, { minWidth: 160 }), renderCell: (r: Row) => <Button label={r.name} variant="ghost" size="sm" onClick={() => openRow(r)} /> },
+    { key: 'strategy', align: 'center' as const, header: '방식', width: pixel(128), renderCell: (r: Row) => <Badge variant="neutral" label={r.finetune === 'qlora' ? `${r.strategy.toUpperCase()} · QLoRA` : r.strategy.toUpperCase()} /> },
+    { key: 'gpus', align: 'center' as const, header: '사용 GPU', width: pixel(96), renderCell: (r: Row) => <Text hasTabularNumbers>{r.gpus}개</Text> },
+    { key: 'progress', align: 'center' as const, header: '진행', width: proportional(2, { minWidth: 200 }), renderCell: (r: Row) => r.kind === 'upload' ? <UploadProgress upload={r.upload} /> : <RowProgress job={r.job} /> },
+    { key: 'status', align: 'center' as const, header: '상태', width: pixel(130), renderCell: (r: Row) => r.kind === 'upload' ? <StateBadge state={uploadUiState(r.upload.state)} label={UPLOAD_LABEL[r.upload.state]} /> : <StateBadge state={uiState(r.job.status)} label={STATUS_LABEL[r.job.status]} /> },
+    { key: 'detail', header: '', width: pixel(220), align: 'center' as const, renderCell: (r: Row) => <HStack gap={2} hAlign="center">
       {r.kind === 'job' && <StopJobButton job={r.job} onStopped={reload} />}
       {r.kind === 'job' && <RestartJobButton job={r.job} onRestarted={reload} />}
       <Button label={r.kind === 'upload' ? '업로드 보기' : '상세 보기'} aria-label={`${r.name} ${r.kind === 'upload' ? '업로드' : '상세'} 보기`} variant="secondary" size="sm" onClick={() => openRow(r)} />
@@ -111,25 +111,21 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
     height="fill"
     contentWidth={1200}
     header={<LayoutHeader hasDivider>
-      <HStack gap={4} vAlign="center" wrap="wrap">
+      <div className="training-overview-intro"><HStack gap={4} vAlign="center" wrap="wrap">
         <StackItem size="fill">
           <VStack gap={1}>
             <Heading level={1}>다음 모델을 함께 만들어 볼까요?</Heading>
-            <Text color="secondary">내 컴퓨터의 Hugging Face 모델과 학습 데이터를 올려 GPU 클러스터에서 학습합니다.</Text>
+            <Text color="secondary">Hugging Face 모델과 학습 데이터를 등록하면 GPU 클러스터에서 실행할 수 있습니다.</Text>
           </VStack>
         </StackItem>
-        <Button label="새 학습 만들기" variant="primary" icon={<Icon name="add" size={18} />} onClick={() => navigate(PATHS.create)} />
-      </HStack>
+        <span className="training-new-action"><Button label="새 학습 만들기" variant="primary" icon={<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>} onClick={() => navigate(PATHS.create)} /></span>
+      </HStack></div>
     </LayoutHeader>}
     content={<LayoutContent>
       <VStack gap={6}>
         {listError && <Banner status="error" role="alert" title="학습 목록을 불러오지 못했습니다" description={listError} />}
-        <Grid columns={{ minWidth: 200 }} gap={4}>
-          <Card padding={4}><VStack gap={2}><Text type="supporting">전체 학습</Text><Text type="display-2" hasTabularNumbers>{rows.length}</Text></VStack></Card>
-          <Card padding={4}><VStack gap={2}><Text type="supporting">완료한 학습</Text><Text type="display-2" hasTabularNumbers>{count('SUCCEEDED')}</Text></VStack></Card>
-          <Card padding={4}><VStack gap={2}><Text type="supporting">진행 중인 학습</Text><Text type="display-2" hasTabularNumbers>{count('QUEUED', 'ADMITTED', 'RUNNING', 'RECOVERING', 'STOPPING') + uploading}</Text></VStack></Card>
-        </Grid>
-        <VStack gap={3}>
+        <TrainingStats total={rows.length} completed={count('SUCCEEDED')} active={count('QUEUED', 'ADMITTED', 'RUNNING', 'RECOVERING', 'STOPPING') + uploading} />
+        <div className="training-list-section"><VStack gap={3}>
           <HStack vAlign="center"><StackItem size="fill"><Heading level={2}>내 학습</Heading></StackItem><Text type="supporting" hasTabularNumbers>총 {rows.length}개{uploading > 0 ? ` · S3 업로드 중 ${uploading}개` : ''}</Text></HStack>
           {selectionState.hasSelection
             ? <TableSelectionToolbar selection={selectionState} label="선택한 학습" clearLabel="선택 해제" renderSelectionLabel={(n) => `${n}개 선택됨`}
@@ -138,7 +134,7 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
           <Card padding={0}>
             <Table<Row> data={rows} columns={columns} idKey="id" density="balanced" hasHover plugins={plugins} />
           </Card>
-        </VStack>
+        </VStack></div>
       </VStack>
     </LayoutContent>}
     />
@@ -160,7 +156,7 @@ export function App() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [listError, setListError] = useState('');
   const route = parseRoute(usePathname());
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
   const pending = useUploads();
   // 업로드가 끝나 학습이 만들어지면 목록을 바로 다시 읽는다.
   const submitted = pending.filter((u) => u.state === 'done').length;
@@ -187,17 +183,14 @@ export function App() {
   if (route.name === 'register') return <RegisterPage />;
 
   if (route.name === 'admin') return <Theme theme={neutralTheme} mode={theme}>
-    <OperatorGate><main className="admin-standalone"><AdminPage /></main></OperatorGate>
+    <OperatorGate><div className="admin-theme-control"><ThemeToggle /></div><main className="admin-standalone"><AdminPage /></main></OperatorGate>
   </Theme>;
 
   const sideNav = <SideNav
     aria-label="주 메뉴"
     
     footer={<VStack gap={3} paddingInline={2}>
-      <SegmentedControl label="화면 모드" value={theme} onChange={(v) => setTheme(v === 'dark' ? 'dark' : 'light')} size="sm" layout="fill">
-        <SegmentedControlItem value="light" label="화이트" />
-        <SegmentedControlItem value="dark" label="다크" />
-      </SegmentedControl>
+      <ThemeToggle />
       <VStack gap={0}><Text weight="medium">DevOops 프로젝트</Text><Text type="supporting">GPU Failover</Text></VStack>
     </VStack>}>
     <SideNavSection title="워크스페이스">

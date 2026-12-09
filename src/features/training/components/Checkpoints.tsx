@@ -3,7 +3,7 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { HStack, VStack } from '@astryxdesign/core/Layout';
+import { HStack, StackItem, VStack } from '@astryxdesign/core/Layout';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { Heading, Text } from '@astryxdesign/core/Text';
@@ -83,7 +83,6 @@ export function CheckpointPanel({ job, checkpoints, loss, selected, onSelect }: 
     const newest = checkpointKey(list[list.length - 1]);
     const rows = [...list].reverse(); // 최근 것이 위
     body = <VStack gap={4}>
-      <Text type="supporting">loss 그래프의 주황 눈금을 누르거나 목록에서 골라 파일을 내려받을 수 있습니다.</Text>
       <div style={{ maxHeight: 280, overflowY: 'auto' }}>
         <List density="compact" hasDividers aria-label="승인된 체크포인트">{rows.map((c) => {
           const key = checkpointKey(c);
@@ -111,7 +110,7 @@ export function CheckpointPanel({ job, checkpoints, loss, selected, onSelect }: 
   return <Card padding={5}>
     <VStack gap={4} as="section" aria-labelledby="run-checkpoints-title">
       <HStack gap={2} vAlign="end">
-        <Heading level={2} id="run-checkpoints-title">체크포인트</Heading>
+        <StackItem size="fill"><Heading level={2} id="run-checkpoints-title">체크포인트</Heading></StackItem>
         {list && list.length > 0 ? <Text type="supporting" hasTabularNumbers>{`${list.length}개`}</Text> : null}
       </HStack>
       {body}

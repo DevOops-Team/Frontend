@@ -1,3 +1,5 @@
+import { UserBadge } from '@/shared/ui/UserBadge';
+import { PasswordInput } from './PasswordInput';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { navigate } from '../../shared/lib/router';
 import { TopBar } from '@/shared/ui/TopBar';
@@ -64,7 +66,7 @@ export function OperatorGate({ login = false, children }: { login?: boolean; chi
     } catch (e) { setError(e instanceof Error ? e.message : '로그아웃 실패'); }
     finally { setBusy(false); }
   }
-  const wrap = (content: ReactNode) => <div className="auth-workspace" data-theme={theme}><TopBar>{user ? <><span>{user.username} · {user.role === 'operator' ? '운영자' : '사용자'}</span><button onClick={() => { void logout(); }} disabled={busy}>로그아웃</button></> : <></>}</TopBar><div className="auth-workspace-content">{content}</div></div>;
+  const wrap = (content: ReactNode) => <div className="auth-workspace" data-theme={theme}><TopBar showThemeToggle={false}>{user ? <><UserBadge username={user.username} /><button className="site-logout-button" onClick={() => { void logout(); }} disabled={busy}>로그아웃</button></> : <></>}</TopBar><div className="auth-workspace-content">{content}</div></div>;
   if (!checked) return wrap( <main className="operator-login"><p role="status">계정 권한 확인 중…</p></main>);
   if (!login && user?.role === 'operator') return wrap(<>{error && <p role="alert">{error}</p>}{children}</>);
   if (!login) return wrap(<main className="operator-login"><p role="alert">{error || '로그인이 필요합니다.'}</p><a href="/login">운영자 로그인</a></main>);
@@ -73,7 +75,7 @@ export function OperatorGate({ login = false, children }: { login?: boolean; chi
     <h1>로그인</h1><p>DevOops를 시작해 보세요.</p>{new URLSearchParams(window.location.search).get('registered') === '1' && <p className="auth-success" role="status">회원가입이 완료됐습니다. 로그인해 주세요.</p>}
     <label htmlFor="operator-username">아이디 <span className="auth-required" aria-hidden="true">*</span></label><input id="operator-username" aria-label="아이디" aria-invalid={submitted && !!usernameError} aria-describedby={submitted && usernameError ? 'operator-username-error' : undefined} placeholder="아이디를 적어주세요." autoComplete="username" required maxLength={64} value={username} onChange={(e) => setUsername(e.target.value)} disabled={busy} />
     {submitted && usernameError && <p id="operator-username-error" className="auth-field-error" role="alert">{usernameError}</p>}
-    <label htmlFor="operator-password">비밀번호 <span className="auth-required" aria-hidden="true">*</span></label><input id="operator-password" aria-label="비밀번호" aria-invalid={submitted && !!passwordError} aria-describedby={submitted && passwordError ? 'operator-password-error' : undefined} placeholder="비밀번호를 적어주세요." type="password" autoComplete="current-password" required maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
+    <label htmlFor="operator-password">비밀번호 <span className="auth-required" aria-hidden="true">*</span></label><PasswordInput id="operator-password" aria-label="비밀번호" aria-invalid={submitted && !!passwordError} aria-describedby={submitted && passwordError ? 'operator-password-error' : undefined} placeholder="비밀번호를 적어주세요." autoComplete="current-password" required maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
     {submitted && passwordError && <p id="operator-password-error" className="auth-field-error" role="alert">{passwordError}</p>}
     {error && <p role="alert" className="operator-login-error">{error}</p>}
     <button type="submit" disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button>

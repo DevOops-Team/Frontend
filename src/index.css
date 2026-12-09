@@ -35,3 +35,39 @@ body :is(code, pre, kbd, samp) * {
 
 .training-workspace { height:100%; display:flex; flex-direction:column; }
 .training-workspace-content { flex:1; min-height:0; }
+
+/* Give workspace navigation labels and actions more breathing room. */
+.training-workspace .astryx-side-nav-section { gap:20px; }
+.training-workspace .astryx-side-nav-section>div:last-child { gap:12px; }
+.training-workspace .astryx-side-nav-item { min-height:48px; }
+
+@media(min-width:900px) { .training-workspace .astryx-app-shell-sidenav { width:300px; min-width:300px; flex-basis:300px; }.training-workspace .astryx-app-shell-sidenav .astryx-side-nav { width:100%; } }
+
+.training-overview-intro { padding-block:24px; }
+@media(max-width:600px) { .training-overview-intro { padding-block:16px; } }
+
+.training-new-action { display:inline-flex; }
+.training-new-action>button { min-width:190px; min-height:46px; padding-inline:24px; }
+.training-workspace .astryx-app-shell-sidenav, .training-workspace .astryx-side-nav { background:#f0f5ff; }
+[data-theme="dark"] .training-workspace .astryx-app-shell-sidenav, [data-theme="dark"] .training-workspace .astryx-side-nav { background:#0b1424; }
+
+.training-workspace .astryx-side-nav-section>div:first-child { color:#111827; font-weight:700; }
+[data-theme="dark"] .training-workspace .astryx-side-nav-section>div:first-child { color:#edf2fa; }
+.training-workspace .astryx-side-nav-section>div:first-child span { color:inherit; }
+
+.training-workspace .astryx-side-nav-item, .training-workspace .astryx-side-nav-item>span { font-weight:650; }
+
+.training-list-section { margin-top:28px; }
+
+/* Keep run progress blue while preserving the textual failure/cancellation state. */
+[aria-labelledby="run-progress-title"] .astryx-progress-bar-fill { background:#4f86da; }
+[aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="completed"],
+[aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="completed"] .astryx-icon,
+[aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="in-progress"] { color:#4f86da; }
+[aria-labelledby="run-progress-title"] .astryx-step[data-progress="completed"] .astryx-step-bar { background:#4f86da; }
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-progress-bar-fill { background:#6693dd; }
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="completed"],
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="completed"] .astryx-icon,
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="in-progress"] { color:#8ab1ef; }
+
+.training-resume-action { display:inline-flex; }.training-resume-action>button { background:#175cd3; color:#fff; border-color:#175cd3; }.training-resume-action>button:hover { background:#144fb5; border-color:#144fb5; }

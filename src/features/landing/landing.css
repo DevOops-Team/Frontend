@@ -550,3 +550,6 @@
 
 /* Keep the brand separate while clustering the three information groups on the right. */
 @media(min-width:1101px) { .landing-footer-main { grid-template-columns:minmax(300px,1fr) 190px 130px 270px; column-gap:28px; }.landing-footer-brand { padding-right:64px; } }
+
+.landing .landing-nav-logout { background:#fff; color:#111; border:1px solid #111; }
+.landing .landing-nav-logout:hover { background:#f3f4f6; color:#111; border-color:#111; }
