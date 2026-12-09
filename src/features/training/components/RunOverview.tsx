@@ -82,7 +82,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
               </Stepper>
               {failure && <Text color="secondary">{failure}</Text>}
               {twoColumns
-                ? <HStack gap={6} vAlign="start"><StackItem size="fill">{lossChart}</StackItem><div style={{ width: 240, flexShrink: 0 }}>{runFacts}</div></HStack>
+                ? <HStack gap={6} vAlign="end"><StackItem size="fill">{lossChart}</StackItem><div style={{ width: 240, flexShrink: 0 }}>{runFacts}</div></HStack>
                 : <VStack gap={4}>{lossChart}{runFacts}</VStack>}
             </VStack>
           </Card>

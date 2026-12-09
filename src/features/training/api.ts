@@ -288,3 +288,5 @@ function putObject(url: string, headers: Record<string, string>, body: Blob, onP
   xhr.send(body);
   return { done, abort: () => xhr.abort() };
 }
+
+export const checkpointDownloadUrl = (id: string, generation: number, step: number) => `/api/jobs/${seg(id)}/checkpoints/${generation}/${step}/download`;
