@@ -111,7 +111,7 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
     height="fill"
     contentWidth={1200}
     header={<LayoutHeader hasDivider>
-      <HStack gap={4} vAlign="center" wrap="wrap">
+      <div className="training-overview-intro"><HStack gap={4} vAlign="center" wrap="wrap">
         <StackItem size="fill">
           <VStack gap={1}>
             <Heading level={1}>다음 모델을 함께 만들어 볼까요?</Heading>
@@ -119,7 +119,7 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
           </VStack>
         </StackItem>
         <Button label="새 학습 만들기" variant="primary" icon={<Icon name="add" size={18} />} onClick={() => navigate(PATHS.create)} />
-      </HStack>
+      </HStack></div>
     </LayoutHeader>}
     content={<LayoutContent>
       <VStack gap={6}>

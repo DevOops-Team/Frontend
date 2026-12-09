@@ -42,3 +42,6 @@ body :is(code, pre, kbd, samp) * {
 .training-workspace .astryx-side-nav-item { min-height:48px; }
 
 @media(min-width:900px) { .training-workspace .astryx-app-shell-sidenav { width:300px; min-width:300px; flex-basis:300px; }.training-workspace .astryx-app-shell-sidenav .astryx-side-nav { width:100%; } }
+
+.training-overview-intro { padding-block:24px; }
+@media(max-width:600px) { .training-overview-intro { padding-block:16px; } }
