@@ -11,7 +11,7 @@ export function useLandingSession() {
   const request = useRef<AbortController | null>(null);
 
   const check = useCallback(async () => {
-    if (loggingOut.current) return;
+    if (!live.current || loggingOut.current) return;
     request.current?.abort();
     const current = new AbortController();
     request.current = current;
@@ -32,7 +32,7 @@ export function useLandingSession() {
 
   useEffect(() => {
     live.current = true;
-    void check();
+    void Promise.resolve().then(check);
     const timer = window.setInterval(() => { void check(); }, 30_000);
     const focus = () => { void check(); };
     window.addEventListener('focus', focus);
