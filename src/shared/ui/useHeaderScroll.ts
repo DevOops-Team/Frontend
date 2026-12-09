@@ -13,7 +13,7 @@ function subscribe(changed: () => void) {
 function snapshot() {
   if (typeof document === 'undefined') return false;
   if ((document.scrollingElement?.scrollTop ?? 0) > 8) return true;
-  return Array.from(document.querySelectorAll<HTMLElement>('.training-workspace .astryx-layout-content,.auth-workspace-content')).some(element => element.scrollTop > 8);
+  return Array.from(document.querySelectorAll<HTMLElement>('.training-workspace .astryx-layout-content,.training-workspace-content,.auth-workspace-content')).some(element => element.scrollTop > 8);
 }
 export function useHeaderScroll() {
   return useSyncExternalStore(subscribe, snapshot, () => false);

@@ -61,6 +61,8 @@ it('regular sessions and unknown roles never mount admin content', async () => {
  window.history.replaceState(null,'','/admin');
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({username:'learner',role:'user'})));
  const view=render(<OperatorGate><p>private admin content</p></OperatorGate>);
+ expect(await screen.findByRole('button',{name:'이전 화면으로 돌아가기'})).toBeInTheDocument();
+ await userEvent.click(screen.getByRole('button',{name:'이전 화면으로 돌아가기'}));
  await waitFor(()=>expect(window.location.pathname).toBe('/trainings'));
  expect(screen.queryByText('private admin content')).not.toBeInTheDocument();
  view.unmount();
