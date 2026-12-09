@@ -8,12 +8,12 @@ import { AdminPage } from '@/features/admin/AdminPage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { AppShell } from '@astryxdesign/core/AppShell';
-import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { HStack, Layout, LayoutContent, LayoutHeader, StackItem, VStack } from '@astryxdesign/core/Layout';
+import { HStack, StackItem, VStack } from '@astryxdesign/core/Layout';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
+import { Selector } from '@astryxdesign/core/Selector';
 import { SideNav, SideNavItem } from '@astryxdesign/core/SideNav';
 import { Table, TableSelectionToolbar, pixel, proportional, useTableSelection, useTableSelectionState } from '@astryxdesign/core/Table';
 import { Heading, Text } from '@astryxdesign/core/Text';
@@ -63,21 +63,33 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
     ...shown.slice().reverse().map((u): Row => ({ kind: 'upload', id: `upload:${u.key}`, name: u.summary.name, strategy: u.summary.strategy, finetune: u.summary.finetune, gpus: u.summary.gpus, upload: u })),
     ...jobs.map((j): Row => ({ kind: 'job', id: j.id, name: j.name, strategy: j.strategy, finetune: j.finetune, gpus: j.gpus, job: j })),
   ], [shown, jobs]);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [strategyFilter, setStrategyFilter] = useState('all');
+  const [nameQuery, setNameQuery] = useState('');
+  const filteredRows = useMemo(() => rows.filter(r => {
+    const status = r.kind === 'job' ? r.job.status : r.upload.state === 'failed' ? 'FAILED' : r.upload.state === 'cancelled' ? 'CANCELLED' : 'UPLOADING';
+    return (statusFilter === 'all' || status === statusFilter)
+      && (strategyFilter === 'all' || r.strategy.toLowerCase() === strategyFilter)
+      && r.name.toLocaleLowerCase().includes(nameQuery.trim().toLocaleLowerCase());
+  }), [rows, statusFilter, strategyFilter, nameQuery]);
+  const strategies = [...new Set(['ddp', 'fsdp', ...rows.map(r => r.strategy.toLowerCase())])].sort();
   const uploading = shown.filter((u) => isUploadActive(u.state)).length;
 
   // 선택 삭제 (GPU-196). 끝난 학습만 고를 수 있고, 진행 중인 학습은 체크박스가 꺼져 있다. 업로드 줄은 업로드 상세에서 취소 · 지운다.
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+  const visibleSelectedKeys = useMemo(() => new Set(filteredRows.filter(r => selectedKeys.has(r.id)).map(r => r.id)), [filteredRows, selectedKeys]);
+  const clearSelection = () => setSelectedKeys(new Set());
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const toast = useToast();
   const selectable = (r: Row) => r.kind === 'job';
   const enabled = (r: Row) => r.kind === 'job' && isDeletable(r.job.status);
   const { selectionConfig, selectionState } = useTableSelectionState<Row>({
-    data: rows, idKey: 'id', getIsItemSelectable: selectable, getIsItemEnabled: enabled, selectedKeys, setSelectedKeys,
+    data: filteredRows, idKey: 'id', getIsItemSelectable: selectable, getIsItemEnabled: enabled, selectedKeys: visibleSelectedKeys, setSelectedKeys,
   });
   const selection = useTableSelection<Row>({ ...selectionConfig, getIsItemSelectable: selectable, getIsItemEnabled: enabled, getRowLabel: (r) => `${r.name} 선택` });
   const plugins = useMemo(() => ({ selection }), [selection]);
-  const targets = jobs.filter((j) => selectedKeys.has(j.id) && isDeletable(j.status));
+  const targets = jobs.filter((j) => visibleSelectedKeys.has(j.id) && isDeletable(j.status));
   const nameOf = (id: string) => jobs.find((j) => j.id === id)?.name ?? id;
 
   async function removeSelected() {
@@ -96,21 +108,19 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
   }
   const columns = useMemo(() => [
     { key: 'name', align: 'center' as const, header: '학습 이름', width: proportional(2, { minWidth: 160 }), renderCell: (r: Row) => <Button label={r.name} variant="ghost" size="sm" onClick={() => openRow(r)} /> },
-    { key: 'strategy', align: 'center' as const, header: '방식', width: pixel(128), renderCell: (r: Row) => <Badge variant="neutral" label={r.finetune === 'qlora' ? `${r.strategy.toUpperCase()} · QLoRA` : r.strategy.toUpperCase()} /> },
+    { key: 'strategy', align: 'center' as const, header: '방식', width: pixel(128), renderCell: (r: Row) => <Text>{r.finetune === 'qlora' ? `${r.strategy.toUpperCase()} · QLoRA` : r.strategy.toUpperCase()}</Text> },
     { key: 'gpus', align: 'center' as const, header: '사용 GPU', width: pixel(96), renderCell: (r: Row) => <Text hasTabularNumbers>{r.gpus}개</Text> },
     { key: 'progress', align: 'center' as const, header: '진행', width: proportional(2, { minWidth: 200 }), renderCell: (r: Row) => r.kind === 'upload' ? <UploadProgress upload={r.upload} /> : <RowProgress job={r.job} /> },
     { key: 'status', align: 'center' as const, header: '상태', width: pixel(130), renderCell: (r: Row) => r.kind === 'upload' ? <StateBadge state={uploadUiState(r.upload.state)} label={UPLOAD_LABEL[r.upload.state]} /> : <StateBadge state={uiState(r.job.status)} label={STATUS_LABEL[r.job.status]} /> },
-    { key: 'detail', header: '', width: pixel(220), align: 'center' as const, renderCell: (r: Row) => <HStack gap={2} hAlign="center">
+    { key: 'detail', header: '', width: pixel(220), align: 'end' as const, renderCell: (r: Row) => <div className="training-row-actions">
       {r.kind === 'job' && <StopJobButton job={r.job} onStopped={reload} />}
       {r.kind === 'job' && <RestartJobButton job={r.job} onRestarted={reload} />}
       <Button label={r.kind === 'upload' ? '업로드 보기' : '상세 보기'} aria-label={`${r.name} ${r.kind === 'upload' ? '업로드' : '상세'} 보기`} variant="secondary" size="sm" onClick={() => openRow(r)} />
-    </HStack> },
+    </div> },
   ], [reload]);
 
-  return <><Layout
-    height="fill"
-    contentWidth={1200}
-    header={<LayoutHeader hasDivider>
+  return <><div className="training-overview-page">
+    <header className="training-overview-header">
       <div className="training-overview-intro"><HStack gap={4} vAlign="center" wrap="wrap">
         <StackItem size="fill">
           <VStack gap={1}>
@@ -120,24 +130,30 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
         </StackItem>
         <span className="training-new-action"><Button label="새 학습 만들기" variant="primary" icon={<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>} onClick={() => navigate(PATHS.create)} /></span>
       </HStack></div>
-    </LayoutHeader>}
-    content={<LayoutContent>
+    </header>
+    <div className="training-overview-content">
       <VStack gap={6}>
         {listError && <Banner status="error" role="alert" title="학습 목록을 불러오지 못했습니다" description={listError} />}
         <TrainingStats total={rows.length} completed={count('SUCCEEDED')} active={count('QUEUED', 'ADMITTED', 'RUNNING', 'RECOVERING', 'STOPPING') + uploading} />
         <div className="training-list-section"><VStack gap={3}>
-          <HStack vAlign="center"><StackItem size="fill"><Heading level={2}>내 학습</Heading></StackItem><Text type="supporting" hasTabularNumbers>총 {rows.length}개{uploading > 0 ? ` · S3 업로드 중 ${uploading}개` : ''}</Text></HStack>
+          <HStack vAlign="center"><StackItem size="fill"><Heading level={2}>내 학습</Heading></StackItem><Text type="supporting" hasTabularNumbers>총 {filteredRows.length}개{filteredRows.length !== rows.length ? ` / 전체 ${rows.length}개` : ''}{uploading > 0 ? ` · S3 업로드 중 ${uploading}개` : ''}</Text></HStack>
           {selectionState.hasSelection
             ? <TableSelectionToolbar selection={selectionState} label="선택한 학습" clearLabel="선택 해제" renderSelectionLabel={(n) => `${n}개 선택됨`}
               startContent={<Button label="선택 삭제" variant="destructive" size="sm" icon={<Icon name="cross" size={16} />} isDisabled={targets.length === 0} onClick={() => setConfirming(true)} />} />
             : <Text type="supporting">끝난 학습(성공 · 실패 · 중단됨)을 골라 삭제할 수 있습니다. 진행 중인 학습은 먼저 중단해야 합니다.</Text>}
+          <div className="training-list-filters">
+            <Selector label="상태" width={150} value={statusFilter} onChange={value => { setStatusFilter(value); clearSelection(); }} options={[{ value: 'all', label: '전체 상태' }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })), { value: 'UPLOADING', label: '업로드 중' }]} />
+            <Selector label="방식" width={140} value={strategyFilter} onChange={value => { setStrategyFilter(value); clearSelection(); }} options={[{ value: 'all', label: '전체 방식' }, ...strategies.map(value => ({ value, label: value.toUpperCase() }))]} />
+            <label className="training-name-filter"><span>학습 이름</span><input type="search" aria-label="학습 이름 검색" placeholder="학습 이름 검색" value={nameQuery} onChange={event => { setNameQuery(event.target.value); clearSelection(); }} /></label>
+          </div>
+          {filteredRows.length === 0 && rows.length > 0 && <Text color="secondary">조건에 맞는 학습이 없습니다.</Text>}
           <Card padding={0}>
-            <Table<Row> data={rows} columns={columns} idKey="id" density="balanced" hasHover plugins={plugins} />
+            <Table<Row> data={filteredRows} columns={columns} idKey="id" density="balanced" hasHover plugins={plugins} />
           </Card>
         </VStack></div>
       </VStack>
-    </LayoutContent>}
-    />
+    </div>
+    </div>
     <AlertDialog
       isOpen={confirming}
       onOpenChange={(open) => { if (!deleting) setConfirming(open); }}

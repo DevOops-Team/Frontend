@@ -213,3 +213,31 @@ it('상단 로고는 홈으로 연결하고 테마 전환 시 제공된 다크·
  expect(logo.getAttribute('src')).not.toBe(previous);
  expect(logo.getAttribute('src')).toMatch(/\/brand\/horizontal-(dark|light)\.png/);
 });
+
+describe('training list filters', () => {
+ it('combines status, strategy and literal case-insensitive name search including recovery', async () => {
+  backend([{...job('aa','Vision [A]','RECOVERING'),strategy:'fsdp'},job('bb','Vision B','RUNNING'),{...job('cc','Other','RECOVERING'),strategy:'fsdp'}]);
+  render(<App/>);
+  await screen.findByText('Vision [A]');
+  await userEvent.click(screen.getByRole('combobox',{name:'상태'}));
+  await userEvent.click(screen.getByRole('option',{name:'복구 중'}));
+  await userEvent.click(screen.getByRole('combobox',{name:'방식'}));
+  await userEvent.click(screen.getByRole('option',{name:'FSDP'}));
+  await userEvent.type(screen.getByRole('searchbox',{name:'학습 이름 검색'}),'VISION [a]');
+  expect(screen.getByText('Vision [A]')).toBeInTheDocument();
+  expect(screen.queryByText('Vision B')).not.toBeInTheDocument();
+  expect(screen.queryByText('Other')).not.toBeInTheDocument();
+ });
+ it('clears hidden selections when searching so select-all only deletes visible finished jobs',async()=>{
+  const deleted=backend(JOBS);
+  render(<App/>);
+  await screen.findByText('done-one');
+  await userEvent.click(screen.getByRole('checkbox',{name:'Select all rows'}));
+  await userEvent.type(screen.getByRole('searchbox',{name:'학습 이름 검색'}),'broken');
+  expect(screen.queryByText('2개 선택됨')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('checkbox',{name:'Select all rows'}));
+  await userEvent.click(screen.getByRole('button',{name:'선택 삭제'}));
+  await userEvent.click(screen.getByRole('button',{name:'영구 삭제'}));
+  await waitFor(()=>expect(deleted).toEqual(['bb']));
+ });
+});

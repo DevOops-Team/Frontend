@@ -57,8 +57,12 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
   void load();return()=>{abort.abort();clearTimeout(timer);};
  },[refresh,cluster]);
  const available=snapshot && ([undefined,'ok'].includes(snapshot.inventoryStatus)||(snapshot.inventoryStatus==='partial'&&snapshot.nodes.length>0));
- const requestsKnown=snapshot?.nodes.every(node=>node.requestsKnown!==false);
- const totals=snapshot?.nodes.reduce((sum,node)=>({capacity:sum.capacity+node.capacity,allocatable:sum.allocatable+node.allocatable,requested:sum.requested+node.requested,unallocated:sum.unallocated+node.unallocated}),{capacity:0,allocatable:0,requested:0,unallocated:0});
+ const requestsKnown=snapshot?.nodes.filter(node=>node.readyKnown!==false&&node.ready&&!node.unschedulable).every(node=>node.requestsKnown!==false);
+ const readyNodes=snapshot?.nodes.filter(node=>node.readyKnown!==false&&node.ready)??[];
+ const schedulableNodes=readyNodes.filter(node=>!node.unschedulable);
+ const registeredCapacity=snapshot?.nodes.reduce((sum,node)=>sum+node.capacity,0)??0;
+ const readyCapacity=readyNodes.reduce((sum,node)=>sum+node.capacity,0);
+ const totals=schedulableNodes.reduce((sum,node)=>({capacity:sum.capacity+node.capacity,allocatable:sum.allocatable+node.allocatable,requested:sum.requested+node.requested,unallocated:sum.unallocated+node.unallocated}),{capacity:0,allocatable:0,requested:0,unallocated:0});
  const requestPercent = totals && requestsKnown && totals.allocatable > 0
   ? Math.round(totals.requested / totals.allocatable * 100)
   : null;
@@ -85,12 +89,12 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
    {available&&totals&&<>
     <dl className="admin-gpu-stats">
      {[
-      {label:'등록 GPU',value:totals.capacity,tone:'registered'},
+      {label:'Ready GPU',value:readyCapacity,tone:'registered'},
       {label:'할당 가능 총량',value:totals.allocatable,tone:'allocatable'},
       {label:'컨테이너 요청량',value:requestsKnown?totals.requested:null,tone:'requested'},
       {label:'미할당 참고',value:requestsKnown?totals.unallocated:null,tone:'unallocated'},
      ].map(({label,value,tone})=>{
-      const percent=value===null||totals.capacity<=0?0:Math.min(100,Math.max(0,value/totals.capacity*100));
+      const percent=value===null||readyCapacity<=0?0:Math.min(100,Math.max(0,value/readyCapacity*100));
       const ringStyle={'--gpu-ring-fill':`${percent}%`} as CSSProperties;
       return <div key={label} className="admin-gpu-stat">
        <dt><Text type="supporting" color="secondary">{label}</Text></dt>
@@ -100,7 +104,7 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
       </div>;
      })}
     </dl>
-    {totals.capacity>0&&<Text type="supporting" color="secondary">원형 게이지는 등록 GPU 수를 기준으로 표시합니다.</Text>}
+    <Text type="supporting" color="secondary">원형 게이지는 Ready GPU {readyCapacity}개 기준입니다. Kubernetes 등록 총량 {registeredCapacity}개에는 NotReady 노드가 남아 있을 수 있습니다. 할당 가능·요청·미할당 수는 Ready이며 배치가 허용된 노드만 집계합니다.</Text>
     <div className="admin-gpu-overview">
      <div className="admin-gpu-panel">
       <div className="admin-gpu-panel-header">
@@ -115,6 +119,7 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
       <Heading level={3}>노드 상태</Heading>
       <div className="admin-node-summary">
        <Badge variant="success" label={`Ready ${ready} / ${snapshot.nodes.length}`} />
+       <Badge variant={snapshot.nodes.length>ready?'warning':'neutral'} label={`NotReady·미확인 ${snapshot.nodes.length-ready}`} />
        <Badge variant={blocked>0?'warning':'neutral'} label={`배치 중지 ${blocked}`} />
       </div>
      </div>

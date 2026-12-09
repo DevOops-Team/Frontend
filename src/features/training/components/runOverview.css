@@ -73,3 +73,8 @@
 [data-theme="dark"] .run-checkpoint-rows .astryx-list-item { background:#1c1d21; }
 
 .run-overview-header .training-resume-action>button,.run-overview-header .training-resume-action>button span { font-weight:700; }
+
+[data-theme="light"] .run-checkpoint-rows .astryx-list-item { background:#fff; }
+[data-theme="light"] .run-checkpoint-rows .astryx-list-item:hover { background:#f8f9fa; }
+[data-theme="light"] .run-checkpoint-rows .astryx-list-item:is([data-selected="selected"],[data-selected="true"],[aria-selected="true"]),
+[data-theme="light"] .run-checkpoint-rows .astryx-list-item:is([data-selected="selected"],[data-selected="true"],[aria-selected="true"]):hover { background:#f3f4f6; }
