@@ -6,6 +6,10 @@ function DataPacketIcon() {
   return <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><ellipse cx="16" cy="8" rx="10" ry="4" /><path d="M6 8v16c0 5.3 20 5.3 20 0V8M6 16c0 5.3 20 5.3 20 0" /></svg>;
 }
 
+function TrainingDataIcon() {
+  return <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M9 5h14l5 5v19H9V5ZM23 5v5h5M5 24H3V2h16" /><path d="M13 14h4v4h-4zM21 14h3M21 18h3M13 23h11" /></svg>;
+}
+
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
@@ -116,7 +120,7 @@ export function LandingPage() {
           <div className="landing-kafka-hub"><div className="landing-kafka-hub-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/images/stack-icons.svg#apachekafka" /></svg><strong>Apache Kafka</strong><span>EVENT BUS</span></div><p>상태 · 장애 · 복구 이벤트<br />통합 관리</p></div>
           <div className="landing-kafka-node landing-kafka-data"><div className="landing-kafka-orb landing-kafka-data-orb"><DataPacketIcon /></div><div className="landing-kafka-node-copy"><span>03 / DATA</span><h3>데이터 · 체크포인트</h3><p>이벤트를 수집하고<br />상태·증거·승인본을 관리합니다</p></div></div>
           <div className="landing-kafka-node landing-kafka-recovery"><div className="landing-kafka-orb landing-kafka-recovery-orb"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M27 14A11 11 0 0 0 8 7l-4 5m0-8v8h8M5 19a11 11 0 0 0 19 6l4-5m0 8v-8h-8" /><path d="m11 16 3.5 3.5 6-7" /></svg></div><div className="landing-kafka-node-copy"><span>04 / RECOVER</span><h3>안전한 장애복구</h3><p>종료 증거를 확인한 뒤<br />새 세대에서 학습을 이어갑니다</p></div></div>
-          <span className="landing-kafka-packet landing-kafka-packet-1"><DataPacketIcon /></span><span className="landing-kafka-packet landing-kafka-packet-2"><DataPacketIcon /></span><span className="landing-kafka-packet landing-kafka-packet-3"><DataPacketIcon /></span><span className="landing-kafka-packet landing-kafka-packet-4"><DataPacketIcon /></span>
+          <span className="landing-kafka-packet landing-kafka-packet-1"><TrainingDataIcon /></span><span className="landing-kafka-packet landing-kafka-packet-2"><TrainingDataIcon /></span><span className="landing-kafka-packet landing-kafka-packet-3"><TrainingDataIcon /></span><span className="landing-kafka-packet landing-kafka-packet-4"><TrainingDataIcon /></span>
         </div>
         <div className="landing-kafka-caption"><p><span>DATA STORAGE</span> 모델·데이터·체크포인트는 S3에 저장합니다</p><p><span>EVENT STREAM</span> Kafka는 상태·장애·복구 이벤트를 연결합니다</p><p><span>EXECUTION CONTROL</span> 스케줄링·Relocator는 RR·ACK로 안전하게 이어집니다</p></div>
       </section>
