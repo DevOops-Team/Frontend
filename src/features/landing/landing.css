@@ -257,7 +257,8 @@
 .landing-feature:nth-child(3) .landing-kicker { color:#c7b4dc; stroke:none; }
 .landing-feature:nth-child(3) .landing-feature-top svg { color:#baa6cf; stroke:#baa6cf; }
 .landing-overview-heading h2 { color:var(--lp-ink); }
-.landing-recovery .landing-eyebrow, .landing-recovery h2, .landing-recovery h2>span { color:var(--lp-ink); }
+.landing-recovery h2, .landing-recovery h2>span { color:var(--lp-ink); }
+.landing-recovery .landing-eyebrow { color:#c4ade0; }
 
 /* Subtle blue palette throughout the project overview diagram. */
 .landing-overview-environment { color:#a9bdd8; }
