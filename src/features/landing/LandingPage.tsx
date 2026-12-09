@@ -7,12 +7,12 @@ function Arrow({ diagonal = false }: { diagonal?: boolean }) {
 }
 
 const TEAM = [
-  { name: '노찬경', role: 'SERVICE & DELIVERY', detail: 'Frontend · Backend · CI/CD', code: 'NC', number: '01' },
-  { name: '김성모', role: 'SCHEDULING', detail: 'GPU 배치 · Relocator', code: 'KS', number: '02' },
-  { name: '한송이', role: 'RECOVERY', detail: '장애 판단 · 안전한 복구', code: 'HS', number: '03' },
-  { name: '김현수', role: 'DATA', detail: '체크포인트 · Kafka · 데이터', code: 'KH', number: '04' },
-  { name: '박기현', role: 'INFRASTRUCTURE', detail: 'AWS · Terraform · 네트워크', code: 'PK', number: '05' },
-  { name: '이태림', role: 'OBSERVABILITY', detail: '모니터링 · 장애 신호 분류', code: 'LT', number: '06' },
+  { name: '김현수', role: 'TEAM LEAD & DATA', detail: '팀장 · 체크포인트 · Kafka · 데이터', code: 'KH', number: '01' },
+  { name: '김성모', role: 'SCHEDULING & KUBERNETES', detail: '스케줄링 · Relocator · 쿠버네티스', code: 'KS', number: '02' },
+  { name: '노찬경', role: 'SERVICE & DELIVERY', detail: 'Frontend · Backend · CI/CD', code: 'NC', number: '03' },
+  { name: '박기현', role: 'INFRASTRUCTURE', detail: 'AWS · Terraform · 네트워크', code: 'PK', number: '04' },
+  { name: '이태림', role: 'OBSERVABILITY', detail: '모니터링 · 장애 신호 분류', code: 'LT', number: '05' },
+  { name: '한송이', role: 'RECOVERY & SECURITY', detail: '장애 복구 · 쿠버네티스 · Vault · 보안', code: 'HS', number: '06' },
 ];
 const FLOW = [
   { title: '감지하고', text: 'GPU와 학습의 신호를 모아 장애 원인을 구분합니다.', code: 'DETECT' },
