@@ -4,8 +4,8 @@
  <linearGradient id="edge" x1="100" y1="200" x2="800" y2="700" gradientUnits="userSpaceOnUse"><stop stop-color="#939ead"/><stop offset=".4" stop-color="#333a42"/><stop offset="1" stop-color="#0d1116"/></linearGradient>
  <linearGradient id="metal" x1="300" y1="220" x2="700" y2="600" gradientUnits="userSpaceOnUse"><stop stop-color="#6d7279"/><stop offset=".18" stop-color="#cdd2d9"/><stop offset=".22" stop-color="#7c8188"/><stop offset=".55" stop-color="#33383f"/><stop offset="1" stop-color="#0e1217"/></linearGradient>
  <linearGradient id="die" x1="360" y1="290" x2="630" y2="530" gradientUnits="userSpaceOnUse"><stop stop-color="#40464f"/><stop offset=".35" stop-color="#181f28"/><stop offset=".7" stop-color="#10151c"/><stop offset="1" stop-color="#2b4567"/></linearGradient>
- <linearGradient id="gold"><stop stop-color="#d8d19b"/><stop offset="1" stop-color="#3b4d64"/></linearGradient>
- <radialGradient id="glow"><stop stop-color="#68a9ff26"/><stop offset="1" stop-color="#68a9ff00"/></radialGradient>
+ <linearGradient id="gold"><stop stop-color="#8b9fbc"/><stop offset="1" stop-color="#3b4d64"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#355b8e1a"/><stop offset="1" stop-color="#355b8e00"/></radialGradient>
  <filter id="shadow" x="-50%" y="-50%" width="200%" height="220%"><feGaussianBlur stdDeviation="18"/></filter>
  <filter id="light" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter>
  <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" stroke="#6a88af" stroke-opacity=".09" stroke-width=".6"/></pattern>
@@ -160,10 +160,10 @@
 <rect x="348" y="277" width="302" height="218" rx="4" fill="url(#die)" stroke="#506e96"/>
 <rect x="348" y="277" width="302" height="218" fill="url(#grid)"/>
 <path d="M348 329h302M348 442h302M400 277v218M600 277v218" stroke="#7090ba" stroke-opacity=".19"/>
-<path d="M369 297h42M369 297v26M630 297h-30M630 297v26M369 475h30M369 475v-26M630 475h-42M630 475v-26" stroke="#87bbff" stroke-width="2"/>
-<path d="M349 277h301v218" stroke="#80b7ff" stroke-width="2" opacity=".8"/>
-<path d="M349 277h301v218" stroke="#80b7ff" stroke-width="7" opacity=".5" filter="url(#light)"/>
-<text x="499" y="381" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="39" letter-spacing="-1.5" fill="#dce3ed">DevOops<tspan fill="#70aeff">.</tspan></text>
+<path d="M369 297h42M369 297v26M630 297h-30M630 297v26M369 475h30M369 475v-26M630 475h-42M630 475v-26" stroke="#6384b8" stroke-width="2"/>
+<path d="M349 277h301v218" stroke="#3c68a7" stroke-width="2" opacity=".8"/>
+<path d="M349 277h301v218" stroke="#3c68a7" stroke-width="5" opacity=".22" filter="url(#light)"/>
+<text x="499" y="381" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="39" letter-spacing="-1.5" fill="#dce3ed">DevOops<tspan fill="#6089c4">.</tspan></text>
 <text x="499" y="411" text-anchor="middle" font-family="monospace" font-size="10" letter-spacing="6" fill="#86a0c2">GPU COMPUTE CORE</text>
 <text x="499" y="460" text-anchor="middle" font-family="monospace" font-size="6" letter-spacing="3" fill="#586e8a">DISTRIBUTED / CHECKPOINT / RECOVERY</text>
 
@@ -208,9 +208,9 @@
 <circle cx="321" cy="520" r="5" fill="#141a22" stroke="#98a2b0"/><path d="M318 520h6" stroke="#98a2b0"/>
 <circle cx="677" cy="251" r="5" fill="#141a22" stroke="#98a2b0"/><path d="M674 251h6" stroke="#98a2b0"/>
 <circle cx="677" cy="520" r="5" fill="#141a22" stroke="#98a2b0"/><path d="M674 520h6" stroke="#98a2b0"/>
-<circle cx="196" cy="220" r="4" fill="#78b2ff"/><circle cx="196" cy="220" r="10" fill="#78b2ff" opacity=".7" filter="url(#light)"/>
-<circle cx="790" cy="220" r="4" fill="#78b2ff"/><circle cx="790" cy="220" r="10" fill="#78b2ff" opacity=".7" filter="url(#light)"/>
-<circle cx="210" cy="548" r="4" fill="#78b2ff"/><circle cx="210" cy="548" r="10" fill="#78b2ff" opacity=".7" filter="url(#light)"/>
-<circle cx="792" cy="548" r="4" fill="#78b2ff"/><circle cx="792" cy="548" r="10" fill="#78b2ff" opacity=".7" filter="url(#light)"/>
+<circle cx="196" cy="220" r="4" fill="#4775af"/><circle cx="196" cy="220" r="10" fill="#4775af" opacity=".3" filter="url(#light)"/>
+<circle cx="790" cy="220" r="4" fill="#4775af"/><circle cx="790" cy="220" r="10" fill="#4775af" opacity=".3" filter="url(#light)"/>
+<circle cx="210" cy="548" r="4" fill="#4775af"/><circle cx="210" cy="548" r="10" fill="#4775af" opacity=".3" filter="url(#light)"/>
+<circle cx="792" cy="548" r="4" fill="#4775af"/><circle cx="792" cy="548" r="10" fill="#4775af" opacity=".3" filter="url(#light)"/>
 <text x="208" y="588" font-family="monospace" font-size="8" letter-spacing="3" fill="#768aa5">DEV-CORE / 01</text><text x="735" y="588" font-family="monospace" font-size="7" fill="#6a7d95">REV 1.0</text>
 </g></svg>

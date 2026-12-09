@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { BrandLogo } from '@/shared/ui/BrandLogo';
 import '@/shared/ui/topBar.css';
 import './landing.css';
@@ -6,6 +5,45 @@ import './landing.css';
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
+
+const STACK_ICONS: Record<string, string> = {
+  "Kubernetes": "kubernetes",
+  "AWS EKS": "amazoneks",
+  "PyTorch": "pytorch",
+  "CUDA": "nvidia",
+  "NVIDIA DCGM": "nvidia",
+  "Docker": "docker",
+  "NGINX": "nginx",
+  "Traefik": "traefikproxy",
+  "Apache Kafka": "apachekafka",
+  "PostgreSQL": "postgresql",
+  "Amazon DynamoDB": "amazondynamodb",
+  "Amazon S3": "amazons3",
+  "HashiCorp Vault": "vault",
+  "Terraform": "terraform",
+  "Ansible": "ansible",
+  "Argo CD": "argo",
+  "GitHub Actions": "githubactions",
+  "Helm": "helm",
+  "Proxmox": "proxmox",
+  "pfSense": "pfsense",
+  "AWS Site-to-Site VPN": "amazonaws",
+  "Cloudflare": "cloudflare",
+  "Prometheus": "prometheus",
+  "Grafana": "grafana",
+  "Mimir": "grafana",
+  "Loki": "grafana",
+  "Tempo": "grafana",
+  "Alertmanager": "prometheus",
+  "OpenTelemetry": "opentelemetry",
+  "Fluent Bit": "fluentbit",
+  "Go": "go",
+  "Gin": "gin",
+  "React": "react",
+  "TypeScript": "typescript",
+  "Vite": "vite",
+  "Python": "python"
+};
 
 const STACK_ROWS = [
   ['Kubernetes', 'AWS EKS', 'PyTorch', 'CUDA', 'NVIDIA DCGM', 'Kueue', 'MultiKueue', 'JobSet', 'Docker', 'NGINX', 'Traefik', 'Calico', 'cert-manager'],
@@ -28,7 +66,6 @@ const FLOW = [
 ];
 
 export function LandingPage() {
-  const [stackPaused, setStackPaused] = useState(false);
   return <div className="landing">
     <a className="landing-skip" href="#landing-main">본문으로 건너뛰기</a>
     <header className="landing-header">
@@ -46,24 +83,38 @@ export function LandingPage() {
           <h1 id="landing-title">빠른 장애 감지<br /><span>신속한 학습 복구</span></h1>
           <p className="landing-hero-description">DevOops와 함께 신속한 장애 복구를 경험하세요</p>
           <p className="landing-hero-detail">멀티 클러스터 GPU 학습부터 체크포인트 기반 재개까지.<br className="landing-desktop-break" /> DevOops가 멈춘 학습을 다시 이어갑니다</p>
-          <div className="landing-hero-actions"><a className="landing-button landing-button-primary" href="/trainings/new">학습 시작하기 <Arrow /></a><a className="landing-text-link" href="#platform">플랫폼 살펴보기 <span>↓</span></a></div>
+          <div className="landing-hero-actions"><a className="landing-button landing-button-primary" href="/trainings/new">학습 시작하기 <Arrow /></a></div>
           <div className="landing-hero-footnote"><span>GPU TRAINING</span><i /><span>CHECKPOINT</span><i /><span>FAILOVER</span></div>
         </div>
         <div className="landing-hero-art">
           <div className="landing-art-glow" />
           <div className="landing-orbit landing-orbit-one" /><div className="landing-orbit landing-orbit-two" />
           <span className="landing-art-coordinate">DEV / GPU-CORE / 001</span>
-          <img className="landing-gpu-image" src="/images/devoops-gpu.svg" width="1000" height="820" fetchPriority="high" alt="파란색 회로와 메탈 GPU 코어를 형상화한 DevOops GPU 보드 일러스트" />
+          <img className="landing-gpu-image" src="/images/devoops-gpu.svg?v=navy-20261209" width="1000" height="820" fetchPriority="high" alt="파란색 회로와 메탈 GPU 코어를 형상화한 DevOops GPU 보드 일러스트" />
           <div className="landing-art-label"><span className="landing-signal" /><div><strong>ENGINEERED TO CONTINUE</strong><span>학습의 흐름을 지키는 인프라</span></div><span className="landing-art-cross">+</span></div>
           <div className="landing-art-bottom"><span>DISTRIBUTED BY DESIGN</span><span>01 — ∞</span></div>
         </div>
       </section>
 
-      <section className={`landing-stack${stackPaused ? ' landing-stack-paused' : ''}`} aria-label="프로젝트 기술 스택">
-        <div className="landing-stack-heading landing-width"><span className="landing-stack-label">POWERED BY</span><button className="landing-stack-toggle" type="button" aria-pressed={stackPaused} aria-label={stackPaused ? '기술 스택 자동 스크롤 재생' : '기술 스택 자동 스크롤 일시 정지'} onClick={() => setStackPaused(value => !value)}>{stackPaused ? '재생' : '일시 정지'}</button></div>
-        <div className="landing-stack-marquee">{STACK_ROWS.map((row, index) => <div className={`landing-stack-row landing-stack-row-${index + 1}`} key={index}>
-          <div className="landing-stack-track">{[0, 1].map(copy => <ul className="landing-stack-group" key={copy} aria-hidden={copy === 1 ? true : undefined}>{row.map(name => <li className="landing-stack-tech" key={name}><span className="landing-stack-dot" aria-hidden="true" />{name}</li>)}</ul>)}</div>
-        </div>)}</div>
+      <section className="landing-overview landing-width" aria-labelledby="overview-title">
+        <div className="landing-overview-heading"><div><p className="landing-eyebrow">THE DEVOOPS PLATFORM</p><h2 id="overview-title">학습부터 복구까지, 하나의 흐름으로</h2></div><span className="landing-overview-environment">ON-PREMISE × AWS EKS</span></div>
+        <div className="landing-overview-panel">
+          <ol className="landing-overview-pipeline" aria-label="GPU 학습 흐름">
+            <li><span className="landing-overview-step">01 / SUBMIT</span><h3>학습 요청</h3><p>모델 · 데이터 · 학습 코드</p><span className="landing-overview-tech">Web Console · API</span></li>
+            <li><span className="landing-overview-step">02 / SCHEDULE</span><h3>GPU 배치</h3><p>작업에 맞는 자원과 클러스터 선택</p><span className="landing-overview-tech">Kueue · MultiKueue · JobSet</span></li>
+            <li><span className="landing-overview-step">03 / TRAIN</span><h3>분산 학습</h3><p>온프레미스와 EKS에서 실행</p><span className="landing-overview-tech">Kubernetes · PyTorch</span></li>
+            <li><span className="landing-overview-step">04 / SAVE</span><h3>체크포인트 보관</h3><p>학습 상태 저장 · 승인본 관리</p><span className="landing-overview-tech">Amazon S3 · DynamoDB</span></li>
+          </ol>
+          <div className="landing-overview-recovery"><div className="landing-overview-recovery-heading"><span className="landing-signal" aria-hidden="true" /><strong>장애가 발생하면</strong><span>종료 확인 후, 승인 지점에서 재개</span></div>
+            <ol aria-label="장애복구 흐름">
+              <li><span>감지 · 원인 분류</span><small>GPU · 노드 · 학습 신호 → Kafka</small></li>
+              <li><span>이전 실행 종료 확인</span><small>복구 컨트롤러 · Relocator</small></li>
+              <li><span>승인본 복원 · 학습 재개</span><small>새 세대 실행 · 진행 확인</small></li>
+            </ol>
+            <p className="landing-overview-safety">종료 증거가 부족하면 복구를 보류해 이중 실행을 방지합니다</p>
+          </div>
+          <div className="landing-overview-foundation"><p><span>OBSERVABILITY</span> Prometheus · Grafana · Loki</p><p><span>SECURITY & OPERATIONS</span> Vault · 세대 펜싱 · GitOps</p></div>
+        </div>
       </section>
 
       <section id="platform" className="landing-platform landing-width landing-section" aria-labelledby="platform-title">
@@ -76,7 +127,7 @@ export function LandingPage() {
       </section>
 
       <section id="recovery" className="landing-recovery" aria-labelledby="recovery-title"><div className="landing-width landing-section landing-recovery-grid">
-        <div><p className="landing-eyebrow">02 / RECOVERY, WITH REASON</p><h2 id="recovery-title">학습이 멈춰도,<br /><span>처음부터 다시 하지 않도록.</span></h2><p className="landing-recovery-description">장애 원인을 확인하고, 이전 실행을 정리한 뒤 저장된 학습 상태에서 다시 시작합니다.</p><ol className="landing-flow">{FLOW.map((item, index) => <li key={item.code}><span className="landing-flow-index">0{index + 1}</span><div><h3>{item.title}</h3><p>{item.text}</p></div></li>)}</ol></div>
+        <div><p className="landing-eyebrow">02 / RECOVERY, WITH REASON</p><h2 id="recovery-title">학습이 멈춰도,<br /><span>처음부터 다시 하지 않도록</span></h2><p className="landing-recovery-description">장애 원인을 확인하고, 이전 실행을 정리한 뒤 저장된 학습 상태에서 다시 시작합니다.</p><ol className="landing-flow">{FLOW.map((item, index) => <li key={item.code}><span className="landing-flow-index">0{index + 1}</span><div><h3>{item.title}</h3><p>{item.text}</p></div></li>)}</ol></div>
         <div className="landing-system" aria-label="체크포인트 기반 복구 흐름 예시">
           <div className="landing-system-header"><span>SYSTEM / RECOVERY SEQUENCE</span><span>구성 예시</span></div>
           <div className="landing-system-cluster"><div className="landing-system-node"><span>WORKER / A</span><div className="landing-node-slots"><i /><i /><i /><i /></div><strong>학습 실행</strong></div><span className="landing-system-connector" aria-hidden="true">↘</span><div className="landing-system-store"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><ellipse cx="24" cy="11" rx="16" ry="6" /><path d="M8 11v25c0 8 32 8 32 0V11M8 23c0 8 32 8 32 0" /></svg><span>APPROVED<br />CHECKPOINT</span></div></div>
@@ -91,6 +142,11 @@ export function LandingPage() {
       </section>
 
       <section className="landing-final landing-width" aria-labelledby="landing-final-title"><div className="landing-final-grid" aria-hidden="true" /><p className="landing-eyebrow">YOUR NEXT STEP STARTS HERE</p><h2 id="landing-final-title">GPU 학습을,<br />DevOops에서</h2><a className="landing-button landing-button-primary" href="/trainings/new">학습 시작하기 <Arrow /></a></section>
+      <section className="landing-stack" aria-label="프로젝트 기술 스택">
+        <div className="landing-stack-marquee">{STACK_ROWS.map((row, index) => <div className={`landing-stack-row landing-stack-row-${index + 1}`} key={index}>
+          <div className="landing-stack-track">{[0, 1].map(copy => <ul className="landing-stack-group" key={copy} aria-hidden={copy === 1 ? true : undefined}>{row.map(name => <li className="landing-stack-tech" key={name}>{STACK_ICONS[name] ? <svg className="landing-stack-logo" viewBox="0 0 24 24" aria-hidden="true"><use href={`/images/stack-icons.svg#${STACK_ICONS[name]}`} /></svg> : <span className="landing-stack-dot" aria-hidden="true" />}{name}</li>)}</ul>)}</div>
+        </div>)}</div>
+      </section>
     </main>
     <footer className="landing-footer landing-width"><BrandLogo mode="dark" /><p>GPU TRAINING. BUILT TO CONTINUE.</p><div><a href="https://github.com/DevOops-Team" target="_blank" rel="noreferrer">GitHub <Arrow diagonal /></a></div></footer>
   </div>;
