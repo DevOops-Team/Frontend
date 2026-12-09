@@ -169,6 +169,7 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
 }
 
 export function App() {
+  const [adminView, setAdminView] = useState<'recovery' | 'users'>('recovery');
   const [jobs, setJobs] = useState<Job[]>([]);
   const [listError, setListError] = useState('');
   const route = parseRoute(usePathname());
@@ -198,9 +199,19 @@ export function App() {
 
   if (route.name === 'register') return <RegisterPage />;
 
-  if (route.name === 'admin') return <Theme theme={neutralTheme} mode={theme}>
-    <OperatorGate><div className="admin-theme-control"><ThemeToggle /></div><main className="admin-standalone"><AdminPage /></main></OperatorGate>
-  </Theme>;
+  if (route.name === 'admin') {
+    const adminSideNav = <SideNav aria-label="운영자 메뉴" footer={<VStack gap={3} paddingInline={2}><ThemeToggle /></VStack>}>
+      <div className="workspace-menu-items">
+        <SideNavItem label="장애복구 관리" icon={GridIcon} isSelected={adminView === 'recovery'} onClick={() => setAdminView('recovery')} />
+        <SideNavItem label="사용자 관리" icon={<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>} isSelected={adminView === 'users'} onClick={() => setAdminView('users')} />
+      </div>
+    </SideNav>;
+    return <Theme theme={neutralTheme} mode={theme}>
+      <OperatorGate workspace><AppShell height="fill" sideNav={adminSideNav}>
+        {adminView === 'recovery' ? <AdminPage /> : <div className="training-overview-page"><header className="training-overview-header"><div className="training-overview-intro"><Heading level={1}>사용자 관리</Heading></div></header><div className="training-overview-content"><Card padding={5}><VStack gap={2}><Heading level={2}>사용자 계정</Heading><Text color="secondary">사용자 조회·권한 변경 기능은 준비 중입니다.</Text></VStack></Card></div></div>}
+      </AppShell></OperatorGate>
+    </Theme>;
+  }
 
   const sideNav = <SideNav
     aria-label="주 메뉴"

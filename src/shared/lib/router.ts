@@ -40,8 +40,20 @@ const EVENT = 'devoops:navigate';
 export function navigate(path: string, { replace = false } = {}) {
   if (path === window.location.pathname) return;
   if (replace) window.history.replaceState(null, '', path);
-  else window.history.pushState(null, '', path);
+  else window.history.pushState({ devoopsPreviousPath: window.location.pathname + window.location.search + window.location.hash }, '', path);
   window.dispatchEvent(new Event(EVENT));
+}
+
+// Only traverse app-created history; a direct/external entry falls back inside DevOops.
+export function goBack(fallback = PATHS.list) {
+  const previous: unknown = window.history.state?.devoopsPreviousPath;
+  if (typeof previous === 'string' && previous.startsWith('/') && !previous.startsWith('//')
+      && previous !== window.location.pathname + window.location.search + window.location.hash
+      && window.history.length > 1) {
+    window.history.back();
+    return;
+  }
+  navigate(fallback, { replace: true });
 }
 
 function subscribe(onChange: () => void) {
