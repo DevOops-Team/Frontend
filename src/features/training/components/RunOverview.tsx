@@ -64,7 +64,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
         <HStack gap={4} vAlign="end" wrap="wrap">
           <StackItem size="fill">
             <VStack gap={1}>
-              <HStack><Button label="학습 목록" variant="ghost" size="sm" icon={<Icon name="back" size={16} />} onClick={onBack} /></HStack>
+              <HStack><span className="run-back-action"><Button label="학습 목록" variant="ghost" size="sm" icon={<Icon name="back" size={14} />} onClick={onBack} /></span></HStack>
               <Heading level={1} maxLines={1}><span title={job.name}>{job.name}</span></Heading>
             </VStack>
           </StackItem>
