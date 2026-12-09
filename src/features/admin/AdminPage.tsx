@@ -35,7 +35,7 @@ export function AdminPage(){
  useEffect(()=>{if(selected&&selected.type!=='recovery.held')detail.current?.scrollIntoView?.({block:'start'});},[selected]);
  const selectedDisplay=selected?describeIncident(selected):null;
  const clearDetail=()=>{setSelected(null);setGPUJob(null);};
- return <Layout height="fill" contentWidth={1440} header={<LayoutHeader hasDivider>
+ return <Layout height="fill" contentWidth={1440} header={<LayoutHeader>
   <Heading level={1}>장애·복구 관리</Heading>
  </LayoutHeader>} content={<LayoutContent><div className="admin-dashboard">
   <GPUOverview onClusterChange={()=>setGPUJob(null)} onOpenJob={job=>{setSelected(null);setGPUJob(job);}} />
