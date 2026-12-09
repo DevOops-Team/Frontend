@@ -340,3 +340,106 @@
   .landing-layer-label>span { width:20px; height:20px; }.landing-layer-label>strong { font-size:10px; }
   .landing-layers-header { font-size:9px; }
 }
+
+/* Kafka-centered circular topology; small database marks represent event data. */
+.landing-kafka-map { min-height:600px; position:relative; isolation:isolate; margin-top:18px; }
+.landing-kafka-map::before { content:''; position:absolute; inset:12% 24% 22%; background:radial-gradient(ellipse,#5d8ec31a,transparent 70%); z-index:-1; }
+.landing-kafka-connections { position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
+.landing-kafka-node { position:absolute; width:250px; text-align:center; transform:translate(-50%,-50%); }
+.landing-kafka-train { left:17%; top:22%; }.landing-kafka-monitor { left:83%; top:22%; }.landing-kafka-data { left:17%; top:75%; }.landing-kafka-recovery { left:83%; top:75%; }
+.landing-kafka-orb { width:110px; height:110px; border-radius:50%; margin:0 auto 16px; display:grid; place-items:center; background:linear-gradient(145deg,#264b7290,#101b2caa); border:1px solid #7ea8d655; box-shadow:inset 0 1px #bedbfb20,0 12px 36px #0003; }
+.landing-kafka-orb>svg { width:36px; height:36px; fill:#aecdf1; }
+.landing-kafka-data-orb>svg, .landing-kafka-recovery-orb>svg { fill:none; stroke:#aecdf1; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+.landing-kafka-node>span { display:block; color:#9ab7d9; font:10px/1.7 ui-monospace,monospace; letter-spacing:1px; }
+.landing-kafka-node h3 { margin-top:7px; font-size:20px; letter-spacing:-.6px; }
+.landing-kafka-node p { margin-top:10px; font-size:15px; line-height:1.75; color:#bac5d3; }
+.landing-kafka-node small { display:block; margin-top:10px; color:#92abc9; font-size:11px; line-height:1.7; }
+.landing-kafka-hub { position:absolute; left:50%; top:43%; width:270px; transform:translate(-50%,-50%); text-align:center; }
+.landing-kafka-hub-orb { width:190px; height:190px; margin-inline:auto; border:1px solid #90b8e7aa; border-radius:50%; background:radial-gradient(circle at 35% 22%,#527eac80,#192d4790 70%); display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 0 0 12px #7c9cbd09,0 0 0 25px #7c9cbd04,0 22px 60px #0004; }
+.landing-kafka-hub-orb svg { width:49px; height:49px; fill:#d1e4ff; margin-bottom:12px; }
+.landing-kafka-hub-orb strong { color:#f2edf8; font-size:23px; font-weight:650; letter-spacing:-.7px; }
+.landing-kafka-hub-orb>span { color:#a6c3e9; font:10px ui-monospace,monospace; letter-spacing:2px; margin-top:7px; }
+.landing-kafka-hub>p { margin-top:23px; font-size:16px; font-weight:600; color:#d3e3f7; }
+.landing-kafka-topics { margin-top:10px; display:flex; flex-direction:column; gap:5px; color:#a0b6d1; font:11px/1.6 ui-monospace,monospace; }
+.landing-kafka-packet { position:absolute; color:#9bb8d7; width:23px; height:23px; padding:3px; background:#0b1018; }
+.landing-kafka-packet svg { width:100%; height:100%; stroke:currentColor; stroke-width:1.5; }
+.landing-kafka-packet-1 { left:32%; top:23%; transform:rotate(-20deg); }.landing-kafka-packet-2 { right:32%; top:23%; transform:rotate(20deg); }
+.landing-kafka-packet-3 { left:31%; top:61%; transform:rotate(20deg); }.landing-kafka-packet-4 { right:31%; top:61%; transform:rotate(-20deg); }
+.landing-kafka-caption { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; border-block:1px solid #42618444; padding-block:22px; margin-top:10px; }
+.landing-kafka-caption p { color:#bac5d3; font-size:14px; line-height:1.8; }
+.landing-kafka-caption span { display:block; color:#8eadd4; font:10px/1.7 ui-monospace,monospace; letter-spacing:1px; margin-bottom:7px; }
+@media(max-width:900px) {
+  .landing-kafka-map { min-height:0; display:grid; grid-template-columns:1fr 1fr; gap:32px 24px; padding-block:24px; }
+  .landing-kafka-connections,.landing-kafka-packet { display:none; }
+  .landing-kafka-node,.landing-kafka-hub { position:static; width:auto; transform:none; }
+  .landing-kafka-train { order:0; }.landing-kafka-monitor { order:1; }.landing-kafka-hub { order:2; grid-column:1 / -1; padding-block:14px; border-block:1px dashed #6990ba33; }.landing-kafka-data { order:3; }.landing-kafka-recovery { order:4; }
+  .landing-kafka-node h3 { font-size:18px; }.landing-kafka-node p { font-size:14px; }
+  .landing-kafka-caption { grid-template-columns:1fr; gap:18px; }
+}
+@media(max-width:480px) {
+  .landing-kafka-map { gap:26px 12px; }
+  .landing-kafka-orb { width:86px; height:86px; }
+  .landing-kafka-node h3 { font-size:16px; }.landing-kafka-node p { font-size:13px; }.landing-kafka-node small { font-size:10px; }
+  .landing-kafka-hub-orb { width:165px; height:165px; }
+}
+
+/* Tighter exploded layers with aligned callouts and clear connecting lines. */
+.landing-layers-list { margin-top:25px; }
+.landing-layer-row { min-height:76px; grid-template-columns:112px minmax(125px,1fr) minmax(140px,1.05fr); }
+.landing-layer-disc { height:76px; }
+.landing-layer-disc svg { height:104px; filter:drop-shadow(0 6px 9px #10081b30); }
+.landing-layer-row-1 .landing-layer-disc svg { width:68%; }
+.landing-layer-row-2 .landing-layer-disc svg { width:79%; }
+.landing-layer-row-3 .landing-layer-disc svg { width:90%; }
+.landing-layer-label { background:linear-gradient(110deg,#c5a3ed14,transparent); border-color:#bfa0de66; }
+.landing-layer-label::after { width:48px; border-color:#bca0db66; }
+.landing-layer-row-2 .landing-layer-label::after { width:36px; }
+.landing-layer-row-3 .landing-layer-label::after { width:24px; }
+.landing-layer-row-4 .landing-layer-label::after { width:12px; }
+.landing-layer-description { position:relative; padding:10px 0 10px 13px; border:0; border-left:1px solid #bfa0de55; border-radius:0; background:none; }
+.landing-layer-description::before { content:''; position:absolute; right:100%; top:50%; width:48px; border-top:1px solid #bca0db66; }
+.landing-layer-row-2 .landing-layer-description::before { width:36px; }
+.landing-layer-row-3 .landing-layer-description::before { width:24px; }
+.landing-layer-row-4 .landing-layer-description::before { width:12px; }
+.landing-layer-description p { margin-top:0; font-size:13px; line-height:1.7; color:#c4cbd6; }
+.landing-layers-safety { margin-top:24px !important; }
+@media(max-width:1100px) and (min-width:761px) {
+  .landing-layer-row { grid-template-columns:94px minmax(80px,1fr) minmax(112px,1.1fr); gap:8px; }
+  .landing-layer-description { padding-left:10px; }.landing-layer-description p { font-size:12px; }
+}
+@media(max-width:760px) {
+  .landing-layer-row { grid-template-columns:100px minmax(80px,1fr) minmax(105px,1.1fr); gap:8px; }
+  .landing-layer-description { padding-left:10px; }.landing-layer-description p { font-size:12px; }
+  .landing-layer-label::after,.landing-layer-description::before { max-width:32px; }
+}
+@media(max-width:380px) {
+  .landing-layer-row { grid-template-columns:88px minmax(60px,1fr) minmax(100px,1.1fr); gap:6px; }
+  .landing-layer-label::after,.landing-layer-description::before { max-width:22px; }
+}
+
+/* Frost the route lines behind labels while keeping the text itself sharp. */
+.landing-kafka-node-copy { padding:12px 14px; border-radius:12px; background:linear-gradient(145deg,#080c12bf,#080c1275); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); position:relative; }
+.landing-kafka-node-copy>span { display:block; color:#9ab7d9; font:10px/1.7 ui-monospace,monospace; letter-spacing:1px; }
+.landing-kafka-hub>p { display:table; margin:20px auto 0; padding:7px 12px; border-radius:8px; background:#080c1280; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+@media(max-width:900px) { .landing-kafka-node-copy { background:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding:6px; } }
+
+/* Separate the section heading from the diagram and anchor routes to orb centers. */
+.landing-overview-heading { margin-bottom:48px; }
+.landing-kafka-map { margin-top:0; }
+@media(min-width:901px) {
+  .landing-kafka-map { min-height:650px; }
+  .landing-kafka-connections { height:560px; }
+  .landing-kafka-node { transform:translateX(-50%); }
+  .landing-kafka-train,.landing-kafka-monitor { top:35px; }
+  .landing-kafka-data,.landing-kafka-recovery { top:345px; }
+  .landing-kafka-hub { top:250px; }
+  .landing-kafka-packet-1,.landing-kafka-packet-2 { top:138px; }
+  .landing-kafka-packet-3,.landing-kafka-packet-4 { top:348px; }
+}
+@media(max-width:900px) { .landing-overview-heading { margin-bottom:32px; } }
+
+/* Kafka alone uses a purple hub and matching route accents; its copy stays white. */
+.landing-kafka-hub-orb { border-color:#c09be7a6; background:radial-gradient(circle at 35% 22%,#9b73c77a,#38234980 70%); box-shadow:0 0 0 12px #b295d40c,0 0 0 25px #b295d406,0 22px 60px #12081e55; }
+.landing-kafka-hub-orb svg { fill:#f2edf8; }
+.landing-kafka-hub-orb>span { color:#e8dff2; }
+.landing-kafka-hub>p { color:#f0eaf6; }
