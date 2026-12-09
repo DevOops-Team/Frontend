@@ -1,8 +1,8 @@
-.sidebar-theme-toggle { display:inline-flex; align-items:center; gap:4px; padding:4px; border:1px solid #d0d7e2; border-radius:10px; background:#f3f5f8; }
+.sidebar-theme-toggle { display:inline-flex; align-items:center; gap:4px; padding:4px; border:0; border-radius:10px; background:transparent; }
 .sidebar-theme-toggle button { display:grid; place-items:center; width:36px; height:34px; padding:7px; border:0; border-radius:7px; background:transparent; color:#667085; cursor:pointer; }
 .sidebar-theme-toggle button[aria-pressed="true"] { background:#fff; color:#175cd3; box-shadow:0 1px 4px #10182815; }
 .sidebar-theme-toggle button:focus-visible { outline:2px solid #6693dd; outline-offset:2px; }
-[data-theme="dark"] .sidebar-theme-toggle { background:#111820; border-color:#344054; }
+[data-theme="dark"] .sidebar-theme-toggle { background:transparent; border:0; }
 [data-theme="dark"] .sidebar-theme-toggle button { color:#a1adbd; }
 [data-theme="dark"] .sidebar-theme-toggle button[aria-pressed="true"] { background:#253044; color:#bcd3ff; }
 .admin-theme-control { position:fixed; bottom:20px; left:20px; z-index:30; }
