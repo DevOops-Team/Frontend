@@ -1,6 +1,5 @@
 import './runOverview.css';
 import { useEffect, useState } from 'react';
-import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -63,8 +62,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
           <StackItem size="fill">
             <VStack gap={1}>
               <HStack><span className="run-back-action"><Button label="학습 목록" variant="ghost" size="sm" icon={<Icon name="back" size={14} />} onClick={onBack} /></span></HStack>
-              <div className="run-job-name"><Heading level={1} maxLines={1}><span title={job.name}>{job.name}</span></Heading></div>
-              <HStack gap={2} vAlign="center" wrap="wrap"><Badge variant="neutral" label={job.strategy.toUpperCase()} />{job.finetune === 'qlora' && <Badge variant="neutral" label="QLoRA" />}<Badge variant="neutral" label={`GPU ${job.gpus}개`} /><StateBadge state={state} label={STATUS_LABEL[job.status]} /></HStack>
+              <div className="run-heading-line"><div className="run-job-name"><Heading level={1} maxLines={1}><span title={job.name}>{job.name}</span></Heading></div><HStack gap={2} vAlign="center" wrap="wrap"><StateBadge state={state} label={STATUS_LABEL[job.status]} /></HStack></div>
             </VStack>
           </StackItem>
           <HStack gap={2} vAlign="center">
@@ -114,13 +112,13 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
                 <section className="run-settings-group"><h3>데이터 · 체크포인트</h3><MetadataList>
                   <MetadataListItem label="업로드 위치"><Text type="code">{cfg?.dataset.uri ?? '-'}</Text></MetadataListItem>
                   {cfg ? <MetadataListItem label="체크포인트 간격">{(cfg.checkpoint_policy.every_steps ?? 0) > 0
-                    ? <span title="고정 step 간격 (GPU-298)">{cfg.checkpoint_policy.every_steps} step마다</span>
-                    : <span title={`τ = √(2 · ${cfg.checkpoint_policy.estimated_save_seconds}s · ${cfg.checkpoint_policy.mtbf_seconds}s)`}>{formatDuration(cfg.checkpoint_policy.interval_seconds)}마다</span>}</MetadataListItem> : null}
+                    ? <span title="고정 step 간격 (GPU-298)">{cfg.checkpoint_policy.every_steps} step</span>
+                    : <span title={`τ = √(2 · ${cfg.checkpoint_policy.estimated_save_seconds}s · ${cfg.checkpoint_policy.mtbf_seconds}s)`}>{formatDuration(cfg.checkpoint_policy.interval_seconds)}</span>}</MetadataListItem> : null}
                   {cfg ? <MetadataListItem label="체크포인트 형식">{cfg.checkpoint_format}</MetadataListItem> : null}
                 </MetadataList></section>
               </div>
-              <Heading level={3}>작업 파일</Heading>
-              <FileList label="작업 파일" preview="modal" files={files} load={(name) => jobFile(job.id, files.find((f) => f.name === name)?.kind ?? 'code', name)} />
+              <section className="run-settings-group run-settings-files"><h3>작업 파일</h3>
+              <FileList label="작업 파일" preview="modal" files={files} load={(name) => jobFile(job.id, files.find((f) => f.name === name)?.kind ?? 'code', name)} /></section>
             </VStack>
           </Card>
           {!isWide && history}

@@ -86,3 +86,5 @@ body :is(code, pre, kbd, samp) * {
 [data-theme="dark"] .training-workspace [aria-labelledby="run-progress-title"] dt,
 [data-theme="dark"] .training-workspace [aria-labelledby="run-progress-title"] dt *,
 [data-theme="dark"] .training-workspace .run-settings-group h3 { color:#f8fafc; }
+
+[data-theme="light"] .training-new-action>button { background:#175cd3; border-color:#175cd3; color:#fff; }[data-theme="light"] .training-new-action>button:hover { background:#144fb5; border-color:#144fb5; }
