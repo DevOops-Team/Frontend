@@ -248,9 +248,9 @@
 @media(max-width:760px) { .landing-footer>.landing-footer-content { padding-block:36px 24px; }.landing-footer-main { grid-template-columns:1fr 1fr; gap:32px 20px; }.landing-footer-brand,.landing-footer-project { grid-column:1 / -1; }.landing-footer-bottom { align-items:flex-start; flex-direction:column; margin-top:30px; gap:12px; } }
 
 /* Low-saturation cards: lighter slate blue, deeper navy, muted indigo purple. */
-.landing-feature:nth-child(1) { background:linear-gradient(145deg,#1e2b3a,#16202c 85%); box-shadow:inset 0 2px #637b9666; }
-.landing-feature:nth-child(2) { background:linear-gradient(145deg,#172334,#111a26 85%); box-shadow:inset 0 2px #4f6c8f66; }
-.landing-feature:nth-child(3) { background:linear-gradient(145deg,#292235,#1c1726 85%); box-shadow:inset 0 2px #8c779c66; }
+.landing-feature:nth-child(1) { background:linear-gradient(145deg,rgba(151,188,226,.14),rgba(151,188,226,.025) 85%); box-shadow:inset 0 2px #90afd333; }
+.landing-feature:nth-child(2) { background:linear-gradient(145deg,rgba(100,139,185,.10),rgba(100,139,185,.015) 85%); box-shadow:inset 0 2px #718faf2e; }
+.landing-feature:nth-child(3) { background:linear-gradient(145deg,rgba(182,151,210,.12),rgba(182,151,210,.02) 85%); box-shadow:inset 0 2px #b499cf33; }
 .landing-feature:nth-child(1) .landing-kicker { color:#b8c8dc; }
 .landing-feature:nth-child(2) .landing-kicker { color:#a6bad5; }
 .landing-feature:nth-child(2) .landing-feature-top svg { stroke:#9baec8; }
