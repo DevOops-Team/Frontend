@@ -542,3 +542,8 @@
 .landing-nav-logout:disabled { opacity:.6; cursor:wait; }
 .landing-auth-error { color:#ffc6cc; font-size:12px; line-height:1.6; max-width:210px; }
 @media(max-width:760px) { .landing-nav-console,.landing-nav-logout { padding:10px 12px; font-size:12px; gap:8px; }.landing-nav-actions { flex-wrap:wrap; justify-content:flex-end; } }
+
+/* Let the copyright strip span the viewport independently of the content width. */
+.landing-footer>.landing-footer-content { padding-bottom:42px; }
+.landing-footer>.landing-footer-bottom { width:100%; margin:0; padding:24px 28px; display:flex; align-items:center; justify-content:space-between; gap:18px; border-top:1px solid #263044; box-sizing:border-box; }
+@media(max-width:760px) { .landing-footer>.landing-footer-content { padding-bottom:30px; }.landing-footer>.landing-footer-bottom { padding:22px 20px; align-items:flex-start; flex-direction:column; gap:12px; } }
