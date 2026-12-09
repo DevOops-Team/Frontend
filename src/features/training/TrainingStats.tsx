@@ -21,7 +21,7 @@ export function TrainingStats({ total, completed, active }: { total: number; com
       <div className="training-stat-footnote">전체 학습 대비 완료율 {completionRate}%</div>
     </section>
     <section className="training-stat training-stat-active" aria-label="진행 중인 학습 통계">
-      <div className="training-stat-heading"><span>진행 중인 학습</span><span className="training-stat-symbol" aria-hidden="true">↗</span></div>
+      <div className="training-stat-heading"><span>진행 중인 학습</span><span className="training-stat-symbol" aria-hidden="true"><span className={'training-stat-loading' + (active > 0 ? ' is-active' : '')} /></span></div>
       <div className="training-stat-body"><div><strong className="training-stat-value">{active.toLocaleString()}<small>개</small></strong><p>대기 · 실행 · 복구 · 업로드</p></div>
         <div className="training-stat-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle className="training-stat-track" cx="50" cy="50" r="39"/><circle className="training-stat-fill" cx="50" cy="50" r="39" pathLength="100" strokeDasharray={activeRate + ' 100'} transform="rotate(-90 50 50)"/></svg><span>{activeRate}<small>%</small></span></div>
       </div>
