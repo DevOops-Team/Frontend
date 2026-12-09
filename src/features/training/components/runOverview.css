@@ -16,3 +16,13 @@
 [aria-labelledby="run-progress-title"] .astryx-step-label { font-weight:600; }
 [aria-labelledby="run-progress-title"] dt, [aria-labelledby="run-progress-title"] dt * { font-weight:650; color:#344054; }
 [data-theme="dark"] [aria-labelledby="run-progress-title"] dt, [data-theme="dark"] [aria-labelledby="run-progress-title"] dt * { color:#d0d5dd; }
+
+.run-settings-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-block:8px 20px; }
+.run-settings-group { min-width:0; padding:20px; border:1px solid #e1e7f0; border-radius:12px; background:#f8fafd; }
+.run-settings-group:last-child { grid-column:1/-1; }
+.run-settings-group h3 { margin:0 0 18px; color:#344054; font-size:14px; font-weight:650; }
+.run-settings-group dd { min-width:0; overflow-wrap:anywhere; word-break:break-word; }
+.run-settings-group dd * { white-space:normal; overflow-wrap:anywhere; }
+[data-theme="dark"] .run-settings-group { border-color:#2c3b50; background:#101a28; }
+[data-theme="dark"] .run-settings-group h3 { color:#d0d5dd; }
+@media(max-width:700px) { .run-settings-grid { grid-template-columns:1fr; }.run-settings-group { padding:16px; } }

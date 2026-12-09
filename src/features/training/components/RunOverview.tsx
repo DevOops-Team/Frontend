@@ -4,7 +4,6 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { HStack, Layout, LayoutContent, StackItem, VStack } from '@astryxdesign/core/Layout';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
@@ -35,7 +34,6 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
   // 인프라 진단 원문은 Admin에서 보고, 사용자 오류는 오른쪽 타임라인에서 확인한다.
   const failure = job.status === 'FAILED' ? '학습을 완료하지 못했습니다. 확인된 사용자 거절 사유는 타임라인에서 볼 수 있습니다.' : undefined;
   const cfg = job.config;
-  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const isWide = useMediaQuery('(min-width: 1100px)');
   const stageStatus = (st: string) => st === 'done' ? 'success' as const : st === 'error' ? 'error' as const : st === 'active' ? 'accent' as const : undefined;
@@ -96,7 +94,31 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
           <TrainedModelPanel job={job} />
           <Card padding={5}>
             <VStack gap={3} as="section" aria-labelledby="run-inputs-title">
-              <HStack vAlign="center"><StackItem size="fill"><Heading level={2} id="run-inputs-title">학습 설정</Heading></StackItem><Button label="상세 보기" variant="secondary" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)} /></HStack>
+              <Heading level={2} id="run-inputs-title">학습 설정</Heading>
+              <div className="run-settings-grid">
+                <section className="run-settings-group"><h3>모델 · 실행</h3><MetadataList>
+                  <MetadataListItem label="학습 모델"><Text type="code">{job.model}</Text></MetadataListItem>
+                  <MetadataListItem label="분산 방식">{job.strategy.toUpperCase()}</MetadataListItem>
+                  <MetadataListItem label="학습 방식">{job.finetune === 'qlora' ? 'QLoRA' : 'Full'}</MetadataListItem>
+                  <MetadataListItem label="사용 GPU">{job.gpus}개</MetadataListItem>
+                  <MetadataListItem label="큐"><Text type="code">{job.queue}</Text></MetadataListItem>
+                  <MetadataListItem label="JobSet"><Text type="code">{job.jobsetName}</Text></MetadataListItem>
+                </MetadataList></section>
+                <section className="run-settings-group"><h3>학습 파라미터</h3>{cfg ? <MetadataList>
+                  <MetadataListItem label="batch_size_per_gpu">{cfg.batch_size_per_gpu}</MetadataListItem>
+                  <MetadataListItem label="steps_per_epoch">{stepsPerEpoch(job) ?? '-'}</MetadataListItem>
+                  <MetadataListItem label="epochs">{cfg.epochs}</MetadataListItem>
+                  <MetadataListItem label="total_steps">{p && p.totalSteps > 0 ? p.totalSteps : '-'}</MetadataListItem>
+                  <MetadataListItem label="learning_rate">{cfg.learning_rate}</MetadataListItem>
+                </MetadataList> : <Text color="secondary">저장된 학습 파라미터가 없습니다.</Text>}</section>
+                <section className="run-settings-group"><h3>데이터 · 체크포인트</h3><MetadataList>
+                  <MetadataListItem label="업로드 위치"><Text type="code">{cfg?.dataset.uri ?? '-'}</Text></MetadataListItem>
+                  {cfg ? <MetadataListItem label="체크포인트 간격">{(cfg.checkpoint_policy.every_steps ?? 0) > 0
+                    ? <span title="고정 step 간격 (GPU-298)">{cfg.checkpoint_policy.every_steps} step마다</span>
+                    : <span title={`τ = √(2 · ${cfg.checkpoint_policy.estimated_save_seconds}s · ${cfg.checkpoint_policy.mtbf_seconds}s)`}>{formatDuration(cfg.checkpoint_policy.interval_seconds)}마다</span>}</MetadataListItem> : null}
+                  {cfg ? <MetadataListItem label="체크포인트 형식">{cfg.checkpoint_format}</MetadataListItem> : null}
+                </MetadataList></section>
+              </div>
               <Heading level={3}>작업 파일</Heading>
               <FileList label="작업 파일" preview="modal" files={files} load={(name) => jobFile(job.id, files.find((f) => f.name === name)?.kind ?? 'code', name)} />
             </VStack>
@@ -107,31 +129,6 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
       {isWide && <aside className="run-overview-timeline" aria-label="타임라인">{history}</aside>}
       </div>
     </div>
-    <Dialog purpose="info" isOpen={settingsOpen} onOpenChange={setSettingsOpen} width={640}>
-      <Layout
-        header={<DialogHeader title="학습 설정" subtitle="실제로 쓰인 값" onOpenChange={setSettingsOpen} />}
-        content={<LayoutContent padding={4}>
-          <MetadataList>
-            <MetadataListItem label="학습 모델"><Text type="code"><span title={job.model}>{job.model}</span></Text></MetadataListItem>
-            <MetadataListItem label="업로드 위치"><Text type="code"><span title={cfg?.dataset.uri}>{cfg?.dataset.uri ?? '-'}</span></Text></MetadataListItem>
-            <MetadataListItem label="분산 방식">{job.strategy.toUpperCase()}</MetadataListItem>
-            <MetadataListItem label="학습 방식">{job.finetune === 'qlora' ? 'QLoRA' : 'Full'}</MetadataListItem>
-            <MetadataListItem label="사용 GPU">{job.gpus}개</MetadataListItem>
-            <MetadataListItem label="큐"><Text type="code">{job.queue}</Text></MetadataListItem>
-            {cfg ? <MetadataListItem label="batch_size_per_gpu">{cfg.batch_size_per_gpu}</MetadataListItem> : null}
-            {cfg ? <MetadataListItem label="steps_per_epoch">{stepsPerEpoch(job) ?? '-'}</MetadataListItem> : null}
-            {cfg ? <MetadataListItem label="epochs">{cfg.epochs}</MetadataListItem> : null}
-            {cfg ? <MetadataListItem label="total_steps">{p && p.totalSteps > 0 ? p.totalSteps : '-'}</MetadataListItem> : null}
-            {cfg ? <MetadataListItem label="learning_rate">{cfg.learning_rate}</MetadataListItem> : null}
-            {cfg ? <MetadataListItem label="체크포인트 간격">{(cfg.checkpoint_policy.every_steps ?? 0) > 0
-              ? <span title="고정 step 간격 (GPU-298)">{cfg.checkpoint_policy.every_steps} step마다</span>
-              : <span title={`τ = √(2 · ${cfg.checkpoint_policy.estimated_save_seconds}s · ${cfg.checkpoint_policy.mtbf_seconds}s)`}>{formatDuration(cfg.checkpoint_policy.interval_seconds)}마다</span>}</MetadataListItem> : null}
-            {cfg ? <MetadataListItem label="체크포인트 형식"><Text type="code">{cfg.checkpoint_format}</Text></MetadataListItem> : null}
-            <MetadataListItem label="JobSet"><Text type="code"><span title={job.jobsetName}>{job.jobsetName}</span></Text></MetadataListItem>
-          </MetadataList>
-        </LayoutContent>}
-      />
-    </Dialog>
   </>;
 }
 
