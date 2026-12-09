@@ -24,7 +24,7 @@
 .training-stat-ring { position:relative; width:94px; flex-shrink:0; }
 .training-stat-ring svg { display:block; width:100%; }
 .training-stat-ring>span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--stat-accent); font-size:23px; font-weight:700; }
-[data-theme="dark"] .training-stat { --stat-soft:#1e304b; background:#111a28; border-color:#253247; color:#edf2fa; box-shadow:none; }
+[data-theme="dark"] .training-stat { --stat-soft:#1e304b; background:#13151a; border-color:#2a2d34; color:#edf2fa; box-shadow:none; }
 [data-theme="dark"] .training-stat-completed { --stat-soft:#173736; }[data-theme="dark"] .training-stat-active { --stat-soft:#302943; }
 [data-theme="dark"] .training-stat-heading { color:#b1bfd1; }[data-theme="dark"] .training-stat-footnote { border-color:#253247; color:#99a9be; }[data-theme="dark"] .training-stat-body p { color:#99a9be; }
 @media(max-width:1100px) { .training-stats { grid-template-columns:1fr; }.training-stat-body { min-height:112px; } }
