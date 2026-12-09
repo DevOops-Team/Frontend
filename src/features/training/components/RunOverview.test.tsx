@@ -65,7 +65,7 @@ describe('RunOverview checkpoints (GPU-369)', () => {
     expect(within(list).getByText('step 31,000')).toBeInTheDocument();
     expect(within(list).getByText('loss 9.500')).toBeInTheDocument();
     expect(within(list).getByText('loss 최저')).toBeInTheDocument();
-    expect(screen.getByText('체크포인트를 고르면 파일 목록이 나타납니다.')).toBeInTheDocument();
+    expect(screen.queryByText('체크포인트를 고르면 파일 목록이 나타납니다.')).not.toBeInTheDocument();
   });
 
   it('picks the nearest checkpoint from a click on the graph and links its files', async () => {
@@ -73,8 +73,18 @@ describe('RunOverview checkpoints (GPU-369)', () => {
     render(<RunOverview job={job} files={[]} onBack={() => {}} />);
     await screen.findByRole('img', { name: /체크포인트 2개/ });
     fireEvent.click(screen.getByTestId('loss-hover'), { clientX: 0 }); // 왼쪽 끝 → step 500
-    const link = await screen.findByRole('link', { name: 'model.pt 내려받기' });
-    expect(link).toHaveAttribute('href', '/api/jobs/0b7d5262/checkpoints/1/500/files/model.pt');
+    const link = screen.getByRole('link', { name: 'step 500 체크포인트 다운로드' });
+    expect(link).toHaveAttribute('href', '/api/jobs/0b7d5262/checkpoints/1/500/download');
     expect(screen.getByRole('img', { name: /Loss 그래프/ }).querySelector('[data-selected-checkpoint="1-500"]')).not.toBeNull();
   });
+});
+
+it('체크포인트 정렬 선택이 실제 행 순서를 바꾸고 다운로드 링크는 같은 세대를 유지한다', async()=>{
+ stubApi(true);render(<RunOverview job={job} files={[]} onBack={()=>{}} />);
+ const list=await screen.findByRole('list',{name:'승인된 체크포인트'});
+ await screen.findByRole('link',{name:'step 31,000 체크포인트 다운로드'});
+ fireEvent.change(screen.getByLabelText('정렬'),{target:{value:'oldest'}});
+ expect(within(list).getAllByRole('link')[0]).toHaveAttribute('href','/api/jobs/0b7d5262/checkpoints/1/500/download');
+ fireEvent.change(screen.getByLabelText('Loss',{exact:true}),{target:{value:'asc'}});
+ expect(within(list).getAllByRole('link')[0]).toHaveAttribute('href','/api/jobs/0b7d5262/checkpoints/2/31000/download');
 });

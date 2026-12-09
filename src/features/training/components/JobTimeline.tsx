@@ -7,6 +7,7 @@ import { errorMessage, jobTimeline } from '../api';
 import { formatDateTime } from '../lib/format';
 import type { TimelineEntry, TimelineKind } from '../types';
 import '@/features/incidents/incidents.css';
+import './jobTimeline.css';
 
 // 학습 중에는 30초마다 다시 읽는다. 사건은 분 단위로 드물게 생긴다.
 export const TIMELINE_POLL_MS = 30_000;
@@ -58,7 +59,7 @@ export function JobTimeline({ jobId, live }: { jobId: string; live: boolean }) {
       {error && <Banner status="error" role="alert" title="타임라인을 불러오지 못했습니다" description={error} />}
       {!entries && !error && <Text color="secondary">기록을 불러오는 중입니다.</Text>}
       {entries && entries.length === 0 && <Text color="secondary">아직 기록이 없습니다.</Text>}
-      {entries && entries.length > 0 && <ol className="incident-refusals" aria-label="타임라인">
+      {entries && entries.length > 0 && <ol className="incident-refusals run-event-timeline" aria-label="타임라인">
         {entries.map((e, i) => {
           const more = detail(e);
           return <li key={`${e.time}-${e.kind}-${i}`}>

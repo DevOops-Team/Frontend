@@ -65,7 +65,7 @@ describe('keeps progress through a failure until the next generation resumes (GP
     expect(failed.progress?.step).toBe(120);
 
     const queued = holdProgress(job({ id, status: 'QUEUED', generation: 2, progress: { ...at(2, 0, 100), totalSteps: 0 } }));
-    expect(runProgress(queued).percent).toBe(60);
+    expect(runProgress(queued).percent).toBe(0);
     expect(runProgress(queued).active).toBe(0); // 단계는 실제 상태대로: 새 세대는 아직 대기 중
     expect(queued.progress?.lastCheckpointStep).toBe(100);
 
@@ -90,4 +90,14 @@ describe('keeps progress through a failure until the next generation resumes (GP
     expect(holdProgress(j)).toBe(j);
     expect(runProgress(j).percent).toBe(0);
   });
+});
+
+it.each(['QUEUED','ADMITTED','RECOVERING'] as const)('학습 준비 상태 %s에서는 저장된 step이 있어도 0%%를 표시한다', status => {
+ const p = runProgress(job({status, progress:{status:'RUNNING',generation:1,step:100,totalSteps:200,loss:2,lastCheckpointStep:100,updatedAt:'2026-12-09T00:00:00Z'}}));
+ expect(p.percent).toBe(0);
+ expect(p.active).toBe(status === 'QUEUED' ? 0 : 1);
+});
+it('복구된 학습이 첫 step을 보내기 전에는 0%를 표시한다', () => {
+ const p=runProgress(job({progress:{status:'RUNNING',generation:1,step:100,totalSteps:200,loss:2,lastCheckpointStep:100,updatedAt:'2026-12-09T00:00:00Z',held:true}}));
+ expect(p.percent).toBe(0);
 });
