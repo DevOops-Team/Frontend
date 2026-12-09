@@ -1,6 +1,5 @@
 import './runOverview.css';
 import { useEffect, useState } from 'react';
-import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -63,7 +62,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
           <StackItem size="fill">
             <VStack gap={1}>
               <HStack><span className="run-back-action"><Button label="학습 목록" variant="ghost" size="sm" icon={<Icon name="back" size={14} />} onClick={onBack} /></span></HStack>
-              <div className="run-heading-line"><div className="run-job-name"><Heading level={1} maxLines={1}><span title={job.name}>{job.name}</span></Heading></div><HStack gap={2} vAlign="center" wrap="wrap"><Badge variant="neutral" label={job.strategy.toUpperCase()} />{job.finetune === 'qlora' && <Badge variant="neutral" label="QLoRA" />}<Badge variant="neutral" label={`GPU ${job.gpus}개`} /><StateBadge state={state} label={STATUS_LABEL[job.status]} /></HStack></div>
+              <div className="run-heading-line"><div className="run-job-name"><Heading level={1} maxLines={1}><span title={job.name}>{job.name}</span></Heading></div><HStack gap={2} vAlign="center" wrap="wrap"><StateBadge state={state} label={STATUS_LABEL[job.status]} /></HStack></div>
             </VStack>
           </StackItem>
           <HStack gap={2} vAlign="center">
