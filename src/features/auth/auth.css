@@ -29,7 +29,7 @@
 .auth-workspace[data-theme="dark"] .operator-login-card .auth-success { color:#a8d9ba; }
 
 .operator-login-card .auth-required { color:#d92d20; margin-left:3px; }
-.operator-login-card .auth-field-error { color:#b42318; font-size:13px; line-height:1.6; margin:-7px 0 0; }
+.operator-login-card .auth-field-error { color:#b42318; font-size:12px; line-height:1.6; margin:-7px 0 0; }
 .operator-login-card input[aria-invalid="true"] { border-color:#d92d20; }
 .auth-workspace[data-theme="dark"] .auth-required, .auth-workspace[data-theme="dark"] .auth-field-error { color:#fda29b; }
 
@@ -41,3 +41,5 @@
 .auth-workspace[data-theme="dark"] .operator-login-card input[aria-invalid="true"] { border-color:#fda29b; }
 
 .operator-login-card .auth-secondary-links a, .operator-login-card .auth-contact-placeholder { text-decoration:underline; text-underline-offset:1px; text-decoration-color:rgba(123,135,151,.38); }
+
+.operator-login-card .operator-login-error { font-size:12px; line-height:1.6; }
