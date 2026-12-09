@@ -117,8 +117,8 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
                   {cfg ? <MetadataListItem label="체크포인트 형식">{cfg.checkpoint_format}</MetadataListItem> : null}
                 </MetadataList></section>
               </div>
-              <Heading level={3}>작업 파일</Heading>
-              <FileList label="작업 파일" preview="modal" files={files} load={(name) => jobFile(job.id, files.find((f) => f.name === name)?.kind ?? 'code', name)} />
+              <section className="run-settings-group run-settings-files"><h3>작업 파일</h3>
+              <FileList label="작업 파일" preview="modal" files={files} load={(name) => jobFile(job.id, files.find((f) => f.name === name)?.kind ?? 'code', name)} /></section>
             </VStack>
           </Card>
           {!isWide && history}
