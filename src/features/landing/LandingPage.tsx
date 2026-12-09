@@ -60,7 +60,7 @@ export function LandingPage() {
       </section>
 
       <section className={`landing-stack${stackPaused ? ' landing-stack-paused' : ''}`} aria-label="프로젝트 기술 스택">
-        <div className="landing-stack-heading landing-width"><span className="landing-stack-label">POWERED BY</span><button className="landing-stack-toggle" type="button" aria-pressed={stackPaused} aria-label={stackPaused ? '기술 스택 자동 스크롤 재생' : '기술 스택 자동 스크롤 일시 정지'} onClick={() => setStackPaused(value => !value)}>{stackPaused ? '재생' : '일시 정지'}</button></div>
+        <div className="landing-stack-heading landing-width"><button className="landing-stack-toggle" type="button" aria-pressed={stackPaused} aria-label={stackPaused ? '기술 스택 자동 스크롤 재생' : '기술 스택 자동 스크롤 일시 정지'} onClick={() => setStackPaused(value => !value)}>{stackPaused ? '재생' : '일시 정지'}</button></div>
         <div className="landing-stack-marquee">{STACK_ROWS.map((row, index) => <div className={`landing-stack-row landing-stack-row-${index + 1}`} key={index}>
           <div className="landing-stack-track">{[0, 1].map(copy => <ul className="landing-stack-group" key={copy} aria-hidden={copy === 1 ? true : undefined}>{row.map(name => <li className="landing-stack-tech" key={name}><span className="landing-stack-dot" aria-hidden="true" />{name}</li>)}</ul>)}</div>
         </div>)}</div>
