@@ -22,6 +22,9 @@ export function OperatorGate({ login = false, children }: { login?: boolean; chi
   const [busy, setBusy] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const usernameError = username.trim() ? '' : '아이디를 입력하세요.';
+  const passwordError = Array.from(password).length >= 8 ? '' : '비밀번호 8자리 이상 입력하세요.';
   useEffect(() => {
     let live = true;
     const check = () => session().then((value) => {
@@ -36,7 +39,11 @@ export function OperatorGate({ login = false, children }: { login?: boolean; chi
   }, [login]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault();
+    if (busy) return;
+    setSubmitted(true); setError('');
+    if (usernameError || passwordError) return;
+    setBusy(true);
     try {
       const response = await fetch('/api/auth/login', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
@@ -61,13 +68,15 @@ export function OperatorGate({ login = false, children }: { login?: boolean; chi
   if (!checked) return wrap( <main className="operator-login"><p role="status">계정 권한 확인 중…</p></main>);
   if (!login && user?.role === 'operator') return wrap(<>{error && <p role="alert">{error}</p>}{children}</>);
   if (!login) return wrap(<main className="operator-login"><p role="alert">{error || '로그인이 필요합니다.'}</p><a href="/login">운영자 로그인</a></main>);
-  return wrap(<main className="operator-login"><form onSubmit={(event) => { void submit(event); }} className="operator-login-card">
+  return wrap(<main className="operator-login"><form noValidate onSubmit={(event) => { void submit(event); }} className="operator-login-card">
     
     <h1>로그인</h1><p>DevOops를 시작해 보세요.</p>{new URLSearchParams(window.location.search).get('registered') === '1' && <p className="auth-success" role="status">회원가입이 완료됐습니다. 로그인해 주세요.</p>}
-    <label htmlFor="operator-username">아이디</label><input id="operator-username" autoComplete="username" required maxLength={64} value={username} onChange={(e) => setUsername(e.target.value)} disabled={busy} />
-    <label htmlFor="operator-password">비밀번호</label><input id="operator-password" type="password" autoComplete="current-password" required maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
+    <label htmlFor="operator-username">아이디 <span className="auth-required" aria-hidden="true">*</span></label><input id="operator-username" aria-label="아이디" aria-invalid={submitted && !!usernameError} aria-describedby={submitted && usernameError ? 'operator-username-error' : undefined} placeholder="아이디를 적어주세요." autoComplete="username" required maxLength={64} value={username} onChange={(e) => setUsername(e.target.value)} disabled={busy} />
+    {submitted && usernameError && <p id="operator-username-error" className="auth-field-error" role="alert">{usernameError}</p>}
+    <label htmlFor="operator-password">비밀번호 <span className="auth-required" aria-hidden="true">*</span></label><input id="operator-password" aria-label="비밀번호" aria-invalid={submitted && !!passwordError} aria-describedby={submitted && passwordError ? 'operator-password-error' : undefined} placeholder="비밀번호를 적어주세요." type="password" autoComplete="current-password" required maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
+    {submitted && passwordError && <p id="operator-password-error" className="auth-field-error" role="alert">{passwordError}</p>}
     {error && <p role="alert" className="operator-login-error">{error}</p>}
     <button type="submit" disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button>
-    <div className="auth-secondary-links"><a href="/register">회원가입</a><span aria-hidden="true">·</span><span className="auth-contact-placeholder">문의하기</span></div>
+    <div className="auth-secondary-links"><a href="/register">회원가입</a><span className="auth-contact-placeholder">문의하기</span></div>
   </form></main>);
 }

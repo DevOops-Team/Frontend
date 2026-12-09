@@ -170,8 +170,8 @@ export function LandingPage() {
         <nav className="landing-footer-links" aria-label="프로젝트 문서"><h3>문서 · 협업</h3><a href="https://github.com/DevOops-Team" target="_blank" rel="noopener noreferrer">GitHub <Arrow diagonal /></a><a href="https://devoops-team.atlassian.net/wiki/spaces/GPUF" target="_blank" rel="noopener noreferrer">Confluence <Arrow diagonal /></a><a href="https://devoops-team.atlassian.net/jira/software/projects/GPU/boards/1" target="_blank" rel="noopener noreferrer">Jira <Arrow diagonal /></a></nav>
         <div className="landing-footer-project"><h3>TEAM DEVOOPS</h3><p>멀티 클러스터 GPU 학습 · 장애복구 플랫폼</p><p>김현수 · 김성모 · 노찬경<br />박기현 · 이태림 · 한송이</p></div>
       </div>
-      <div className="landing-footer-bottom"><p>© 2026 DevOops. All rights reserved.</p><span>GPU TRAINING. BUILT TO CONTINUE.</span><a href="https://github.com/DevOops-Team/Frontend/issues" target="_blank" rel="noopener noreferrer">사이트 문제 제보 <Arrow diagonal /></a></div>
-    </div></footer>
+      
+    </div><div className="landing-footer-bottom"><p>© 2026 DevOops. All rights reserved.</p><span>GPU TRAINING. BUILT TO CONTINUE.</span><a href="https://github.com/DevOops-Team/Frontend/issues" target="_blank" rel="noopener noreferrer">사이트 문제 제보 <Arrow diagonal /></a></div></footer>
   </div>;
 }
 
