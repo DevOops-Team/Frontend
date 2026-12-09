@@ -53,7 +53,7 @@ function FileRow({ name, size, load, mode, label }: { name: string; size: number
   const body = <PreviewBody name={name} preview={preview} error={error} loading={loading} />;
   const inlineOpen = mode === 'inline' && open;
   const action = TEXT_FILE.test(name)
-    ? <Button label={inlineOpen ? '닫기' : '미리보기'} icon={inlineOpen ? undefined : <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>} variant="ghost" size="sm" aria-label={`${name} 미리보기`} aria-expanded={mode === 'inline' ? open : undefined} aria-haspopup={mode === 'modal' ? 'dialog' : undefined} tooltip={`${name} 미리보기`} onClick={() => { if (inlineOpen) setOpen(false); else void show(); }} />
+    ? <Button label={inlineOpen ? '닫기' : '미리보기'} icon={inlineOpen ? undefined : <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5" /></svg>} variant="ghost" size="sm" aria-label={`${name} 미리보기`} aria-expanded={mode === 'inline' ? open : undefined} aria-haspopup={mode === 'modal' ? 'dialog' : undefined} tooltip={`${name} 미리보기`} onClick={() => { if (inlineOpen) setOpen(false); else void show(); }} />
     : undefined;
   return <>
     <ListItem label={<Text type="code"><FileName name={name} /></Text>} description={<Text type="supporting" hasTabularNumbers>{formatBytes(size)}</Text>} endContent={action} />
