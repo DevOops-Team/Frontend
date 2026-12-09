@@ -30,7 +30,7 @@ function detail(e: TimelineEntry): string {
 }
 
 // 학습 화면 오른쪽 타임라인 (GPU-368): 시작 · 사용자 중단 · 다시 시작 요청 · 재개 · 완료 · 학습 실패만.
-// 아래에서부터 쌓인다: 가장 오래된 사건이 맨 아래, 새 사건이 맨 위 (API는 오래된 것부터 준다).
+// 위에서 아래로 시간 오름차순: 오래된 사건이 먼저 보인다.
 export function JobTimeline({ jobId, live }: { jobId: string; live: boolean }) {
   const [entries, setEntries] = useState<TimelineEntry[] | null>(null);
   const [error, setError] = useState('');
@@ -42,7 +42,7 @@ export function JobTimeline({ jobId, live }: { jobId: string; live: boolean }) {
       try {
         const got = await jobTimeline(jobId);
         if (!alive) return;
-        setEntries(Array.isArray(got) ? [...got].reverse() : []);
+        setEntries(Array.isArray(got) ? [...got].sort((a, b) => Date.parse(a.time) - Date.parse(b.time)) : []);
         setError('');
       } catch (e) {
         if (alive) setError(errorMessage(e));

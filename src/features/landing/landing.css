@@ -553,3 +553,5 @@
 
 .landing .landing-nav-logout { background:#fff; color:#111; border:1px solid #111; }
 .landing .landing-nav-logout:hover { background:#f3f4f6; color:#111; border-color:#111; }
+
+.landing-header { transition:background .2s,border-color .2s; }.landing-header[data-scrolled="true"] { background:rgba(0,0,0,.74); border-color:rgba(255,255,255,.1); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }@media(prefers-reduced-motion:reduce) { .landing-header { transition:none; } }

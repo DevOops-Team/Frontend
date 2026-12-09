@@ -28,7 +28,8 @@ it.each(['user', 'operator'] as const)('%s 세션이면 콘솔과 로그아웃�
   render(<LandingPage />);
   const consoleLink = await screen.findByRole('link', { name: /콘솔 열기/ });
   expect(consoleLink).toHaveAttribute('href', role === 'operator' ? '/admin' : '/trainings');
-  expect(screen.getByRole('button', { name: '로그아웃' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'member 프로필' })).toBeInTheDocument();
+  expect(screen.queryByRole('menuitem', { name: '로그아웃' })).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: '로그인' })).not.toBeInTheDocument();
   for (const link of screen.getAllByRole('link', { name: /^학습 시작하기/ })) expect(link).toHaveAttribute('href', '/trainings/new');
 });
@@ -37,7 +38,8 @@ it('로그아웃을 서버에 요청하고 성공한 뒤 콘솔을 숨긴다', a
   const request = vi.fn(async (url: string) => url.endsWith('/logout') ? new Response(null, { status: 204 }) : Response.json({ username: 'member', role: 'user' }));
   vi.stubGlobal('fetch', request);
   render(<LandingPage />);
-  await userEvent.click(await screen.findByRole('button', { name: '로그아웃' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'member 프로필' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: '로그아웃' }));
   await screen.findByRole('link', { name: '로그인' });
   expect(request).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST', credentials: 'same-origin' }));
   expect(screen.queryByRole('link', { name: /콘솔 열기/ })).not.toBeInTheDocument();
@@ -47,7 +49,8 @@ it('로그아웃을 서버에 요청하고 성공한 뒤 콘솔을 숨긴다', a
 it('로그아웃 실패 시 로그인 상태를 유지하고 재시도 오류를 표시한다', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('/logout') ? new Response(null, { status: 503 }) : Response.json({ username: 'member', role: 'user' })));
   render(<LandingPage />);
-  await userEvent.click(await screen.findByRole('button', { name: '로그아웃' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'member 프로필' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: '로그아웃' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('로그아웃하지 못했습니다');
   expect(screen.getByRole('link', { name: /콘솔 열기/ })).toBeInTheDocument();
 });
@@ -74,10 +77,10 @@ it('로그아웃 전에 시작한 늦은 세션 응답으로 콘솔이 다시 �
     return new Promise<Response>(resolve => { finish = resolve; });
   }));
   render(<LandingPage />);
-  await screen.findByRole('button', { name: '로그아웃' });
+  await userEvent.click(await screen.findByRole('button', { name: 'member 프로필' }));
   act(() => { window.dispatchEvent(new Event('focus')); });
   await waitFor(() => expect(checks).toBe(2));
-  await userEvent.click(screen.getByRole('button', { name: '로그아웃' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: '로그아웃' }));
   await screen.findByRole('link', { name: '로그인' });
   await act(async () => { finish(Response.json({ username: 'member', role: 'user' })); });
   expect(screen.queryByRole('link', { name: /콘솔 열기/ })).not.toBeInTheDocument();

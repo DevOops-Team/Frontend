@@ -1,5 +1,15 @@
-.site-user-badge { position:relative; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:38px; height:38px; border:1px solid rgba(102,147,221,.24); border-radius:50%; color:#6693dd; background:rgba(102,147,221,.08); cursor:default; }
-.site-user-badge .site-user-tooltip { position:absolute; top:calc(100% + 10px); left:50%; transform:translateX(-50%) translateY(-3px); z-index:1000; width:max-content; max-width:min(240px,75vw); padding:7px 11px; border:1px solid #344054; border-radius:7px; background:#101828; color:#f9fafb; font-family:inherit; font-size:12px; font-weight:500; line-height:1.5; letter-spacing:0; overflow-wrap:anywhere; white-space:normal; box-shadow:0 5px 18px #0002; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .15s,transform .15s; }
-.site-user-badge:hover .site-user-tooltip, .site-user-badge:focus .site-user-tooltip { opacity:1; visibility:visible; transform:translateX(-50%) translateY(0); }
-.site-user-badge:focus-visible { outline:2px solid #86a8ff; outline-offset:4px; }
-@media(prefers-reduced-motion:reduce) { .site-user-badge .site-user-tooltip { transition:none; } }
+.site-user-menu { position:relative; display:inline-flex; align-items:center; flex-shrink:0; }
+.site-topbar .site-user-trigger,.landing .site-user-trigger { display:grid; place-items:center; width:38px; height:38px; padding:0; border:1px solid #6693dd3d; border-radius:50%; color:#6693dd; background:#6693dd14; cursor:pointer; }
+.site-user-trigger:focus-visible { outline:2px solid #86a8ff; outline-offset:4px; }
+.site-user-dropdown { position:absolute; top:calc(100% + 10px); right:0; z-index:1100; width:200px; padding:6px; border:1px solid #e1e6ed; border-radius:11px; background:#fff; color:#172b4d; box-shadow:0 8px 28px #1018281a; }
+.site-user-identity { display:flex; flex-direction:column; gap:5px; padding:10px 11px 13px; margin-bottom:4px; border-bottom:1px solid #edf0f5; }
+.site-user-identity small { color:#8793a4; font-size:10px; line-height:1.5; }.site-user-identity strong { color:#172b4d; font-size:13px; line-height:1.6; font-weight:650; overflow-wrap:anywhere; }
+.site-topbar .site-user-dropdown button,.landing .site-user-dropdown button { display:block; width:100%; border:0; border-radius:6px; padding:10px 11px; background:transparent; color:#344054; text-align:left; font:inherit; font-size:12px; cursor:pointer; }
+.site-topbar .site-user-dropdown button:hover,.landing .site-user-dropdown button:hover { background:#f3f4f6; }
+.site-user-dropdown button:focus-visible { outline:2px solid #86a8ff; outline-offset:-2px; }
+[data-theme="dark"] .site-user-dropdown,.landing .site-user-dropdown { background:#18181b; border-color:#343840; color:#edf2fa; }
+[data-theme="dark"] .site-user-identity,.landing .site-user-identity { border-color:#343840; }
+[data-theme="dark"] .site-user-identity strong,.landing .site-user-identity strong { color:#f8fafc; }
+[data-theme="dark"] .site-topbar .site-user-dropdown button,.landing .site-user-dropdown button { color:#edf2fa; }
+[data-theme="dark"] .site-topbar .site-user-dropdown button:hover,.landing .site-user-dropdown button:hover { background:#2a2d34; }
+.site-user-dropdown button:disabled { opacity:.55; cursor:wait; }

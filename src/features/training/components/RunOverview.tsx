@@ -29,6 +29,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
   const progress = runProgress(job);
   const state = uiState(job.status);
   const p = job.progress;
+  const stagePercent = (index: number) => progress.complete || index < progress.active ? 100 : index === 2 && progress.active === 2 ? progress.percent : 0;
   // 인프라 진단 원문은 Admin에서 보고, 사용자 오류는 오른쪽 타임라인에서 확인한다.
   const failure = job.status === 'FAILED' ? '학습을 완료하지 못했습니다. 확인된 사용자 거절 사유는 타임라인에서 볼 수 있습니다.' : undefined;
   const cfg = job.config;
@@ -77,9 +78,10 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
                 <StackItem size="fill"><Heading level={2} id="run-progress-title">{progress.headline}</Heading></StackItem>
                 <VStack gap={0} hAlign="end"><Text type="display-2" hasTabularNumbers>{progress.percent}%</Text><Text type="supporting">전체 진행률</Text></VStack>
               </HStack>
-              <Stepper activeStep={progress.active} label="실행 단계" density="compact">
+              <div className="run-stage-bars" aria-hidden="true">{progress.stages.map((stage, index) => <div className="run-stage-track" key={stage.label}><span className="run-stage-fill" style={{ width: stagePercent(index) + '%' }} /></div>)}</div>
+              <div className="run-stage-steps"><Stepper activeStep={progress.active} label="실행 단계" density="compact">
                 {progress.stages.map((st, i) => <Step key={st.label} step={i} label={st.label} status={stageStatus(st.state)} description={st.state === 'done' ? '완료' : st.state === 'active' ? (job.status === 'QUEUED' ? '대기 중' : '진행 중') : st.state === 'error' ? '실패' : '대기'} />)}
-              </Stepper>
+              </Stepper></div>
               {failure && <Text color="secondary">{failure}</Text>}
               {twoColumns
                 ? <HStack gap={6} vAlign="end"><StackItem size="fill">{lossChart}</StackItem><div style={{ width: 240, flexShrink: 0 }}>{runFacts}</div></HStack>

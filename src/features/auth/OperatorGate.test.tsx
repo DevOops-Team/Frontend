@@ -39,7 +39,8 @@ it('logs out and removes admin content after successful revocation', async () =>
   vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(url.endsWith('/logout') ? null : JSON.stringify({ username: 'admin', role: 'operator' }), { status: url.endsWith('/logout') ? 204 : 200 })));
   render(<OperatorGate><p>private admin content</p></OperatorGate>);
   await screen.findByText('private admin content');
-  await userEvent.click(screen.getByRole('button', { name: '로그아웃' }));
+  await userEvent.click(screen.getByRole('button', { name: 'admin 프로필' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: '로그아웃' }));
   await waitFor(() => expect(window.location.pathname).toBe('/login'));
   expect(screen.queryByText('private admin content')).not.toBeInTheDocument();
 });
