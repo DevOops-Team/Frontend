@@ -261,18 +261,18 @@
 
 /* Indigo-purple palette throughout the project overview diagram. */
 .landing-overview-environment { color:#b7a9d6; }
-.landing-overview-panel { border-color:#4c3b65; background:radial-gradient(ellipse at top left,#44306055,transparent 65%),#120e1c; }
-.landing-overview-pipeline>li { border-color:#574271; background:#221a30; }
+.landing-overview-panel { border-color:#9e80bd33; background:linear-gradient(145deg,rgba(155,123,185,.10),rgba(155,123,185,.015) 80%); }
+.landing-overview-pipeline>li { border-color:#a68abd3d; background:linear-gradient(145deg,rgba(174,143,206,.12),rgba(174,143,206,.025) 85%); }
 .landing-overview-pipeline>li:not(:last-child)::after, .landing-overview-recovery li:not(:last-child)::after { color:#b99be7; }
 .landing-overview-step { color:#c3a9e7; }
 .landing-overview-pipeline p { color:#d4c8e3; }
 .landing-overview-tech { color:#bba7d6; }
-.landing-overview-recovery { border-color:#70538e; background:linear-gradient(110deg,#44305d80,#21182e); }
+.landing-overview-recovery { border-color:#af8cce44; background:linear-gradient(110deg,rgba(174,136,210,.13),rgba(174,136,210,.025) 85%); }
 .landing-overview-recovery-heading>span:last-child { color:#d3bcec; }
 .landing-overview .landing-signal { background:#b394e0; box-shadow:0 0 14px #a27dce55; }
 .landing-overview-recovery li>span { color:#eee3fc; }
 .landing-overview-recovery small { color:#c8b7dc; }
-.landing-overview-safety { border-color:#594271; color:#d1bde9; }
+.landing-overview-safety { border-color:#a888bf33; color:#d1bde9; }
 .landing-overview-foundation p { color:#cfc3de; }
 .landing-overview-foundation span { color:#b59bd4; }
 
