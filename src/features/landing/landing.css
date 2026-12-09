@@ -422,3 +422,18 @@
 .landing-kafka-node-copy>span { display:block; color:#9ab7d9; font:10px/1.7 ui-monospace,monospace; letter-spacing:1px; }
 .landing-kafka-hub>p { display:table; margin:20px auto 0; padding:7px 12px; border-radius:8px; background:#080c1280; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
 @media(max-width:900px) { .landing-kafka-node-copy { background:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding:6px; } }
+
+/* Separate the section heading from the diagram and anchor routes to orb centers. */
+.landing-overview-heading { margin-bottom:48px; }
+.landing-kafka-map { margin-top:0; }
+@media(min-width:901px) {
+  .landing-kafka-map { min-height:650px; }
+  .landing-kafka-connections { height:560px; }
+  .landing-kafka-node { transform:translateX(-50%); }
+  .landing-kafka-train,.landing-kafka-monitor { top:35px; }
+  .landing-kafka-data,.landing-kafka-recovery { top:345px; }
+  .landing-kafka-hub { top:250px; }
+  .landing-kafka-packet-1,.landing-kafka-packet-2 { top:138px; }
+  .landing-kafka-packet-3,.landing-kafka-packet-4 { top:348px; }
+}
+@media(max-width:900px) { .landing-overview-heading { margin-bottom:32px; } }
