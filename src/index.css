@@ -78,3 +78,11 @@ body :is(code, pre, kbd, samp) * {
 
 .training-workspace .astryx-side-nav-item[data-selected="selected"] { background:#d4e3fb; color:#175cd3; }
 [data-theme="dark"] .training-workspace .astryx-side-nav-item[data-selected="selected"] { background:#203f6c; color:#d3e3ff; }
+
+[data-theme="dark"] .training-workspace :is(h1,h2,h3,strong,b,.astryx-heading,.astryx-step-label,.training-stat-value) { color:#f8fafc; }
+[data-theme="dark"] .training-workspace .astryx-side-nav-section>div:first-child span,
+[data-theme="dark"] .training-workspace .astryx-side-nav-item>span,
+[data-theme="dark"] .training-workspace .training-stat-heading>span:first-child,
+[data-theme="dark"] .training-workspace [aria-labelledby="run-progress-title"] dt,
+[data-theme="dark"] .training-workspace [aria-labelledby="run-progress-title"] dt *,
+[data-theme="dark"] .training-workspace .run-settings-group h3 { color:#f8fafc; }
