@@ -88,3 +88,9 @@ body :is(code, pre, kbd, samp) * {
 [data-theme="dark"] .training-workspace .run-settings-group h3 { color:#f8fafc; }
 
 [data-theme="light"] .training-new-action>button { background:#175cd3; border-color:#175cd3; color:#fff; }[data-theme="light"] .training-new-action>button:hover { background:#144fb5; border-color:#144fb5; }
+
+.workspace-menu-items { display:flex; flex-direction:column; gap:12px; }
+.training-workspace .astryx-side-nav-item:hover { background:#e1ebfc; color:#175cd3; }
+.training-workspace .astryx-side-nav-item[data-selected="selected"]:hover { background:#cadcf8; }
+[data-theme="dark"] .training-workspace .astryx-side-nav-item:hover { background:#1b2f4d; color:#edf2fa; }
+[data-theme="dark"] .training-workspace .astryx-side-nav-item[data-selected="selected"]:hover { background:#274b7f; }

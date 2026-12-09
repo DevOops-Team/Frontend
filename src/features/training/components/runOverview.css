@@ -51,8 +51,16 @@
 .checkpoint-sort-controls select { min-width:112px; padding:8px 30px 8px 10px; border:1px solid #d0d7e2; border-radius:7px; color:#344054; background:#fff; font:inherit; cursor:pointer; }
 .checkpoint-sort-controls select:focus-visible,.checkpoint-download:focus-visible { outline:2px solid #6693dd; outline-offset:3px; }
 .checkpoint-download { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; flex-shrink:0; border-radius:6px; color:#667085; }
-.checkpoint-download:hover { color:#175cd3; background:#edf4ff; }
+.checkpoint-download:hover { color:#344054; background:transparent; }
 [data-theme="dark"] .checkpoint-sort-controls label { color:#a1adbd; }
 [data-theme="dark"] .checkpoint-sort-controls select { color:#edf2fa; background:#18181b; border-color:#3b3f48; color-scheme:dark; }
 [data-theme="dark"] .checkpoint-download { color:#a1adbd; }
-[data-theme="dark"] .checkpoint-download:hover { color:#bcd3ff; background:#253044; }
+[data-theme="dark"] .checkpoint-download:hover { color:#edf2fa; background:transparent; }
+
+.run-stage-bars { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+.run-stage-track { height:6px; overflow:hidden; border-radius:999px; background:#e5e7eb; }
+.run-stage-fill { display:block; height:100%; border-radius:inherit; background:#4f86da; }
+.run-stage-steps .astryx-stepper { gap:16px; }
+.run-stage-steps .astryx-step-bar { display:none; }
+[data-theme="dark"] .run-stage-track { background:#343840; }
+[data-theme="dark"] .run-stage-fill { background:#6693dd; }
