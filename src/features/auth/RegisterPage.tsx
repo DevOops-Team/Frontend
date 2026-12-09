@@ -69,7 +69,7 @@ export function RegisterPage() {
         {submitted && fieldErrors.confirmation && <p id="register-confirmation-error" className="auth-field-error" role="alert">{fieldErrors.confirmation}</p>}
         {error && <p className="operator-login-error" role="alert">{error}</p>}
         <button type="submit" disabled={busy}>{busy ? '가입 중…' : '회원가입'}</button>
-        <div className="auth-secondary-links"><a href="/login">로그인</a><span aria-hidden="true">·</span><span className="auth-contact-placeholder">문의하기</span></div>
+        <div className="auth-secondary-links"><a href="/login">로그인</a><span className="auth-contact-placeholder">문의하기</span></div>
       </form>
     </main></div>
   </div>;

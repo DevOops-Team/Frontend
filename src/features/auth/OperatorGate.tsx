@@ -68,6 +68,6 @@ export function OperatorGate({ login = false, children }: { login?: boolean; chi
     <label htmlFor="operator-password">비밀번호</label><input id="operator-password" type="password" autoComplete="current-password" required maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
     {error && <p role="alert" className="operator-login-error">{error}</p>}
     <button type="submit" disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button>
-    <div className="auth-secondary-links"><a href="/register">회원가입</a><span aria-hidden="true">·</span><span className="auth-contact-placeholder">문의하기</span></div>
+    <div className="auth-secondary-links"><a href="/register">회원가입</a><span className="auth-contact-placeholder">문의하기</span></div>
   </form></main>);
 }
