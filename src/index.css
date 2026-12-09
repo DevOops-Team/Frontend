@@ -47,9 +47,9 @@ body :is(code, pre, kbd, samp) * {
 @media(max-width:600px) { .training-overview-intro { padding-block:16px; } }
 
 .training-new-action { display:inline-flex; }
-.training-new-action>button { min-width:190px; min-height:46px; padding-inline:24px; }
+.training-new-action>button { min-width:160px; min-height:46px; padding-inline:16px; }
 .training-workspace .astryx-app-shell-sidenav, .training-workspace .astryx-side-nav { background:#f0f5ff; }
-[data-theme="dark"] .training-workspace .astryx-app-shell-sidenav, [data-theme="dark"] .training-workspace .astryx-side-nav { background:#0b1424; }
+[data-theme="dark"] .training-workspace .astryx-app-shell-sidenav, [data-theme="dark"] .training-workspace .astryx-side-nav { background:#0b0d11; }
 
 .training-workspace .astryx-side-nav-section>div:first-child { color:#111827; font-weight:700; }
 [data-theme="dark"] .training-workspace .astryx-side-nav-section>div:first-child { color:#edf2fa; }
@@ -71,3 +71,18 @@ body :is(code, pre, kbd, samp) * {
 [data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-indicator[data-progress="in-progress"] { color:#8ab1ef; }
 
 .training-resume-action { display:inline-flex; }.training-resume-action>button { background:#175cd3; color:#fff; border-color:#175cd3; }.training-resume-action>button:hover { background:#144fb5; border-color:#144fb5; }
+
+/* Leave room around the workspace heading, menu items and footer controls. */
+.training-workspace .astryx-side-nav { padding:36px 24px; box-sizing:border-box; }
+@media(max-width:600px) { .training-workspace .astryx-side-nav { padding:28px 18px; } }
+
+.training-workspace .astryx-side-nav-item[data-selected="selected"] { background:#d4e3fb; color:#175cd3; }
+[data-theme="dark"] .training-workspace .astryx-side-nav-item[data-selected="selected"] { background:#203f6c; color:#d3e3ff; }
+
+[data-theme="dark"] .training-workspace :is(h1,h2,h3,strong,b,.astryx-heading,.astryx-step-label,.training-stat-value) { color:#f8fafc; }
+[data-theme="dark"] .training-workspace .astryx-side-nav-section>div:first-child span,
+[data-theme="dark"] .training-workspace .astryx-side-nav-item>span,
+[data-theme="dark"] .training-workspace .training-stat-heading>span:first-child,
+[data-theme="dark"] .training-workspace [aria-labelledby="run-progress-title"] dt,
+[data-theme="dark"] .training-workspace [aria-labelledby="run-progress-title"] dt *,
+[data-theme="dark"] .training-workspace .run-settings-group h3 { color:#f8fafc; }

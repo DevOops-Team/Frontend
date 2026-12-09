@@ -191,7 +191,7 @@ export function App() {
     
     footer={<VStack gap={3} paddingInline={2}>
       <ThemeToggle />
-      <VStack gap={0}><Text weight="medium">DevOops 프로젝트</Text><Text type="supporting">GPU Failover</Text></VStack>
+      
     </VStack>}>
     <SideNavSection title="워크스페이스">
       <SideNavItem label="개요" icon={GridIcon} isSelected={route.name === 'list'} onClick={goHome} />
