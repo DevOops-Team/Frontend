@@ -22,9 +22,9 @@ const TEAM = [
   { name: '한송이', role: 'RECOVERY & SECURITY', detail: '장애 복구 · 쿠버네티스 · Vault · 보안', github: 'https://github.com/HANSONGYI1218', number: '06' },
 ];
 const FLOW = [
-  { title: '감지하고', text: 'GPU와 학습의 신호를 모아 장애 원인을 구분합니다.', code: 'DETECT' },
-  { title: '안전하게 판단하고', text: '이전 실행의 종료를 확인합니다. 근거가 부족하면 HOLD로 기다립니다.', code: 'VERIFY' },
-  { title: '저장한 곳에서 이어갑니다', text: '승인된 체크포인트를 복원하고 다음 학습 step을 확인합니다.', code: 'RESUME' },
+  { title: '장애 원인을 확인합니다', text: 'GPU 오류인지, 노드 문제인지, 학습 코드 문제인지 수집한 신호를 바탕으로 구분합니다.', code: 'DETECT' },
+  { title: '이전 실행을 정리합니다', text: '기존 학습이 종료됐는지 확인합니다. 종료를 확인할 수 없으면 새 실행을 보류합니다.', code: 'VERIFY' },
+  { title: '마지막 승인 지점부터 이어갑니다', text: '승인된 체크포인트를 복원하고, 학습이 실제로 진행되는지 확인합니다.', code: 'RESUME' },
 ];
 
 export function LandingPage() {
@@ -76,7 +76,7 @@ export function LandingPage() {
       </section>
 
       <section id="recovery" className="landing-recovery" aria-labelledby="recovery-title"><div className="landing-width landing-section landing-recovery-grid">
-        <div><p className="landing-eyebrow">02 / RECOVERY, WITH REASON</p><h2 id="recovery-title">그냥 다시 켜는 것보다,<br /><span>제대로 이어가는 것</span></h2><p className="landing-recovery-description">빠른 재시작만으로는 충분하지 않으니까.<br />원인을 보고, 실행을 확인하고, 저장한 학습에서 이어갑니다.</p><ol className="landing-flow">{FLOW.map((item, index) => <li key={item.code}><span className="landing-flow-index">0{index + 1}</span><div><h3>{item.title}</h3><p>{item.text}</p></div></li>)}</ol></div>
+        <div><p className="landing-eyebrow">02 / RECOVERY, WITH REASON</p><h2 id="recovery-title">학습이 멈춰도,<br /><span>처음부터 다시 하지 않도록.</span></h2><p className="landing-recovery-description">장애 원인을 확인하고, 이전 실행을 정리한 뒤 저장된 학습 상태에서 다시 시작합니다.</p><ol className="landing-flow">{FLOW.map((item, index) => <li key={item.code}><span className="landing-flow-index">0{index + 1}</span><div><h3>{item.title}</h3><p>{item.text}</p></div></li>)}</ol></div>
         <div className="landing-system" aria-label="체크포인트 기반 복구 흐름 예시">
           <div className="landing-system-header"><span>SYSTEM / RECOVERY SEQUENCE</span><span>구성 예시</span></div>
           <div className="landing-system-cluster"><div className="landing-system-node"><span>WORKER / A</span><div className="landing-node-slots"><i /><i /><i /><i /></div><strong>학습 실행</strong></div><span className="landing-system-connector" aria-hidden="true">↘</span><div className="landing-system-store"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><ellipse cx="24" cy="11" rx="16" ry="6" /><path d="M8 11v25c0 8 32 8 32 0V11M8 23c0 8 32 8 32 0" /></svg><span>APPROVED<br />CHECKPOINT</span></div></div>
@@ -90,7 +90,7 @@ export function LandingPage() {
         <div className="landing-team-grid">{TEAM.map(member => <article className="landing-member" key={member.name}><div className="landing-member-top"><span className="landing-member-number">/{member.number}</span><a className="landing-member-github" href={member.github} target="_blank" rel="noopener noreferrer" aria-label={`${member.name} GitHub 프로필 (새 탭)`}><svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true"><path d="M12 .297C5.37.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.043-1.61-4.043-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.729.083-.729 1.205.084 1.838 1.237 1.838 1.237 1.07 1.835 2.807 1.305 3.492.998.108-.776.418-1.305.762-1.605-2.665-.3-5.467-1.333-5.467-5.93 0-1.31.467-2.382 1.235-3.222-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23a11.52 11.52 0 0 1 3.005-.404c1.02.005 2.045.138 3.005.404 2.292-1.552 3.298-1.23 3.298-1.23.654 1.653.242 2.873.119 3.176.77.84 1.233 1.912 1.233 3.222 0 4.609-2.807 5.625-5.479 5.922.43.372.823 1.102.823 2.222 0 1.606-.015 2.898-.015 3.293 0 .322.216.694.825.576C20.565 22.093 24 17.597 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></div><p className="landing-member-role">{member.role}</p><h3>{member.name}</h3><p className="landing-member-detail">{member.detail}</p></article>)}</div>
       </section>
 
-      <section className="landing-final landing-width" aria-labelledby="landing-final-title"><div className="landing-final-grid" aria-hidden="true" /><p className="landing-eyebrow">YOUR NEXT STEP STARTS HERE</p><h2 id="landing-final-title">GPU 학습을,<br />DevOops에서</h2><a className="landing-button landing-button-primary" href="/trainings/new">새 학습 시작하기 <Arrow /></a></section>
+      <section className="landing-final landing-width" aria-labelledby="landing-final-title"><div className="landing-final-grid" aria-hidden="true" /><p className="landing-eyebrow">YOUR NEXT STEP STARTS HERE</p><h2 id="landing-final-title">GPU 학습을,<br />DevOops에서</h2><a className="landing-button landing-button-primary" href="/trainings/new">학습 시작하기 <Arrow /></a></section>
     </main>
     <footer className="landing-footer landing-width"><BrandLogo mode="dark" /><p>GPU TRAINING. BUILT TO CONTINUE.</p><div><a href="https://github.com/DevOops-Team" target="_blank" rel="noreferrer">GitHub <Arrow diagonal /></a></div></footer>
   </div>;
