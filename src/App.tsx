@@ -1,3 +1,4 @@
+import { ThemeToggle } from '@/shared/ui/ThemeToggle';
 import { TopBar } from './shared/ui/TopBar';
 import { LandingPage } from './features/landing/LandingPage';
 import { RegisterPage } from './features/auth/RegisterPage';
@@ -13,7 +14,6 @@ import { Card } from '@astryxdesign/core/Card';
 import { Grid } from '@astryxdesign/core/Grid';
 import { HStack, Layout, LayoutContent, LayoutHeader, StackItem, VStack } from '@astryxdesign/core/Layout';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { SideNav, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
 import { Table, TableSelectionToolbar, pixel, proportional, useTableSelection, useTableSelectionState } from '@astryxdesign/core/Table';
 import { Heading, Text } from '@astryxdesign/core/Text';
@@ -111,15 +111,15 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
     height="fill"
     contentWidth={1200}
     header={<LayoutHeader hasDivider>
-      <HStack gap={4} vAlign="center" wrap="wrap">
+      <div className="training-overview-intro"><HStack gap={4} vAlign="center" wrap="wrap">
         <StackItem size="fill">
           <VStack gap={1}>
             <Heading level={1}>다음 모델을 함께 만들어 볼까요?</Heading>
-            <Text color="secondary">내 컴퓨터의 Hugging Face 모델과 학습 데이터를 올려 GPU 클러스터에서 학습합니다.</Text>
+            <Text color="secondary">Hugging Face 모델과 학습 데이터를 등록하면 GPU 클러스터에서 실행할 수 있습니다.</Text>
           </VStack>
         </StackItem>
-        <Button label="새 학습 만들기" variant="primary" icon={<Icon name="add" size={18} />} onClick={() => navigate(PATHS.create)} />
-      </HStack>
+        <span className="training-new-action"><Button label="새 학습 만들기" variant="primary" icon={<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>} onClick={() => navigate(PATHS.create)} /></span>
+      </HStack></div>
     </LayoutHeader>}
     content={<LayoutContent>
       <VStack gap={6}>
@@ -160,7 +160,7 @@ export function App() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [listError, setListError] = useState('');
   const route = parseRoute(usePathname());
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
   const pending = useUploads();
   // 업로드가 끝나 학습이 만들어지면 목록을 바로 다시 읽는다.
   const submitted = pending.filter((u) => u.state === 'done').length;
@@ -187,17 +187,14 @@ export function App() {
   if (route.name === 'register') return <RegisterPage />;
 
   if (route.name === 'admin') return <Theme theme={neutralTheme} mode={theme}>
-    <OperatorGate><main className="admin-standalone"><AdminPage /></main></OperatorGate>
+    <OperatorGate><div className="admin-theme-control"><ThemeToggle /></div><main className="admin-standalone"><AdminPage /></main></OperatorGate>
   </Theme>;
 
   const sideNav = <SideNav
     aria-label="주 메뉴"
     
     footer={<VStack gap={3} paddingInline={2}>
-      <SegmentedControl label="화면 모드" value={theme} onChange={(v) => setTheme(v === 'dark' ? 'dark' : 'light')} size="sm" layout="fill">
-        <SegmentedControlItem value="light" label="화이트" />
-        <SegmentedControlItem value="dark" label="다크" />
-      </SegmentedControl>
+      <ThemeToggle />
       <VStack gap={0}><Text weight="medium">DevOops 프로젝트</Text><Text type="supporting">GPU Failover</Text></VStack>
     </VStack>}>
     <SideNavSection title="워크스페이스">

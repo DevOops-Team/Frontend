@@ -66,7 +66,7 @@ export function OperatorGate({ login = false, children }: { login?: boolean; chi
     } catch (e) { setError(e instanceof Error ? e.message : '로그아웃 실패'); }
     finally { setBusy(false); }
   }
-  const wrap = (content: ReactNode) => <div className="auth-workspace" data-theme={theme}><TopBar>{user ? <><UserBadge username={user.username} /><button className="site-logout-button" onClick={() => { void logout(); }} disabled={busy}>로그아웃</button></> : <></>}</TopBar><div className="auth-workspace-content">{content}</div></div>;
+  const wrap = (content: ReactNode) => <div className="auth-workspace" data-theme={theme}><TopBar showThemeToggle={false}>{user ? <><UserBadge username={user.username} /><button className="site-logout-button" onClick={() => { void logout(); }} disabled={busy}>로그아웃</button></> : <></>}</TopBar><div className="auth-workspace-content">{content}</div></div>;
   if (!checked) return wrap( <main className="operator-login"><p role="status">계정 권한 확인 중…</p></main>);
   if (!login && user?.role === 'operator') return wrap(<>{error && <p role="alert">{error}</p>}{children}</>);
   if (!login) return wrap(<main className="operator-login"><p role="alert">{error || '로그인이 필요합니다.'}</p><a href="/login">운영자 로그인</a></main>);

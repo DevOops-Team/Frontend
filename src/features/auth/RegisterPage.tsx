@@ -58,7 +58,7 @@ export function RegisterPage() {
   }
 
   return <div className="auth-workspace" data-theme={theme}>
-    <TopBar><></></TopBar>
+    <TopBar showThemeToggle={false}><></></TopBar>
     <div className="auth-workspace-content"><main className="operator-login">
       <form className="operator-login-card" noValidate onSubmit={event => { void submit(event); }}>
         <h1>회원가입</h1><p>DevOops와 함께 시작해 보세요.</p>

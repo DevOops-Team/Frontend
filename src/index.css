@@ -35,3 +35,18 @@ body :is(code, pre, kbd, samp) * {
 
 .training-workspace { height:100%; display:flex; flex-direction:column; }
 .training-workspace-content { flex:1; min-height:0; }
+
+/* Give workspace navigation labels and actions more breathing room. */
+.training-workspace .astryx-side-nav-section { gap:20px; }
+.training-workspace .astryx-side-nav-section>div:last-child { gap:12px; }
+.training-workspace .astryx-side-nav-item { min-height:48px; }
+
+@media(min-width:900px) { .training-workspace .astryx-app-shell-sidenav { width:300px; min-width:300px; flex-basis:300px; }.training-workspace .astryx-app-shell-sidenav .astryx-side-nav { width:100%; } }
+
+.training-overview-intro { padding-block:24px; }
+@media(max-width:600px) { .training-overview-intro { padding-block:16px; } }
+
+.training-new-action { display:inline-flex; }
+.training-new-action>button { min-width:190px; min-height:46px; padding-inline:24px; }
+.training-workspace .astryx-app-shell-sidenav, .training-workspace .astryx-side-nav { background:#f0f5ff; }
+[data-theme="dark"] .training-workspace .astryx-app-shell-sidenav, [data-theme="dark"] .training-workspace .astryx-side-nav { background:#0b1424; }
