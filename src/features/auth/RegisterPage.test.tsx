@@ -27,7 +27,7 @@ it('8자 미만의 비밀번호는 클라이언트에서도 차단한다', async
   render(<RegisterPage />);
   await fill('short');
   fireEvent.submit(screen.getByRole('button', { name: '회원가입' }).closest('form')!);
-  expect(await screen.findByRole('alert')).toHaveTextContent('8자 이상');
+  expect(await screen.findByRole('alert')).toHaveTextContent('8글자 이상');
   expect(request).not.toHaveBeenCalled();
 });
 
@@ -94,4 +94,18 @@ it('가입 도중 페이지를 떠난 뒤 늦은 응답이 로그인 화면으�
   window.history.replaceState(null, '', '/');
   await act(async () => { finish(Response.json({ username: 'learner', role: 'user' }, { status: 201 })); });
   expect(window.location.pathname).toBe('/');
+});
+
+it('빈 필수 항목은 브라우저 팝업 대신 각 입력란 아래에서 안내한다', async () => {
+  const request = vi.fn(); vi.stubGlobal('fetch', request);
+  render(<RegisterPage />);
+  await userEvent.click(screen.getByRole('button', { name: '회원가입' }));
+  expect(screen.getByText('아이디를 적어주세요.')).toBeVisible();
+  expect(screen.getByText('비밀번호를 적어주세요.')).toBeVisible();
+  expect(screen.getByText('비밀번호 확인을 적어주세요.')).toBeVisible();
+  expect(screen.getByLabelText('아이디')).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByRole('button', { name: '회원가입' }).closest('form')).toHaveAttribute('novalidate');
+  expect(request).not.toHaveBeenCalled();
+  await fill();
+  expect(screen.queryByText('아이디를 적어주세요.')).not.toBeInTheDocument();
 });
