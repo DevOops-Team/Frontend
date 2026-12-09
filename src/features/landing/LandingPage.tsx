@@ -7,12 +7,12 @@ function Arrow({ diagonal = false }: { diagonal?: boolean }) {
 }
 
 const TEAM = [
-  { name: '노찬경', role: 'SERVICE & DELIVERY', detail: 'Frontend · Backend · CI/CD', code: 'NC', number: '01' },
-  { name: '김성모', role: 'SCHEDULING', detail: 'GPU 배치 · Relocator', code: 'KS', number: '02' },
-  { name: '한송이', role: 'RECOVERY', detail: '장애 판단 · 안전한 복구', code: 'HS', number: '03' },
-  { name: '김현수', role: 'DATA', detail: '체크포인트 · Kafka · 데이터', code: 'KH', number: '04' },
-  { name: '박기현', role: 'INFRASTRUCTURE', detail: 'AWS · Terraform · 네트워크', code: 'PK', number: '05' },
-  { name: '이태림', role: 'OBSERVABILITY', detail: '모니터링 · 장애 신호 분류', code: 'LT', number: '06' },
+  { name: '김현수', role: 'TEAM LEAD & DATA', detail: '팀장 · 체크포인트 · Kafka · 데이터', github: 'https://github.com/hsoo3844', number: '01' },
+  { name: '김성모', role: 'SCHEDULING & KUBERNETES', detail: '스케줄링 · Relocator · 쿠버네티스', github: 'https://github.com/juyeon120', number: '02' },
+  { name: '노찬경', role: 'SERVICE & DELIVERY', detail: 'Frontend · Backend · CI/CD', github: 'https://github.com/nochank', number: '03' },
+  { name: '박기현', role: 'INFRASTRUCTURE', detail: 'AWS · Terraform · 네트워크', github: 'https://github.com/pkh-123', number: '04' },
+  { name: '이태림', role: 'OBSERVABILITY', detail: '모니터링 · 장애 신호 분류', github: 'https://github.com/So1ky', number: '05' },
+  { name: '한송이', role: 'RECOVERY & SECURITY', detail: '장애 복구 · 쿠버네티스 · Vault · 보안', github: 'https://github.com/HANSONGYI1218', number: '06' },
 ];
 const FLOW = [
   { title: '감지하고', text: 'GPU와 학습의 신호를 모아 장애 원인을 구분합니다.', code: 'DETECT' },
@@ -35,7 +35,7 @@ export function LandingPage() {
       <section className="landing-hero landing-width" aria-labelledby="landing-title">
         <div className="landing-hero-copy">
           <div className="landing-eyebrow"><span className="landing-signal" /> BUILT FOR THE NEXT STEP</div>
-          <h1 id="landing-title">빠른 장애 감지.<br /><span>신속한 학습 복구.</span></h1>
+          <h1 id="landing-title">빠른 장애 감지<br /><span>신속한 학습 복구</span></h1>
           <p className="landing-hero-description">DevOops와 함께 신속한 장애 복구를 경험하세요</p>
           <p className="landing-hero-detail">멀티 클러스터 GPU 학습부터 체크포인트 기반 재개까지.<br className="landing-desktop-break" /> DevOops가 멈춘 학습을 다시 이어갑니다</p>
           <div className="landing-hero-actions"><a className="landing-button landing-button-primary" href="/trainings/new">학습 시작하기 <Arrow /></a><a className="landing-text-link" href="#platform">플랫폼 살펴보기 <span>↓</span></a></div>
@@ -74,10 +74,10 @@ export function LandingPage() {
       </div></section>
 
       <section id="team" className="landing-team landing-width landing-section" aria-labelledby="team-title"><div className="landing-section-header"><div><p className="landing-eyebrow">03 / THE PEOPLE BEHIND THE SYSTEM</p><h2 id="team-title">여섯 개의 시선.<br />하나의 DevOops.</h2></div><p>서비스부터 데이터, 인프라와 복구까지.<br />각자의 전문성을 하나의 흐름으로 연결했습니다.</p></div>
-        <div className="landing-team-grid">{TEAM.map(member => <article className="landing-member" key={member.name}><div className="landing-member-top"><span className="landing-member-number">/{member.number}</span><div className="landing-member-avatar" aria-hidden="true"><span>{member.code}</span><i /><i /><i /></div></div><p className="landing-member-role">{member.role}</p><h3>{member.name}</h3><p className="landing-member-detail">{member.detail}</p></article>)}</div>
+        <div className="landing-team-grid">{TEAM.map(member => <article className="landing-member" key={member.name}><div className="landing-member-top"><span className="landing-member-number">/{member.number}</span><a className="landing-member-github" href={member.github} target="_blank" rel="noopener noreferrer" aria-label={`${member.name} GitHub 프로필 (새 탭)`}><svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true"><path d="M12 .297C5.37.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.043-1.61-4.043-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.729.083-.729 1.205.084 1.838 1.237 1.838 1.237 1.07 1.835 2.807 1.305 3.492.998.108-.776.418-1.305.762-1.605-2.665-.3-5.467-1.333-5.467-5.93 0-1.31.467-2.382 1.235-3.222-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23a11.52 11.52 0 0 1 3.005-.404c1.02.005 2.045.138 3.005.404 2.292-1.552 3.298-1.23 3.298-1.23.654 1.653.242 2.873.119 3.176.77.84 1.233 1.912 1.233 3.222 0 4.609-2.807 5.625-5.479 5.922.43.372.823 1.102.823 2.222 0 1.606-.015 2.898-.015 3.293 0 .322.216.694.825.576C20.565 22.093 24 17.597 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></div><p className="landing-member-role">{member.role}</p><h3>{member.name}</h3><p className="landing-member-detail">{member.detail}</p></article>)}</div>
       </section>
 
-      <section className="landing-final landing-width" aria-labelledby="landing-final-title"><div className="landing-final-grid" aria-hidden="true" /><p className="landing-eyebrow">YOUR NEXT STEP STARTS HERE</p><h2 id="landing-final-title">다음 학습을,<br />DevOops에서.</h2><a className="landing-button landing-button-primary" href="/trainings/new">새 학습 시작하기 <Arrow /></a></section>
+      <section className="landing-final landing-width" aria-labelledby="landing-final-title"><div className="landing-final-grid" aria-hidden="true" /><p className="landing-eyebrow">YOUR NEXT STEP STARTS HERE</p><h2 id="landing-final-title">GPU 학습을,<br />DevOops에서</h2><a className="landing-button landing-button-primary" href="/trainings/new">새 학습 시작하기 <Arrow /></a></section>
     </main>
     <footer className="landing-footer landing-width"><BrandLogo mode="dark" /><p>GPU TRAINING. BUILT TO CONTINUE.</p><div><a href="https://github.com/DevOops-Team" target="_blank" rel="noreferrer">GitHub <Arrow diagonal /></a></div></footer>
   </div>;
