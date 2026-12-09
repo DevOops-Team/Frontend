@@ -137,7 +137,7 @@
 
 
 
-.landing-stack-marquee { display:grid; gap:12px; padding-block:30px; overflow:hidden; mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent); }
+.landing-stack-marquee { display:grid; gap:12px; padding-block:64px; overflow:hidden; mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent); }
 .landing-stack-row { overflow:hidden; }
 .landing-stack-track { display:flex; width:max-content; animation:landing-stack-left 95s linear infinite; }
 .landing-stack-row-2 .landing-stack-track { animation-direction:reverse; animation-duration:120s; }
@@ -533,3 +533,5 @@
   .landing-kafka-data .landing-kafka-node-copy { left:100%; width:140px; }
   .landing-kafka-recovery .landing-kafka-node-copy { right:calc(100% + 8px); width:160px; }
 }
+
+@media(max-width:760px) { .landing-stack-marquee { padding-block:48px; } }
