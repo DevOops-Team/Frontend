@@ -47,7 +47,7 @@ body :is(code, pre, kbd, samp) * {
 @media(max-width:600px) { .training-overview-intro { padding-block:16px; } }
 
 .training-new-action { display:inline-flex; }
-.training-new-action>button { min-width:190px; min-height:46px; padding-inline:24px; }
+.training-new-action>button { min-width:160px; min-height:46px; padding-inline:16px; }
 .training-workspace .astryx-app-shell-sidenav, .training-workspace .astryx-side-nav { background:#f0f5ff; }
 [data-theme="dark"] .training-workspace .astryx-app-shell-sidenav, [data-theme="dark"] .training-workspace .astryx-side-nav { background:#0b1424; }
 
