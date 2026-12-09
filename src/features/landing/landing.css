@@ -20,7 +20,7 @@
 .landing-eyebrow { color: var(--lp-accent); display: flex; align-items: center; gap: 10px; font-size: 10px; }
 .landing-signal { flex: 0 0 6px; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--lp-accent); box-shadow: 0 0 14px #70aeff70; }
 .landing-hero h1 { margin-top: 32px; font-size: clamp(60px, 5.8vw, 84px); line-height: 1.13; font-weight: 750; letter-spacing: -5px; }
-.landing-hero h1>span { color: #3b78dc; }
+.landing-hero h1>span { color: var(--lp-primary); }
 .landing-hero-description { font-size: 21px; line-height: 1.55; letter-spacing: -.65px; margin-top: 30px !important; }
 .landing-hero-detail { color: var(--lp-muted); font-size: 13px; line-height: 1.85; margin-top: 14px !important; letter-spacing: -.25px; }
 .landing-hero-actions { display: flex; gap: 27px; align-items: center; margin-top: 34px; }
@@ -128,8 +128,8 @@
 
 @media (max-width: 760px) { .landing-nav { height:auto; min-height:70px; padding-block:9px; flex-wrap:wrap; row-gap:8px; }.landing-nav nav { display:flex; order:3; flex-basis:100%; justify-content:flex-end; gap:22px; padding-bottom:6px; font-size:12px; }.landing-nav-actions { margin-left:auto; } }
 
-.landing-member-github { width:54px; height:54px; display:grid; place-items:center; border:1px solid #30435f; border-radius:8px; background:linear-gradient(145deg,#18263b,#090c10); color:#a8c9ff !important; transition:background .2s,color .2s,border-color .2s; }
-.landing-member-github:hover { background:#175cd3; color:#fff !important; border-color:#75aaff; }
+.landing-member-github { width:54px; height:54px; display:grid; place-items:center; border:0; border-radius:0; background:transparent; color:#a8c9ff !important; transition:background .2s,color .2s,border-color .2s; }
+.landing-member-github:hover { background:transparent; color:#75aaff !important; }
 @media(max-width:760px) { .landing-member-github { width:45px; height:45px; } }
 
 /* Equal-width duplicate groups keep the three marquee rows seamless. */
@@ -257,7 +257,8 @@
 .landing-feature:nth-child(3) .landing-kicker { color:#c7b4dc; stroke:none; }
 .landing-feature:nth-child(3) .landing-feature-top svg { color:#baa6cf; stroke:#baa6cf; }
 .landing-overview-heading h2 { color:var(--lp-ink); }
-.landing-recovery .landing-eyebrow, .landing-recovery h2, .landing-recovery h2>span { color:var(--lp-ink); }
+.landing-recovery h2, .landing-recovery h2>span { color:var(--lp-ink); }
+.landing-recovery .landing-eyebrow { color:#c4ade0; }
 
 /* Subtle blue palette throughout the project overview diagram. */
 .landing-overview-environment { color:#a9bdd8; }
@@ -284,8 +285,9 @@
 @media(max-width:1100px) { .landing-footer-main { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
 /* White recovery copy with a purple illustration. */
-.landing-recovery .landing-flow-index { color:var(--lp-ink); }
-.landing-recovery .landing-recovery-description, .landing-recovery .landing-flow p { color:#dfe5ee; }
+.landing-recovery .landing-flow-index { color:#c4ade0; border-color:#9b7cbb66; background:rgba(168,133,199,.06); }
+.landing-recovery .landing-recovery-description { color:#dfe5ee; }
+.landing-recovery .landing-flow p { color:var(--lp-muted); }
 .landing-recovery .landing-system { border-color:#a88bc344; background:linear-gradient(145deg,rgba(164,133,193,.09),rgba(164,133,193,.015) 85%); }
 .landing-recovery .landing-system-node { border-color:#a88bc344; background:rgba(155,123,185,.07); }
 .landing-recovery .landing-node-slots>i { border-color:#b99ccc55; background:linear-gradient(#8b76a6,#33293f); }
