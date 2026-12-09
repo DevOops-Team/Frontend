@@ -4,7 +4,7 @@ import { AccountMenu } from './AccountMenu';
 import { BrandLogo } from './BrandLogo';
 import './topBar.css';
 
-export function TopBar({ children, showThemeToggle = true }: { children?: ReactNode; showThemeToggle?: boolean }) {
+export function TopBar({ children, showThemeToggle = false }: { children?: ReactNode; showThemeToggle?: boolean }) {
   const { theme, setTheme } = useTheme();
   return <header className="site-topbar" data-theme={theme}>
     <BrandLogo mode={theme} />
