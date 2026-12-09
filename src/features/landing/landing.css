@@ -285,7 +285,8 @@
 
 /* White recovery copy with a purple illustration. */
 .landing-recovery .landing-flow-index { color:var(--lp-ink); }
-.landing-recovery .landing-recovery-description, .landing-recovery .landing-flow p { color:#dfe5ee; }
+.landing-recovery .landing-recovery-description { color:#dfe5ee; }
+.landing-recovery .landing-flow p { color:var(--lp-muted); }
 .landing-recovery .landing-system { border-color:#a88bc344; background:linear-gradient(145deg,rgba(164,133,193,.09),rgba(164,133,193,.015) 85%); }
 .landing-recovery .landing-system-node { border-color:#a88bc344; background:rgba(155,123,185,.07); }
 .landing-recovery .landing-node-slots>i { border-color:#b99ccc55; background:linear-gradient(#8b76a6,#33293f); }
