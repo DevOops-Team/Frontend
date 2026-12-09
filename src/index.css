@@ -50,3 +50,7 @@ body :is(code, pre, kbd, samp) * {
 .training-new-action>button { min-width:190px; min-height:46px; padding-inline:24px; }
 .training-workspace .astryx-app-shell-sidenav, .training-workspace .astryx-side-nav { background:#f0f5ff; }
 [data-theme="dark"] .training-workspace .astryx-app-shell-sidenav, [data-theme="dark"] .training-workspace .astryx-side-nav { background:#0b1424; }
+
+.training-workspace .astryx-side-nav-section>div:first-child { color:#111827; font-weight:700; }
+[data-theme="dark"] .training-workspace .astryx-side-nav-section>div:first-child { color:#edf2fa; }
+.training-workspace .astryx-side-nav-section>div:first-child span { color:inherit; }
