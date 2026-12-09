@@ -35,3 +35,8 @@ body :is(code, pre, kbd, samp) * {
 
 .training-workspace { height:100%; display:flex; flex-direction:column; }
 .training-workspace-content { flex:1; min-height:0; }
+
+/* Give workspace navigation labels and actions more breathing room. */
+.training-workspace .astryx-side-nav-section { gap:20px; }
+.training-workspace .astryx-side-nav-section>div:last-child { gap:12px; }
+.training-workspace .astryx-side-nav-item { min-height:48px; }
