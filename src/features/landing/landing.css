@@ -149,3 +149,6 @@
 @keyframes landing-stack-left { from { transform:translateX(0); } to { transform:translateX(-50%); } }
 @media(max-width:760px) { .landing-stack-tech { font-size:15px; padding:8px 0; }.landing-stack-group { gap:28px; padding-right:28px; }.landing-stack-marquee { gap:10px; }.landing-stack-heading { padding-block:20px 16px; } }
 @media(prefers-reduced-motion:reduce) { .landing-stack-track { animation:none !important; width:auto; }.landing-stack-group[aria-hidden="true"] { display:none; }.landing-stack-group { flex-wrap:wrap; justify-content:center; padding:0 20px; }.landing-stack-row { overflow:visible; }.landing-stack-marquee { mask-image:none; overflow:visible; }.landing-stack-toggle { display:none; } }
+
+.landing-stack-logo { width:24px; height:24px; flex:0 0 auto; color:#9dbce6; fill:currentColor; }
+@media(max-width:760px) { .landing-stack-logo { width:21px; height:21px; } }

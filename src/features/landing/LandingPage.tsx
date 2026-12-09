@@ -7,6 +7,45 @@ function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
+const STACK_ICONS: Record<string, string> = {
+  "Kubernetes": "kubernetes",
+  "AWS EKS": "amazoneks",
+  "PyTorch": "pytorch",
+  "CUDA": "nvidia",
+  "NVIDIA DCGM": "nvidia",
+  "Docker": "docker",
+  "NGINX": "nginx",
+  "Traefik": "traefikproxy",
+  "Apache Kafka": "apachekafka",
+  "PostgreSQL": "postgresql",
+  "Amazon DynamoDB": "amazondynamodb",
+  "Amazon S3": "amazons3",
+  "HashiCorp Vault": "vault",
+  "Terraform": "terraform",
+  "Ansible": "ansible",
+  "Argo CD": "argo",
+  "GitHub Actions": "githubactions",
+  "Helm": "helm",
+  "Proxmox": "proxmox",
+  "pfSense": "pfsense",
+  "AWS Site-to-Site VPN": "amazonaws",
+  "Cloudflare": "cloudflare",
+  "Prometheus": "prometheus",
+  "Grafana": "grafana",
+  "Mimir": "grafana",
+  "Loki": "grafana",
+  "Tempo": "grafana",
+  "Alertmanager": "prometheus",
+  "OpenTelemetry": "opentelemetry",
+  "Fluent Bit": "fluentbit",
+  "Go": "go",
+  "Gin": "gin",
+  "React": "react",
+  "TypeScript": "typescript",
+  "Vite": "vite",
+  "Python": "python"
+};
+
 const STACK_ROWS = [
   ['Kubernetes', 'AWS EKS', 'PyTorch', 'CUDA', 'NVIDIA DCGM', 'Kueue', 'MultiKueue', 'JobSet', 'Docker', 'NGINX', 'Traefik', 'Calico', 'cert-manager'],
   ['Apache Kafka', 'PostgreSQL', 'Amazon DynamoDB', 'Amazon S3', 'HashiCorp Vault', 'Terraform', 'Ansible', 'Kubespray', 'Argo CD', 'GitHub Actions', 'Helm', 'Kustomize', 'Proxmox', 'pfSense', 'AWS Site-to-Site VPN', 'Cloudflare'],
@@ -53,7 +92,7 @@ export function LandingPage() {
           <div className="landing-art-glow" />
           <div className="landing-orbit landing-orbit-one" /><div className="landing-orbit landing-orbit-two" />
           <span className="landing-art-coordinate">DEV / GPU-CORE / 001</span>
-          <img className="landing-gpu-image" src="/images/devoops-gpu.svg" width="1000" height="820" fetchPriority="high" alt="파란색 회로와 메탈 GPU 코어를 형상화한 DevOops GPU 보드 일러스트" />
+          <img className="landing-gpu-image" src="/images/devoops-gpu.svg?v=navy-20261209" width="1000" height="820" fetchPriority="high" alt="파란색 회로와 메탈 GPU 코어를 형상화한 DevOops GPU 보드 일러스트" />
           <div className="landing-art-label"><span className="landing-signal" /><div><strong>ENGINEERED TO CONTINUE</strong><span>학습의 흐름을 지키는 인프라</span></div><span className="landing-art-cross">+</span></div>
           <div className="landing-art-bottom"><span>DISTRIBUTED BY DESIGN</span><span>01 — ∞</span></div>
         </div>
@@ -62,7 +101,7 @@ export function LandingPage() {
       <section className={`landing-stack${stackPaused ? ' landing-stack-paused' : ''}`} aria-label="프로젝트 기술 스택">
         <div className="landing-stack-heading landing-width"><button className="landing-stack-toggle" type="button" aria-pressed={stackPaused} aria-label={stackPaused ? '기술 스택 자동 스크롤 재생' : '기술 스택 자동 스크롤 일시 정지'} onClick={() => setStackPaused(value => !value)}>{stackPaused ? '재생' : '일시 정지'}</button></div>
         <div className="landing-stack-marquee">{STACK_ROWS.map((row, index) => <div className={`landing-stack-row landing-stack-row-${index + 1}`} key={index}>
-          <div className="landing-stack-track">{[0, 1].map(copy => <ul className="landing-stack-group" key={copy} aria-hidden={copy === 1 ? true : undefined}>{row.map(name => <li className="landing-stack-tech" key={name}><span className="landing-stack-dot" aria-hidden="true" />{name}</li>)}</ul>)}</div>
+          <div className="landing-stack-track">{[0, 1].map(copy => <ul className="landing-stack-group" key={copy} aria-hidden={copy === 1 ? true : undefined}>{row.map(name => <li className="landing-stack-tech" key={name}>{STACK_ICONS[name] ? <svg className="landing-stack-logo" viewBox="0 0 24 24" aria-hidden="true"><use href={`/images/stack-icons.svg#${STACK_ICONS[name]}`} /></svg> : <span className="landing-stack-dot" aria-hidden="true" />}{name}</li>)}</ul>)}</div>
         </div>)}</div>
       </section>
 
