@@ -547,3 +547,6 @@
 .landing-footer>.landing-footer-content { padding-bottom:42px; }
 .landing-footer>.landing-footer-bottom { width:100%; margin:0; padding:24px 28px; display:flex; align-items:center; justify-content:space-between; gap:18px; border-top:1px solid #263044; box-sizing:border-box; }
 @media(max-width:760px) { .landing-footer>.landing-footer-content { padding-bottom:30px; }.landing-footer>.landing-footer-bottom { padding:22px 20px; align-items:flex-start; flex-direction:column; gap:12px; } }
+
+/* Keep the brand separate while clustering the three information groups on the right. */
+@media(min-width:1101px) { .landing-footer-main { grid-template-columns:minmax(300px,1fr) 190px 130px 270px; column-gap:28px; }.landing-footer-brand { padding-right:64px; } }
