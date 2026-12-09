@@ -68,3 +68,6 @@
 .checkpoint-row-end { display:grid; grid-template-columns:30px 108px; gap:12px; align-items:center; width:150px; flex-shrink:0; }.checkpoint-row-loss { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; font-variant-numeric:tabular-nums; }
 
 .checkpoint-sort-controls label { flex-direction:column; align-items:flex-start; gap:7px; }.checkpoint-sort-controls select { min-width:128px; }
+
+.run-checkpoint-rows .astryx-list-item { background:#fafafa; }
+[data-theme="dark"] .run-checkpoint-rows .astryx-list-item { background:#1c1d21; }
