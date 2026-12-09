@@ -35,3 +35,8 @@
 [data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-bar { background:#243b5c; }
 [data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step[data-progress="completed"] .astryx-step-bar { background:#6693dd; }
 [data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step[data-progress="in-progress"] .astryx-step-bar { background:#456fa8; }
+
+[aria-labelledby="run-progress-title"] .astryx-step-bar { height:6px; min-height:6px; block-size:6px; border-radius:999px; background:#99b9e8; }
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-bar { background:#5276a9; }
+[aria-labelledby="run-progress-title"] .astryx-step[data-progress="completed"] .astryx-step-bar { background:#4f86da; }
+[aria-labelledby="run-progress-title"] .astryx-step[data-progress="in-progress"] .astryx-step-bar { background:#6693dd; }
