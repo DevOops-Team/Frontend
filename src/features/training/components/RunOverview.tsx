@@ -51,7 +51,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
   const [picked, setPicked] = useState<{ jobId: string; key: string } | null>(null);
   const selected = picked?.jobId === job.id ? ckpts.list?.find((c) => checkpointKey(c) === picked.key) ?? null : null;
   const select = (c: Parameters<typeof checkpointKey>[0]) => setPicked({ jobId: job.id, key: checkpointKey(c) });
-  const lossChart = <LossChart loss={loss} checkpoints={ckpts.list ?? []} selected={selected} onSelectCheckpoint={select} />;
+  const lossChart = <div className="run-loss-frame"><LossChart loss={loss} checkpoints={ckpts.list ?? []} selected={selected} onSelectCheckpoint={select} /></div>;
   const runFacts = <MetadataList>
     <MetadataListItem label="Step"><Text hasTabularNumbers>{p && p.totalSteps > 0 ? `${p.step.toLocaleString('en-US')} / ${p.totalSteps.toLocaleString('en-US')}` : '-'}</Text></MetadataListItem>
     <MetadataListItem label="마지막 체크포인트"><Text hasTabularNumbers>{p && p.lastCheckpointStep > 0 ? p.lastCheckpointStep.toLocaleString('en-US') : '-'}</Text></MetadataListItem>
