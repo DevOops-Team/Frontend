@@ -26,3 +26,5 @@
 [data-theme="dark"] .run-settings-group { border-color:#2c3b50; background:#101a28; }
 [data-theme="dark"] .run-settings-group h3 { color:#d0d5dd; }
 @media(max-width:700px) { .run-settings-grid { grid-template-columns:1fr; }.run-settings-group { padding:16px; } }
+
+.run-heading-line { display:flex; align-items:center; flex-wrap:wrap; gap:12px 20px; min-width:0; }.run-heading-line .run-job-name { min-width:0; max-width:100%; }.run-heading-line .run-job-name h1 { margin:0; }@media(max-width:600px) { .run-heading-line { column-gap:14px; } }
