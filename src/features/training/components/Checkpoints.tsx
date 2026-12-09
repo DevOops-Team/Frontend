@@ -62,9 +62,9 @@ export function CheckpointPanel({ job, checkpoints, loss, selected, onSelect }: 
             description={<Text type="supporting" hasTabularNumbers>
               {`세대 ${c.generation} · `}<time dateTime={c.approvedAt}>{formatDateTime(c.approvedAt)}</time>{` 승인 · ${formatBytes(c.sizeBytes)}`}
             </Text>}
-            endContent={<HStack gap={3} vAlign="center"><a className="checkpoint-download" href={checkpointDownloadUrl(job.id, c.generation, c.step)} download aria-label={`step ${c.step.toLocaleString('en-US')} 체크포인트 다운로드`} title="체크포인트 다운로드" onClick={event => event.stopPropagation()}>
+            endContent={<div className="checkpoint-row-end"><a className="checkpoint-download" href={checkpointDownloadUrl(job.id, c.generation, c.step)} download aria-label={`step ${c.step.toLocaleString('en-US')} 체크포인트 다운로드`} title="체크포인트 다운로드" onClick={event => event.stopPropagation()}>
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5" /></svg>
-            </a><Text hasTabularNumbers color={l === null ? 'secondary' : undefined}>{l === null ? 'loss -' : `loss ${l.toFixed(3)}`}</Text></HStack>} />;
+            </a><span className="checkpoint-row-loss" title={l === null ? 'loss -' : `loss ${l.toFixed(3)}`}><Text hasTabularNumbers color={l === null ? 'secondary' : undefined}>{l === null ? 'loss -' : `loss ${l.toFixed(3)}`}</Text></span></div>} />;
         })}</List>
       </div>
     </VStack>;
