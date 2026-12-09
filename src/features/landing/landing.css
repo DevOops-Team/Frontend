@@ -521,3 +521,10 @@
 .landing-recovery-copy>.landing-flow { grid-column:1; grid-row:4; }
 .landing-recovery-grid>.landing-recovery-layers { grid-column:2; grid-row:3 / span 2; margin-top:25px; padding-top:0; }
 @media(max-width:760px) { .landing-recovery-grid>.landing-recovery-layers { grid-column:1; grid-row:5; margin-top:28px; padding-top:0; } }
+
+/* Emphasize the recovery node with a larger restart-and-check symbol. */
+.landing-kafka-recovery-orb { width:170px; height:170px; }
+.landing-kafka-recovery-orb>svg { width:54px; height:54px; }
+@media(min-width:901px) { .landing-kafka-recovery { transform:translate(-50%,-85px); } }
+@media(max-width:900px) { .landing-kafka-recovery-orb { width:134px; height:134px; } }
+@media(max-width:480px) { .landing-kafka-recovery-orb { width:112px; height:112px; }.landing-kafka-recovery-orb>svg { width:45px; height:45px; } }
