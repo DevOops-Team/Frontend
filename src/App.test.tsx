@@ -206,7 +206,10 @@ it('상단 로고는 홈으로 연결하고 테마 전환 시 제공된 다크·
  const logo = screen.getByRole('img', { name: 'DevOops!' });
  expect(logo.closest('a')).toHaveAttribute('href', '/');
  const previous = logo.getAttribute('src');
- await userEvent.click(within(nav).getByRole('button', { name: /모드로 전환/ }));
+ expect(within(nav).queryByRole('button', { name: /모드로 전환/ })).not.toBeInTheDocument();
+ const controls = screen.getByRole('group', { name:'화면 모드' });
+ const next = within(controls).getAllByRole('button').find(button => button.getAttribute('aria-pressed') === 'false');
+ await userEvent.click(next!);
  expect(logo.getAttribute('src')).not.toBe(previous);
  expect(logo.getAttribute('src')).toMatch(/\/brand\/horizontal-(dark|light)\.png/);
 });

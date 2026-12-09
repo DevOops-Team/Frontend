@@ -118,7 +118,7 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
             <Text color="secondary">Hugging Face 모델과 학습 데이터를 등록하면 GPU 클러스터에서 실행할 수 있습니다.</Text>
           </VStack>
         </StackItem>
-        <Button label="새 학습 만들기" variant="primary" icon={<Icon name="add" size={18} />} onClick={() => navigate(PATHS.create)} />
+        <span className="training-new-action"><Button label="새 학습 만들기" variant="primary" icon={<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>} onClick={() => navigate(PATHS.create)} /></span>
       </HStack></div>
     </LayoutHeader>}
     content={<LayoutContent>
