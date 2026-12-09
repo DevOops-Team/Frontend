@@ -128,8 +128,8 @@
 
 @media (max-width: 760px) { .landing-nav { height:auto; min-height:70px; padding-block:9px; flex-wrap:wrap; row-gap:8px; }.landing-nav nav { display:flex; order:3; flex-basis:100%; justify-content:flex-end; gap:22px; padding-bottom:6px; font-size:12px; }.landing-nav-actions { margin-left:auto; } }
 
-.landing-member-github { width:54px; height:54px; display:grid; place-items:center; border:0; border-radius:0; background:transparent; color:#a8c9ff !important; transition:background .2s,color .2s,border-color .2s; }
-.landing-member-github:hover { background:transparent; color:#75aaff !important; }
+.landing-member-github { width:54px; height:54px; display:grid; place-items:center; border:0; border-radius:0; background:transparent; color:rgba(203,214,227,.65) !important; transition:background .2s,color .2s,border-color .2s; }
+.landing-member-github:hover { background:transparent; color:rgba(235,243,255,.9) !important; }
 @media(max-width:760px) { .landing-member-github { width:45px; height:45px; } }
 
 /* Equal-width duplicate groups keep the three marquee rows seamless. */
@@ -424,7 +424,7 @@
 @media(max-width:900px) { .landing-kafka-node-copy { background:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding:6px; } }
 
 /* Separate the section heading from the diagram and anchor routes to orb centers. */
-.landing-overview-heading { margin-bottom:48px; }
+.landing-overview-heading { margin-bottom:80px; }
 .landing-kafka-map { margin-top:0; }
 @media(min-width:901px) {
   .landing-kafka-map { min-height:650px; }
@@ -436,10 +436,100 @@
   .landing-kafka-packet-1,.landing-kafka-packet-2 { top:138px; }
   .landing-kafka-packet-3,.landing-kafka-packet-4 { top:348px; }
 }
-@media(max-width:900px) { .landing-overview-heading { margin-bottom:32px; } }
+@media(max-width:900px) { .landing-overview-heading { margin-bottom:48px; } }
 
 /* Kafka alone uses a purple hub and matching route accents; its copy stays white. */
 .landing-kafka-hub-orb { border-color:#c09be7a6; background:radial-gradient(circle at 35% 22%,#9b73c77a,#38234980 70%); box-shadow:0 0 0 12px #b295d40c,0 0 0 25px #b295d406,0 22px 60px #12081e55; }
 .landing-kafka-hub-orb svg { fill:#f2edf8; }
 .landing-kafka-hub-orb>span { color:#e8dff2; }
 .landing-kafka-hub>p { color:#f0eaf6; }
+
+/* Editorial winding route: large circles with compact, nearby copy. */
+.landing-kafka-node-copy { padding:9px 10px; border-radius:9px; }
+.landing-kafka-node h3 { font-size:18px; margin-top:5px; }
+.landing-kafka-node p { font-size:13px; line-height:1.65; margin-top:7px; }
+.landing-kafka-node-copy>span { font-size:9px; letter-spacing:.8px; }
+@media(min-width:901px) {
+  .landing-kafka-map { width:100%; max-width:1040px; min-height:0; aspect-ratio:1000 / 850; margin-inline:auto; }
+  .landing-kafka-connections { height:100%; }
+  .landing-kafka-node { width:180px; transform:translate(-50%,-75px); }
+  .landing-kafka-orb { width:150px; height:150px; margin-bottom:13px; }
+  .landing-kafka-orb>svg { width:43px; height:43px; }
+  .landing-kafka-train { left:18%; top:14.706%; }
+  .landing-kafka-monitor { left:45%; top:14.706%; }
+  .landing-kafka-hub { width:210px; left:72%; top:14.706%; transform:translate(-50%,-95px); }
+  .landing-kafka-data { left:72%; top:50%; }
+  .landing-kafka-recovery { left:45%; top:82.353%; }
+  .landing-kafka-hub-orb { width:190px; height:190px; }
+  .landing-kafka-hub>p { margin-top:15px; font-size:14px; }
+  .landing-kafka-data .landing-kafka-node-copy { position:absolute; left:calc(100% + 10px); top:22px; width:165px; text-align:left; }
+  .landing-kafka-recovery .landing-kafka-node-copy { position:absolute; right:calc(100% + 10px); top:22px; width:180px; text-align:left; }
+  .landing-kafka-packet-1 { left:9%; top:3%; }
+  .landing-kafka-packet-2 { left:31%; top:25%; right:auto; }
+  .landing-kafka-packet-3 { left:82%; top:34%; }
+  .landing-kafka-packet-4 { left:58%; top:65%; right:auto; }
+}
+@media(max-width:900px) {
+  .landing-kafka-node p { font-size:13px; }.landing-kafka-node h3 { font-size:17px; }
+  .landing-kafka-node-copy { padding:5px; }
+}
+/* Overlapping recovery discs with alternating callouts, white to purple down the stack. */
+.landing-layers-alternating { padding-block:48px 70px; margin-top:18px; }
+.landing-layers-alternating .landing-layer-row { position:relative; display:block; height:58px; min-height:58px; }
+.landing-layers-alternating .landing-layer-disc { width:44%; height:58px; margin-inline:auto; }
+.landing-layers-alternating .landing-layer-disc svg { height:126px; }
+.landing-layers-alternating .landing-layer-row-1 { z-index:4; }
+.landing-layers-alternating .landing-layer-row-2 { z-index:3; }
+.landing-layers-alternating .landing-layer-row-3 { z-index:2; }
+.landing-layers-alternating .landing-layer-row-4 { z-index:1; }
+.landing-layers-alternating .landing-layer-row-1 .landing-layer-disc svg { width:74%; }
+.landing-layers-alternating .landing-layer-row-2 .landing-layer-disc svg { width:83%; }
+.landing-layers-alternating .landing-layer-row-3 .landing-layer-disc svg { width:92%; }
+.landing-layer-callout { position:absolute; top:50%; transform:translateY(-50%); width:28%; }
+.landing-layer-row:nth-child(odd) .landing-layer-callout { right:0; padding-left:10px; border-left:1px solid #c0a4dd44; }
+.landing-layer-row:nth-child(even) .landing-layer-callout { left:0; padding-right:10px; border-right:1px solid #c0a4dd44; text-align:right; }
+.landing-layer-callout::before { content:''; position:absolute; top:50%; width:20px; border-top:1px solid #bea0d766; }
+.landing-layer-row:nth-child(odd) .landing-layer-callout::before { right:100%; }
+.landing-layer-row:nth-child(even) .landing-layer-callout::before { left:100%; }
+.landing-layer-callout>div { display:flex; align-items:center; gap:7px; }
+.landing-layer-row:nth-child(even) .landing-layer-callout>div { justify-content:flex-end; }
+.landing-layer-callout span { color:#c4ade0; font:10px ui-monospace,monospace; }
+.landing-layer-callout strong { font-size:13px; color:#f0eaf7; font-weight:600; white-space:nowrap; }
+.landing-layer-callout p { font-size:12px; color:#bac5d3; line-height:1.65; margin-top:7px; word-break:keep-all; }
+@media(max-width:1100px) and (min-width:761px) {
+  .landing-layer-callout strong { font-size:11px; }.landing-layer-callout p { font-size:11px; }
+  .landing-layer-callout>div { gap:4px; }.landing-layer-callout::before { width:12px; }
+}
+@media(max-width:380px) {
+  .landing-layer-callout { width:29%; }.landing-layer-callout strong { font-size:10px; }
+  .landing-layer-callout p { font-size:10px; }.landing-layer-callout>div { gap:4px; }
+  .landing-layer-callout::before { width:10px; }
+}
+
+/* A green shield marks safe recovery within the platform route. */
+.landing-kafka-recovery-orb { background:radial-gradient(circle at 32% 20%,#548c6c55,#142b2090 75%); border-color:#98c8ae66; box-shadow:inset 0 1px #d3f3df18,0 12px 36px #0003; }
+.landing-kafka-recovery-orb>svg { stroke:#b0dec2; }
+.landing-kafka-recovery .landing-kafka-node-copy>span { color:#a4d4b8; }
+@media(max-width:900px) { .landing-kafka-recovery .landing-kafka-node-copy { background:none; } }
+
+/* Start the illustration alongside the recovery introduction, below the heading. */
+.landing-recovery-grid { align-items:start; row-gap:0; }
+.landing-recovery-copy { display:contents; }
+.landing-recovery-copy>.landing-eyebrow { grid-column:1; grid-row:1; }
+.landing-recovery-copy>h2 { grid-column:1; grid-row:2; }
+.landing-recovery-copy>.landing-recovery-description { grid-column:1; grid-row:3; }
+.landing-recovery-copy>.landing-flow { grid-column:1; grid-row:4; }
+.landing-recovery-grid>.landing-recovery-layers { grid-column:2; grid-row:3 / span 2; margin-top:25px; padding-top:0; }
+@media(max-width:760px) { .landing-recovery-grid>.landing-recovery-layers { grid-column:1; grid-row:5; margin-top:28px; padding-top:0; } }
+
+/* Emphasize the recovery node with a larger restart-and-check symbol. */
+.landing-kafka-recovery-orb { width:170px; height:170px; }
+.landing-kafka-recovery-orb>svg { width:54px; height:54px; }
+@media(min-width:901px) { .landing-kafka-recovery { transform:translate(-50%,-85px); } }
+@media(max-width:900px) { .landing-kafka-recovery-orb { width:134px; height:134px; } }
+@media(max-width:480px) { .landing-kafka-recovery-orb { width:112px; height:112px; }.landing-kafka-recovery-orb>svg { width:45px; height:45px; } }
+
+@media(min-width:901px) and (max-width:1100px) {
+  .landing-kafka-data .landing-kafka-node-copy { left:100%; width:140px; }
+  .landing-kafka-recovery .landing-kafka-node-copy { right:calc(100% + 8px); width:160px; }
+}

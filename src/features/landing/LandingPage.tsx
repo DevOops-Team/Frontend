@@ -6,6 +6,10 @@ function DataPacketIcon() {
   return <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><ellipse cx="16" cy="8" rx="10" ry="4" /><path d="M6 8v16c0 5.3 20 5.3 20 0V8M6 16c0 5.3 20 5.3 20 0" /></svg>;
 }
 
+function TrainingDataIcon() {
+  return <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M9 5h14l5 5v19H9V5ZM23 5v5h5M5 24H3V2h16" /><path d="M13 14h4v4h-4zM21 14h3M21 18h3M13 23h11" /></svg>;
+}
+
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
@@ -65,14 +69,14 @@ const TEAM = [
 ];
 const RECOVERY_LAYERS = [
   { title: '장애 감지', text: 'GPU·노드·학습 신호를 수집하고 원인을 확인합니다.', code: 'DETECT' },
-  { title: '종료 확인', text: '이전 학습이 끝났다는 증거를 확인합니다.', code: 'VERIFY' },
+  { title: '체크포인트 저장', text: '저장된 학습 상태에서 복원 가능한 승인 지점을 남깁니다.', code: 'CHECKPOINT' },
   { title: '승인본 복원', text: '마지막 승인 체크포인트에서 학습 상태를 복원합니다.', code: 'RESTORE' },
   { title: '학습 재개', text: '새 세대에서 학습 step이 진행되는지 확인합니다.', code: 'RESUME' },
 ];
 
 const FLOW = [
   { title: '장애 원인을 확인합니다', text: 'GPU 오류인지, 노드 문제인지, 학습 코드 문제인지 수집한 신호를 바탕으로 구분합니다.', code: 'DETECT' },
-  { title: '이전 실행을 정리합니다', text: '기존 학습이 종료됐는지 확인합니다. 종료를 확인할 수 없으면 새 실행을 보류합니다.', code: 'VERIFY' },
+  { title: '체크포인트를 저장합니다', text: '학습 중 저장한 체크포인트를 확인하고, 마지막 승인 지점을 남깁니다.', code: 'CHECKPOINT' },
   { title: '마지막 승인 지점부터 이어갑니다', text: '승인된 체크포인트를 복원하고, 학습이 실제로 진행되는지 확인합니다.', code: 'RESUME' },
 ];
 
@@ -110,17 +114,13 @@ export function LandingPage() {
       <section className="landing-overview landing-width" aria-labelledby="overview-title">
         <div className="landing-overview-heading"><div><p className="landing-eyebrow">THE DEVOOPS PLATFORM</p><h2 id="overview-title">학습부터 복구까지, 하나의 흐름으로</h2></div><span className="landing-overview-environment">ON-PREMISE × AWS EKS</span></div>
         <div className="landing-kafka-map" aria-label="Kafka를 중심으로 상태·장애·복구 이벤트를 연결하는 프로젝트 구성도">
-          <svg className="landing-kafka-connections" viewBox="0 0 1000 560" preserveAspectRatio="none" fill="none" aria-hidden="true">
-            <defs><linearGradient id="kafka-route-hub" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#8bb8ee" stopOpacity="0.65" /><stop offset="1" stopColor="#5984b4" stopOpacity="0.2" /></linearGradient></defs>
-            <path d="M170 90C170 235 370 92 500 225M830 90C830 235 630 92 500 225M170 400C170 265 370 360 500 225M830 400C830 265 630 360 500 225" stroke="url(#kafka-route-hub)" strokeWidth="2" />
-            <circle cx="170" cy="90" r="61" stroke="#92b6df" strokeOpacity="0.15" /><circle cx="830" cy="90" r="61" stroke="#92b6df" strokeOpacity="0.15" /><circle cx="170" cy="400" r="61" stroke="#92b6df" strokeOpacity="0.15" /><circle cx="830" cy="400" r="61" stroke="#92b6df" strokeOpacity="0.15" />
-          </svg>
-          <div className="landing-kafka-node landing-kafka-train"><div className="landing-kafka-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/images/stack-icons.svg#pytorch" /></svg></div><div className="landing-kafka-node-copy"><span>01 / WORKLOAD</span><h3>학습 · 실행 감시</h3><p>GPU에서 학습하고<br />작업의 실행 상태를 전달합니다</p><small>Kubernetes · PyTorch · JobSet</small></div></div>
-          <div className="landing-kafka-node landing-kafka-monitor"><div className="landing-kafka-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/images/stack-icons.svg#prometheus" /></svg></div><div className="landing-kafka-node-copy"><span>02 / CLASSIFY</span><h3>장애 감지 · 분류</h3><p>GPU·노드·학습 신호로<br />장애 원인을 구분합니다</p><small>DCGM · Prometheus · Classifier</small></div></div>
-          <div className="landing-kafka-hub"><div className="landing-kafka-hub-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/images/stack-icons.svg#apachekafka" /></svg><strong>Apache Kafka</strong><span>EVENT BUS</span></div><p>상태 · 장애 · 복구 이벤트</p></div>
-          <div className="landing-kafka-node landing-kafka-data"><div className="landing-kafka-orb landing-kafka-data-orb"><DataPacketIcon /></div><div className="landing-kafka-node-copy"><span>03 / DATA</span><h3>데이터 · 체크포인트</h3><p>이벤트를 수집하고<br />상태·증거·승인본을 관리합니다</p><small>S3 · DynamoDB · PostgreSQL</small></div></div>
-          <div className="landing-kafka-node landing-kafka-recovery"><div className="landing-kafka-orb landing-kafka-recovery-orb"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M26 14A10 10 0 0 0 8 8l-3 4m0-8v8h8M6 18a10 10 0 0 0 18 6l3-4m0 8v-8h-8" /></svg></div><div className="landing-kafka-node-copy"><span>04 / RECOVER</span><h3>안전한 장애복구</h3><p>종료 증거를 확인한 뒤<br />새 세대에서 학습을 이어갑니다</p><small>Recovery Controller · RR / ACK</small></div></div>
-          <span className="landing-kafka-packet landing-kafka-packet-1"><DataPacketIcon /></span><span className="landing-kafka-packet landing-kafka-packet-2"><DataPacketIcon /></span><span className="landing-kafka-packet landing-kafka-packet-3"><DataPacketIcon /></span><span className="landing-kafka-packet landing-kafka-packet-4"><DataPacketIcon /></span>
+          <svg className="landing-kafka-connections" viewBox="0 0 1000 850" preserveAspectRatio="none" fill="none" aria-hidden="true"><defs><linearGradient id="kafka-winding-route" x1="0%" y1="0%" x2="100%" y2="100%"><stop stopColor="#95b6d8" stopOpacity="0.65" /><stop offset="1" stopColor="#628bb8" stopOpacity="0.3" /></linearGradient></defs><path d="M95 0V125C95 185 120 225 180 225H450C515 225 550 185 550 125C550 55 605 25 720 25C805 25 825 65 825 125V425C825 490 790 535 720 535C630 535 555 550 555 625C555 690 520 790 450 790C380 790 345 755 345 700C345 640 385 610 450 610C530 610 555 680 555 745C555 795 615 820 680 820H1000" stroke="url(#kafka-winding-route)" strokeWidth="2" /></svg>
+          <div className="landing-kafka-node landing-kafka-train"><div className="landing-kafka-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/images/stack-icons.svg#pytorch" /></svg></div><div className="landing-kafka-node-copy"><span>01 / WORKLOAD</span><h3>학습 · 실행 감시</h3><p>GPU에서 학습하고<br />작업의 실행 상태를 전달합니다</p></div></div>
+          <div className="landing-kafka-node landing-kafka-monitor"><div className="landing-kafka-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/images/stack-icons.svg#prometheus" /></svg></div><div className="landing-kafka-node-copy"><span>02 / CLASSIFY</span><h3>장애 감지 · 분류</h3><p>GPU·노드·학습 신호로<br />장애 원인을 구분합니다</p></div></div>
+          <div className="landing-kafka-hub"><div className="landing-kafka-hub-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/images/stack-icons.svg#apachekafka" /></svg><strong>Apache Kafka</strong><span>EVENT BUS</span></div><p>상태 · 장애 · 복구 이벤트<br />통합 관리</p></div>
+          <div className="landing-kafka-node landing-kafka-data"><div className="landing-kafka-orb landing-kafka-data-orb"><DataPacketIcon /></div><div className="landing-kafka-node-copy"><span>03 / DATA</span><h3>데이터 · 체크포인트</h3><p>이벤트를 수집하고<br />상태·증거·승인본을 관리합니다</p></div></div>
+          <div className="landing-kafka-node landing-kafka-recovery"><div className="landing-kafka-orb landing-kafka-recovery-orb"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M27 14A11 11 0 0 0 8 7l-4 5m0-8v8h8M5 19a11 11 0 0 0 19 6l4-5m0 8v-8h-8" /><path d="m11 16 3.5 3.5 6-7" /></svg></div><div className="landing-kafka-node-copy"><span>04 / RECOVER</span><h3>안전한 장애복구</h3><p>종료 증거를 확인한 뒤<br />새 세대에서 학습을 이어갑니다</p></div></div>
+          <span className="landing-kafka-packet landing-kafka-packet-1"><TrainingDataIcon /></span><span className="landing-kafka-packet landing-kafka-packet-2"><TrainingDataIcon /></span><span className="landing-kafka-packet landing-kafka-packet-3"><TrainingDataIcon /></span><span className="landing-kafka-packet landing-kafka-packet-4"><TrainingDataIcon /></span>
         </div>
         <div className="landing-kafka-caption"><p><span>DATA STORAGE</span> 모델·데이터·체크포인트는 S3에 저장합니다</p><p><span>EVENT STREAM</span> Kafka는 상태·장애·복구 이벤트를 연결합니다</p><p><span>EXECUTION CONTROL</span> 스케줄링·Relocator는 RR·ACK로 안전하게 이어집니다</p></div>
       </section>
@@ -135,19 +135,18 @@ export function LandingPage() {
       </section>
 
       <section id="recovery" className="landing-recovery" aria-labelledby="recovery-title"><div className="landing-width landing-section landing-recovery-grid">
-        <div><p className="landing-eyebrow">02 / RECOVERY, WITH REASON</p><h2 id="recovery-title">학습이 멈춰도,<br /><span>처음부터 다시 하지 않도록</span></h2><p className="landing-recovery-description">장애 원인을 확인하고, 이전 실행을 정리한 뒤 저장된 학습 상태에서 다시 시작합니다.</p><ol className="landing-flow">{FLOW.map((item, index) => <li key={item.code}><span className="landing-flow-index">0{index + 1}</span><div><h3>{item.title}</h3><p>{item.text}</p></div></li>)}</ol></div>
+        <div className="landing-recovery-copy"><p className="landing-eyebrow">02 / RECOVERY, WITH REASON</p><h2 id="recovery-title">학습이 멈춰도,<br /><span>처음부터 다시 하지 않도록</span></h2><p className="landing-recovery-description">장애 원인을 확인하고, 이전 실행을 정리한 뒤 저장된 학습 상태에서 다시 시작합니다.</p><ol className="landing-flow">{FLOW.map((item, index) => <li key={item.code}><span className="landing-flow-index">0{index + 1}</span><div><h3>{item.title}</h3><p>{item.text}</p></div></li>)}</ol></div>
         <div className="landing-recovery-layers" aria-labelledby="recovery-layers-title">
           <div className="landing-layers-header"><span id="recovery-layers-title">SAFE RECOVERY / 4 STEPS</span><span>안전한 학습 재개</span></div>
-          <ol className="landing-layers-list">
+          <ol className="landing-layers-list landing-layers-alternating">
             {RECOVERY_LAYERS.map((layer, index) => <li className={`landing-layer-row landing-layer-row-${index + 1}`} key={layer.code}>
-              <div className="landing-layer-label"><span>{String(index + 1).padStart(2, '0')}</span><strong>{layer.title}</strong></div>
               <div className="landing-layer-disc" aria-hidden="true">
-                <svg viewBox="0 0 180 100" preserveAspectRatio="none" opacity={0.25 + index * 0.20}><ellipse cx="90" cy="49" rx="86" ry="32" fill="#8e66bf" fillOpacity="0.55" /><path d="M4 43C4 85 176 85 176 43" stroke="#ab86de" strokeOpacity="0.75" strokeWidth="1.8" fill="none" /><ellipse cx="90" cy="43" rx="86" ry="32" fill="#b695e9" fillOpacity="0.86" stroke="#dac9f8" strokeOpacity="0.75" strokeWidth="0.8" /></svg>
+                <svg viewBox="0 0 180 100" preserveAspectRatio="none" opacity={[0.25, 0.42, 0.62, 0.84][index]}><ellipse cx="90" cy="49" rx="86" ry="32" fill={['#f5f2ff', '#e2d6f4', '#bda2df', '#936bbf'][index]} fillOpacity="0.45" /><path d="M4 43C4 85 176 85 176 43" stroke={['#f5f2ff', '#e2d6f4', '#bda2df', '#936bbf'][index]} strokeOpacity="0.75" strokeWidth="1.8" fill="none" /><ellipse cx="90" cy="43" rx="86" ry="32" fill={['#f5f2ff', '#e2d6f4', '#bda2df', '#936bbf'][index]} fillOpacity="0.9" stroke="#eee5fc" strokeOpacity="0.6" strokeWidth="0.8" /></svg>
               </div>
-              <div className="landing-layer-description"><p>{layer.text}</p></div>
+              <div className="landing-layer-callout"><div><span>{String(index + 1).padStart(2, '0')}</span><strong>{layer.title}</strong></div><p>{layer.text}</p></div>
             </li>)}
           </ol>
-          <p className="landing-layers-safety"><span>HOLD</span> 이전 실행의 종료를 확인할 수 없으면 새 실행을 보류합니다</p>
+          
         </div>
       </div></section>
 
@@ -166,7 +165,7 @@ export function LandingPage() {
       <div className="landing-footer-main">
         <div className="landing-footer-brand"><BrandLogo mode="dark" /><p>GPU 학습부터 장애 감지와 안전한 복구까지.<br />멈춘 학습을 다시 이어가는 DevOops</p></div>
         <div className="landing-footer-links landing-footer-contact"><h3>문의 · 제휴</h3><p>비즈니스 및 협업 문의</p><a href="tel:01011111111">010-1111-1111</a><a href="mailto:devoops@gmail.com">devoops@gmail.com</a></div>
-        <nav className="landing-footer-links" aria-label="프로젝트 문서"><h3>프로젝트 링크</h3><a href="https://github.com/DevOops-Team" target="_blank" rel="noopener noreferrer">GitHub <Arrow diagonal /></a><a href="https://devoops-team.atlassian.net/wiki/spaces/GPUF" target="_blank" rel="noopener noreferrer">Confluence <Arrow diagonal /></a><a href="https://devoops-team.atlassian.net/jira/software/projects/GPU/boards/1" target="_blank" rel="noopener noreferrer">Jira <Arrow diagonal /></a></nav>
+        <nav className="landing-footer-links" aria-label="프로젝트 문서"><h3>문서 · 협업</h3><a href="https://github.com/DevOops-Team" target="_blank" rel="noopener noreferrer">GitHub <Arrow diagonal /></a><a href="https://devoops-team.atlassian.net/wiki/spaces/GPUF" target="_blank" rel="noopener noreferrer">Confluence <Arrow diagonal /></a><a href="https://devoops-team.atlassian.net/jira/software/projects/GPU/boards/1" target="_blank" rel="noopener noreferrer">Jira <Arrow diagonal /></a></nav>
         <div className="landing-footer-project"><h3>TEAM DEVOOPS</h3><p>멀티 클러스터 GPU 학습 · 장애복구 플랫폼</p><p>김현수 · 김성모 · 노찬경<br />박기현 · 이태림 · 한송이</p></div>
       </div>
       <div className="landing-footer-bottom"><p>© 2026 DevOops. All rights reserved.</p><span>GPU TRAINING. BUILT TO CONTINUE.</span><a href="https://github.com/DevOops-Team/Frontend/issues" target="_blank" rel="noopener noreferrer">사이트 문제 제보 <Arrow diagonal /></a></div>
