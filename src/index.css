@@ -56,3 +56,5 @@ body :is(code, pre, kbd, samp) * {
 .training-workspace .astryx-side-nav-section>div:first-child span { color:inherit; }
 
 .training-workspace .astryx-side-nav-item, .training-workspace .astryx-side-nav-item>span { font-weight:650; }
+
+.training-list-section { margin-top:28px; }

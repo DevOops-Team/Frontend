@@ -125,7 +125,7 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
       <VStack gap={6}>
         {listError && <Banner status="error" role="alert" title="학습 목록을 불러오지 못했습니다" description={listError} />}
         <TrainingStats total={rows.length} completed={count('SUCCEEDED')} active={count('QUEUED', 'ADMITTED', 'RUNNING', 'RECOVERING', 'STOPPING') + uploading} />
-        <VStack gap={3}>
+        <div className="training-list-section"><VStack gap={3}>
           <HStack vAlign="center"><StackItem size="fill"><Heading level={2}>내 학습</Heading></StackItem><Text type="supporting" hasTabularNumbers>총 {rows.length}개{uploading > 0 ? ` · S3 업로드 중 ${uploading}개` : ''}</Text></HStack>
           {selectionState.hasSelection
             ? <TableSelectionToolbar selection={selectionState} label="선택한 학습" clearLabel="선택 해제" renderSelectionLabel={(n) => `${n}개 선택됨`}
@@ -134,7 +134,7 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
           <Card padding={0}>
             <Table<Row> data={rows} columns={columns} idKey="id" density="balanced" hasHover plugins={plugins} />
           </Card>
-        </VStack>
+        </VStack></div>
       </VStack>
     </LayoutContent>}
     />
