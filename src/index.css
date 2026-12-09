@@ -75,3 +75,6 @@ body :is(code, pre, kbd, samp) * {
 /* Leave room around the workspace heading, menu items and footer controls. */
 .training-workspace .astryx-side-nav { padding:36px 24px; box-sizing:border-box; }
 @media(max-width:600px) { .training-workspace .astryx-side-nav { padding:28px 18px; } }
+
+.training-workspace .astryx-side-nav-item[data-selected="selected"] { background:#d4e3fb; color:#175cd3; }
+[data-theme="dark"] .training-workspace .astryx-side-nav-item[data-selected="selected"] { background:#203f6c; color:#d3e3ff; }
