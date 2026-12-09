@@ -128,8 +128,8 @@
 
 @media (max-width: 760px) { .landing-nav { height:auto; min-height:70px; padding-block:9px; flex-wrap:wrap; row-gap:8px; }.landing-nav nav { display:flex; order:3; flex-basis:100%; justify-content:flex-end; gap:22px; padding-bottom:6px; font-size:12px; }.landing-nav-actions { margin-left:auto; } }
 
-.landing-member-github { width:54px; height:54px; display:grid; place-items:center; border:1px solid #30435f; border-radius:8px; background:linear-gradient(145deg,#18263b,#090c10); color:#a8c9ff !important; transition:background .2s,color .2s,border-color .2s; }
-.landing-member-github:hover { background:#175cd3; color:#fff !important; border-color:#75aaff; }
+.landing-member-github { width:54px; height:54px; display:grid; place-items:center; border:0; border-radius:0; background:transparent; color:#a8c9ff !important; transition:background .2s,color .2s,border-color .2s; }
+.landing-member-github:hover { background:transparent; color:#75aaff !important; }
 @media(max-width:760px) { .landing-member-github { width:45px; height:45px; } }
 
 /* Equal-width duplicate groups keep the three marquee rows seamless. */
