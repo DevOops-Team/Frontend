@@ -57,7 +57,7 @@ const TEAM = [
   { name: '노찬경', role: 'SERVICE & DELIVERY', detail: 'Frontend · Backend · CI/CD', github: 'https://github.com/nochank', number: '03' },
   { name: '박기현', role: 'INFRASTRUCTURE', detail: 'AWS · Terraform · 네트워크', github: 'https://github.com/pkh-123', number: '04' },
   { name: '이태림', role: 'OBSERVABILITY', detail: '모니터링 · 장애 신호 분류', github: 'https://github.com/So1ky', number: '05' },
-  { name: '한송이', role: 'RECOVERY & SECURITY', detail: '장애 복구 · 쿠버네티스 · Vault · 보안', github: 'https://github.com/HANSONGYI1218', number: '06' },
+  { name: '한송이', role: 'RECOVERY & KUBERNETES', detail: '장애 복구 · 쿠버네티스 · Vault', github: 'https://github.com/HANSONGYI1218', number: '06' },
 ];
 const FLOW = [
   { title: '장애 원인을 확인합니다', text: 'GPU 오류인지, 노드 문제인지, 학습 코드 문제인지 수집한 신호를 바탕으로 구분합니다.', code: 'DETECT' },
@@ -148,7 +148,15 @@ export function LandingPage() {
         </div>)}</div>
       </section>
     </main>
-    <footer className="landing-footer landing-width"><BrandLogo mode="dark" /><p>GPU TRAINING. BUILT TO CONTINUE.</p><div><a href="https://github.com/DevOops-Team" target="_blank" rel="noreferrer">GitHub <Arrow diagonal /></a></div></footer>
+    <footer className="landing-footer"><div className="landing-footer-content landing-width">
+      <div className="landing-footer-main">
+        <div className="landing-footer-brand"><BrandLogo mode="dark" /><p>GPU 학습부터 장애 감지와 안전한 복구까지.<br />멈춘 학습을 다시 이어가는 DevOops</p></div>
+        <nav className="landing-footer-links" aria-label="플랫폼 바로가기"><h3>플랫폼</h3><a href="/trainings/new">학습 시작하기</a><a href="/trainings">내 학습</a><a href="/login">로그인</a></nav>
+        <nav className="landing-footer-links" aria-label="프로젝트 문서"><h3>문서 · 협업</h3><a href="https://github.com/DevOops-Team" target="_blank" rel="noopener noreferrer">GitHub <Arrow diagonal /></a><a href="https://devoops-team.atlassian.net/wiki/spaces/GPUF" target="_blank" rel="noopener noreferrer">Confluence <Arrow diagonal /></a><a href="https://devoops-team.atlassian.net/jira/software/projects/GPU/boards/1" target="_blank" rel="noopener noreferrer">Jira <Arrow diagonal /></a></nav>
+        <div className="landing-footer-project"><h3>TEAM DEVOOPS</h3><p>멀티 클러스터 GPU 학습 · 장애복구 플랫폼</p><p>김현수 · 김성모 · 노찬경<br />박기현 · 이태림 · 한송이</p><a href="#team">팀 소개 보기 <Arrow diagonal /></a></div>
+      </div>
+      <div className="landing-footer-bottom"><p>© 2026 DevOops. All rights reserved.</p><span>GPU TRAINING. BUILT TO CONTINUE.</span><a href="https://github.com/DevOops-Team/Frontend/issues" target="_blank" rel="noopener noreferrer">사이트 문제 제보 <Arrow diagonal /></a></div>
+    </div></footer>
   </div>;
 }
 
