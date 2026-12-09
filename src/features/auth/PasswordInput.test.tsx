@@ -12,13 +12,13 @@ it('비밀번호와 확인 입력칸을 값 변경이나 폼 제출 없이 각�
   const password = screen.getByLabelText('비밀번호', { exact:true });
   const confirmation = screen.getByLabelText('비밀번호 확인', { exact:true });
   expect(password).toHaveAttribute('type','password');
-  await userEvent.click(screen.getByRole('button',{name:'비밀번호 보기',exact:true}));
+  await userEvent.click(screen.getByRole('button',{name:'비밀번호 보기'}));
   expect(password).toHaveAttribute('type','text');
   expect(password).toHaveValue('test-password');
   expect(confirmation).toHaveAttribute('type','password');
-  await userEvent.click(screen.getByRole('button',{name:'비밀번호 확인 보기',exact:true}));
+  await userEvent.click(screen.getByRole('button',{name:'비밀번호 확인 보기'}));
   expect(confirmation).toHaveAttribute('type','text');
-  await userEvent.click(screen.getByRole('button',{name:'비밀번호 숨기기',exact:true}));
+  await userEvent.click(screen.getByRole('button',{name:'비밀번호 숨기기'}));
   expect(password).toHaveAttribute('type','password');
   expect(submissions).toBe(0);
 });
