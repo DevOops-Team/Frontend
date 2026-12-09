@@ -42,3 +42,6 @@
 [aria-labelledby="run-progress-title"] .astryx-step[data-progress="in-progress"] .astryx-step-bar { background:#6693dd; }
 
 .run-checkpoint-rows [aria-label="승인된 체크포인트"]>li { padding-block:10px; }.run-checkpoint-rows [aria-label="승인된 체크포인트"]>li button { padding-block:12px; }
+
+.run-checkpoint-rows .astryx-list-item:is([data-selected="selected"],[data-selected="true"],[aria-selected="true"]) { background:#f3f4f6; }
+[data-theme="dark"] .run-checkpoint-rows .astryx-list-item:is([data-selected="selected"],[data-selected="true"],[aria-selected="true"]) { background:#202228; }
