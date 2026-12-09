@@ -95,12 +95,12 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
     reload();
   }
   const columns = useMemo(() => [
-    { key: 'name', header: '학습 이름', width: proportional(2, { minWidth: 160 }), renderCell: (r: Row) => <Button label={r.name} variant="ghost" size="sm" onClick={() => openRow(r)} /> },
-    { key: 'strategy', header: '방식', width: pixel(128), renderCell: (r: Row) => <Badge variant="neutral" label={r.finetune === 'qlora' ? `${r.strategy.toUpperCase()} · QLoRA` : r.strategy.toUpperCase()} /> },
-    { key: 'gpus', header: '사용 GPU', width: pixel(96), renderCell: (r: Row) => <Text hasTabularNumbers>{r.gpus}개</Text> },
-    { key: 'progress', header: '진행', width: proportional(2, { minWidth: 200 }), renderCell: (r: Row) => r.kind === 'upload' ? <UploadProgress upload={r.upload} /> : <RowProgress job={r.job} /> },
-    { key: 'status', header: '상태', width: pixel(130), renderCell: (r: Row) => r.kind === 'upload' ? <StateBadge state={uploadUiState(r.upload.state)} label={UPLOAD_LABEL[r.upload.state]} /> : <StateBadge state={uiState(r.job.status)} label={STATUS_LABEL[r.job.status]} /> },
-    { key: 'detail', header: '', width: pixel(220), align: 'end' as const, renderCell: (r: Row) => <HStack gap={2} hAlign="end">
+    { key: 'name', align: 'center' as const, header: '학습 이름', width: proportional(2, { minWidth: 160 }), renderCell: (r: Row) => <Button label={r.name} variant="ghost" size="sm" onClick={() => openRow(r)} /> },
+    { key: 'strategy', align: 'center' as const, header: '방식', width: pixel(128), renderCell: (r: Row) => <Badge variant="neutral" label={r.finetune === 'qlora' ? `${r.strategy.toUpperCase()} · QLoRA` : r.strategy.toUpperCase()} /> },
+    { key: 'gpus', align: 'center' as const, header: '사용 GPU', width: pixel(96), renderCell: (r: Row) => <Text hasTabularNumbers>{r.gpus}개</Text> },
+    { key: 'progress', align: 'center' as const, header: '진행', width: proportional(2, { minWidth: 200 }), renderCell: (r: Row) => r.kind === 'upload' ? <UploadProgress upload={r.upload} /> : <RowProgress job={r.job} /> },
+    { key: 'status', align: 'center' as const, header: '상태', width: pixel(130), renderCell: (r: Row) => r.kind === 'upload' ? <StateBadge state={uploadUiState(r.upload.state)} label={UPLOAD_LABEL[r.upload.state]} /> : <StateBadge state={uiState(r.job.status)} label={STATUS_LABEL[r.job.status]} /> },
+    { key: 'detail', header: '', width: pixel(220), align: 'center' as const, renderCell: (r: Row) => <HStack gap={2} hAlign="center">
       {r.kind === 'job' && <StopJobButton job={r.job} onStopped={reload} />}
       {r.kind === 'job' && <RestartJobButton job={r.job} onRestarted={reload} />}
       <Button label={r.kind === 'upload' ? '업로드 보기' : '상세 보기'} aria-label={`${r.name} ${r.kind === 'upload' ? '업로드' : '상세'} 보기`} variant="secondary" size="sm" onClick={() => openRow(r)} />
