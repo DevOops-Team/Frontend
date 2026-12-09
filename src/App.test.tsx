@@ -177,9 +177,11 @@ it('홈은 API 요청 없이 랜딩을 표시하고 학습·운영자 화면으�
   vi.stubGlobal('fetch', fetchMock);
   window.history.replaceState(null, '', '/');
   render(<App />);
-  expect(screen.getByRole('heading', { level: 1, name: /학습은 길게.*중단은 짧게/ })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: /빠른 장애 감지.*신속한 학습 복구/ })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /콘솔 열기/ })).toHaveAttribute('href', '/trainings');
-  expect(screen.getByRole('link', { name: /^학습 시작하기/ })).toHaveAttribute('href', '/trainings/new');
+  for (const link of screen.getAllByRole('link', { name: /^학습 시작하기/ })) {
+    expect(link).toHaveAttribute('href', '/trainings/new');
+  }
   expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
   for (const name of ['노찬경', '김성모', '한송이', '김현수', '박기현', '이태림']) {
     expect(screen.getByRole('heading', { name })).toBeInTheDocument();
@@ -200,7 +202,7 @@ it('학습 화면 로그인 링크는 사이드바가 아닌 상단 사용자 �
 it('상단 로고는 홈으로 연결하고 테마 전환 시 제공된 다크·화이트 이미지를 선택한다', async () => {
  backend([]); render(<App />);
  const nav = screen.getByRole('navigation', { name: '사용자 메뉴' });
- const logo = screen.getByRole('img', { name: 'DevOoops!' });
+ const logo = screen.getByRole('img', { name: 'DevOops!' });
  expect(logo.closest('a')).toHaveAttribute('href', '/');
  const previous = logo.getAttribute('src');
  await userEvent.click(within(nav).getByRole('button', { name: /모드로 전환/ }));
