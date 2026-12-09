@@ -66,9 +66,10 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
             <VStack gap={1}>
               <HStack><span className="run-back-action"><Button label="학습 목록" variant="ghost" size="sm" icon={<Icon name="back" size={14} />} onClick={onBack} /></span></HStack>
               <div className="run-job-name"><Heading level={1} maxLines={1}><span title={job.name}>{job.name}</span></Heading></div>
+              <HStack gap={2} vAlign="center" wrap="wrap"><Badge variant="neutral" label={job.strategy.toUpperCase()} />{job.finetune === 'qlora' && <Badge variant="neutral" label="QLoRA" />}<Badge variant="neutral" label={`GPU ${job.gpus}개`} /><StateBadge state={state} label={STATUS_LABEL[job.status]} /></HStack>
             </VStack>
           </StackItem>
-          <HStack gap={2} vAlign="center"><Badge variant="neutral" label={job.strategy.toUpperCase()} />{job.finetune === 'qlora' && <Badge variant="neutral" label="QLoRA" />}<Badge variant="neutral" label={`GPU ${job.gpus}개`} /><StateBadge state={state} label={STATUS_LABEL[job.status]} />
+          <HStack gap={2} vAlign="center">
             <StopJobButton job={job} size="md" onStopped={() => onChanged?.()} />
             <RestartJobButton job={job} size="md" onRestarted={() => onChanged?.()} /></HStack>
         </HStack>
