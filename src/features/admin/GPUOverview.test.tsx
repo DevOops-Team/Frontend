@@ -33,3 +33,25 @@ it('missing EKS collection never looks like a healthy cluster with zero GPUs',as
  expect(screen.queryByText('0개')).not.toBeInTheDocument();
  expect(screen.queryByText('등록된 GPU 노드가 없습니다.')).not.toBeInTheDocument();
 });
+
+it('does not inflate Ready or schedulable GPUs when two terminated nodes remain registered and replacements arrive',async()=>{
+ const nodes=Array.from({length:7},(_,i)=>({name:`gpu-${i}`,readyKnown:true,ready:i<5,unschedulable:i===4,registered:true,product:'T4',capacity:1,allocatable:1,requested:i<4?1:0,unallocated:i<4?0:1,pods:[]}));
+ vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({cluster:'eks-a',inventoryStatus:'ok',observedAt:new Date().toISOString(),metricsStatus:'no_data',nodes,devices:[]}))));
+ render(<GPUOverview/>);
+ expect(await screen.findByText('Ready GPU')).toBeInTheDocument();
+ const stats=screen.getByText('Ready GPU').closest('dl')!;
+ expect(stats.querySelectorAll('dd')[0]).toHaveTextContent('5개');
+ expect(stats.querySelectorAll('dd')[1]).toHaveTextContent('4개');
+ expect(stats.querySelectorAll('dd')[2]).toHaveTextContent('4개');
+ expect(stats.querySelectorAll('dd')[3]).toHaveTextContent('0개');
+ expect(screen.getByText(/Kubernetes 등록 총량 7개/)).toBeInTheDocument();
+ expect(screen.getByRole('rowheader',{name:'gpu-6'})).toBeInTheDocument();
+});
+it('keeps unknown readiness out of usable capacity without declaring the node terminated',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({cluster:'eks-a',inventoryStatus:'partial',observedAt:new Date().toISOString(),metricsStatus:'no_data',nodes:[{name:'unknown',readyKnown:false,ready:true,unschedulable:false,registered:true,capacity:1,allocatable:1,requested:0,unallocated:1,pods:[]}],devices:[]}))));
+ render(<GPUOverview/>);
+ const stats=(await screen.findByText('Ready GPU')).closest('dl')!;
+ expect(stats.querySelectorAll('dd')[0]).toHaveTextContent('0개');
+ expect(stats.querySelectorAll('dd')[1]).toHaveTextContent('0개');
+ expect(screen.getByText('상태 미확인')).toBeInTheDocument();
+});
