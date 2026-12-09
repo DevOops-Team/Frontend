@@ -24,5 +24,5 @@ export function AccountMenu() {
   } catch(e){setError(e instanceof Error?e.message:'로그아웃 실패');}finally{setBusy(false);}
  }
  if(!account)return <a className="site-login-link" href="/login">로그인</a>;
- return <><UserBadge username={account.username} />{account.role==='operator' && <a className="site-login-link" href="/admin">운영자 관리</a>}<button disabled={busy} onClick={()=>{void logout();}}>로그아웃</button>{error && <span role="alert">{error}</span>}</>;
+ return <><UserBadge username={account.username} />{account.role==='operator' && <a className="site-login-link" href="/admin">운영자 관리</a>}<button className="site-logout-button" disabled={busy} onClick={()=>{void logout();}}>로그아웃</button>{error && <span role="alert">{error}</span>}</>;
 }
