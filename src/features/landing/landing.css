@@ -228,15 +228,6 @@
   .landing-overview-recovery-heading>span:last-child { margin-left:0; }
 }
 
-/* Distinct chapter accents: platform blue, recovery violet. */
-.landing-platform { border-top:2px solid #294f87; }
-.landing-platform .landing-eyebrow { color:#8bb8ff; }
-.landing-recovery { border-top:2px solid #65538f; background:#11101a; }
-.landing-recovery .landing-eyebrow { color:#c4adff; }
-.landing-recovery .landing-flow-index { color:#d1bfff; border-color:#68538e; background:#302441; }
-.landing-recovery .landing-system { border-color:#514166; }
-.landing-recovery .landing-system-resume { border-color:#756090; background:linear-gradient(130deg,#3b2b5366,#151020); }
-
 /* Full-bleed footer with aligned content and useful project links. */
 .landing-footer { display:block; width:100%; margin:0; padding:0; background:#05070b; border-top:1px solid #2a3545; }
 .landing-footer>.landing-footer-content { display:block; margin-inline:auto; padding-block:56px 24px; }
@@ -255,3 +246,32 @@
 .landing-footer :is(.landing-footer-links,.landing-footer-project,.landing-footer-bottom) svg { width:15px; height:15px; }
 @media(max-width:1100px) { .landing-footer-main { grid-template-columns:repeat(2,minmax(0,1fr)); gap:36px; } }
 @media(max-width:760px) { .landing-footer>.landing-footer-content { padding-block:36px 24px; }.landing-footer-main { grid-template-columns:1fr 1fr; gap:32px 20px; }.landing-footer-brand,.landing-footer-project { grid-column:1 / -1; }.landing-footer-bottom { align-items:flex-start; flex-direction:column; margin-top:30px; gap:12px; } }
+
+/* Low-saturation cards: lighter slate blue, deeper navy, muted indigo purple. */
+.landing-feature:nth-child(1) { background:linear-gradient(145deg,#1e2b3a,#16202c 85%); box-shadow:inset 0 2px #637b9666; }
+.landing-feature:nth-child(2) { background:linear-gradient(145deg,#172334,#111a26 85%); box-shadow:inset 0 2px #4f6c8f66; }
+.landing-feature:nth-child(3) { background:linear-gradient(145deg,#292235,#1c1726 85%); box-shadow:inset 0 2px #8c779c66; }
+.landing-feature:nth-child(1) .landing-kicker { color:#b8c8dc; }
+.landing-feature:nth-child(2) .landing-kicker { color:#a6bad5; }
+.landing-feature:nth-child(2) .landing-feature-top svg { stroke:#9baec8; }
+.landing-feature:nth-child(3) .landing-kicker { color:#c7b4dc; stroke:none; }
+.landing-feature:nth-child(3) .landing-feature-top svg { color:#baa6cf; stroke:#baa6cf; }
+.landing-overview-heading h2 { color:#a99cde; }
+.landing-recovery h2, .landing-recovery h2>span { color:#75aaff; }
+
+/* Indigo-purple palette throughout the project overview diagram. */
+.landing-overview-environment { color:#b7a9d6; }
+.landing-overview-panel { border-color:#4c3b65; background:radial-gradient(ellipse at top left,#44306055,transparent 65%),#120e1c; }
+.landing-overview-pipeline>li { border-color:#574271; background:#221a30; }
+.landing-overview-pipeline>li:not(:last-child)::after, .landing-overview-recovery li:not(:last-child)::after { color:#b99be7; }
+.landing-overview-step { color:#c3a9e7; }
+.landing-overview-pipeline p { color:#d4c8e3; }
+.landing-overview-tech { color:#bba7d6; }
+.landing-overview-recovery { border-color:#70538e; background:linear-gradient(110deg,#44305d80,#21182e); }
+.landing-overview-recovery-heading>span:last-child { color:#d3bcec; }
+.landing-overview .landing-signal { background:#b394e0; box-shadow:0 0 14px #a27dce55; }
+.landing-overview-recovery li>span { color:#eee3fc; }
+.landing-overview-recovery small { color:#c8b7dc; }
+.landing-overview-safety { border-color:#594271; color:#d1bde9; }
+.landing-overview-foundation p { color:#cfc3de; }
+.landing-overview-foundation span { color:#b59bd4; }
