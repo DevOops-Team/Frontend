@@ -1,8 +1,12 @@
-.sidebar-theme-toggle { display:inline-flex; align-items:center; gap:4px; padding:4px; border:0; border-radius:10px; background:transparent; }
-.sidebar-theme-toggle button { display:grid; place-items:center; width:36px; height:34px; padding:7px; border:0; border-radius:7px; background:transparent; color:#667085; cursor:pointer; }
-.sidebar-theme-toggle button[aria-pressed="true"] { background:#fff; color:#175cd3; box-shadow:0 1px 4px #10182815; }
+.sidebar-theme-container { container-type:inline-size; width:100%; min-width:0; }
+.sidebar-theme-toggle { display:inline-flex; align-items:center; gap:4px; padding:4px; border:0; border-radius:10px; background:#edf0f5; }
+.sidebar-theme-toggle button { display:flex; align-items:center; justify-content:center; gap:7px; width:36px; height:34px; padding:7px; border:0; border-radius:7px; background:transparent; color:#667085; cursor:pointer; }
+.sidebar-theme-toggle button svg { flex-shrink:0; }
+.sidebar-theme-toggle button[aria-pressed="true"] { background:#fff; color:#344054; box-shadow:0 1px 4px #10182815; }
 .sidebar-theme-toggle button:focus-visible { outline:2px solid #6693dd; outline-offset:2px; }
-[data-theme="dark"] .sidebar-theme-toggle { background:transparent; border:0; }
+.theme-mode-label { display:none; white-space:nowrap; font-size:12px; font-weight:500; }
+@container(min-width:200px) { .sidebar-theme-toggle { display:flex; width:100%; }.sidebar-theme-toggle button { width:auto; min-width:0; flex:1; padding-inline:9px; }.theme-mode-label { display:inline; } }
+[data-theme="dark"] .sidebar-theme-toggle { background:#202228; }
 [data-theme="dark"] .sidebar-theme-toggle button { color:#a1adbd; }
-[data-theme="dark"] .sidebar-theme-toggle button[aria-pressed="true"] { background:#253044; color:#bcd3ff; }
-.admin-theme-control { position:fixed; bottom:20px; left:20px; z-index:30; }
+[data-theme="dark"] .sidebar-theme-toggle button[aria-pressed="true"] { background:#343840; color:#f8fafc; }
+.admin-theme-control { position:fixed; bottom:20px; left:20px; width:224px; max-width:calc(100vw - 40px); z-index:30; }

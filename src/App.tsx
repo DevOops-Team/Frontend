@@ -14,7 +14,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { HStack, Layout, LayoutContent, LayoutHeader, StackItem, VStack } from '@astryxdesign/core/Layout';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
-import { SideNav, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
+import { SideNav, SideNavItem } from '@astryxdesign/core/SideNav';
 import { Table, TableSelectionToolbar, pixel, proportional, useTableSelection, useTableSelectionState } from '@astryxdesign/core/Table';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { ToastViewport, useToast } from '@astryxdesign/core/Toast';
@@ -193,11 +193,11 @@ export function App() {
       <ThemeToggle />
       
     </VStack>}>
-    <SideNavSection title="워크스페이스">
+    <div className="workspace-menu-items">
       <SideNavItem label="개요" icon={GridIcon} isSelected={route.name === 'list'} onClick={goHome} />
       <SideNavItem label="학습 실행" icon={ChipIcon} isSelected={['create', 'run', 'upload'].includes(route.name)} onClick={() => navigate(PATHS.create)} />
       <SideNavItem label="API 문서" icon={DocIcon} href="/swagger/" {...{ target: '_blank', rel: 'noreferrer' }} />
-    </SideNavSection>
+    </div>
   </SideNav>;
 
   return <Theme theme={neutralTheme} mode={theme}>

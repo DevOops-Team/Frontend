@@ -7,7 +7,7 @@
 @media(max-width:600px) { .run-overview-header { padding:28px 16px; }.run-overview-grid { padding:16px; } }
 [data-theme="dark"] .run-overview-header { border-color:#253247; }
 
-.run-back-action { display:inline-flex; }.run-back-action>button { color:#8793a4; font-size:12px; gap:4px; min-height:26px; padding:3px 0; }.run-back-action>button span { font-size:12px; }.run-back-action>button:hover { color:#667085; }[data-theme="dark"] .run-back-action>button { color:#99a9be; }
+.run-back-action { display:inline-flex; }.run-back-action>button { color:#8793a4; font-size:12px; gap:4px; min-height:26px; padding:3px 10px; }.run-back-action>button span { font-size:12px; }.run-back-action>button:hover { color:#667085; }[data-theme="dark"] .run-back-action>button { color:#99a9be; }
 
 .run-job-name h1 { font-size:34px; line-height:1.3; font-weight:750; letter-spacing:-.6px; }@media(max-width:600px) { .run-job-name h1 { font-size:28px; } }
 
@@ -18,12 +18,12 @@
 [data-theme="dark"] [aria-labelledby="run-progress-title"] dt, [data-theme="dark"] [aria-labelledby="run-progress-title"] dt * { color:#d0d5dd; }
 
 .run-settings-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-block:8px 20px; }
-.run-settings-group { min-width:0; padding:20px; border:1px solid #e4e4e7; border-radius:12px; background:#f4f4f5; }
+.run-settings-group { min-width:0; padding:20px; border:1px solid #ececee; border-radius:12px; background:#fafafa; }
 .run-settings-group:last-child { grid-column:1/-1; }
 .run-settings-group h3 { margin:0 0 18px; color:#344054; font-size:16px; font-weight:650; }
 .run-settings-group dd { min-width:0; overflow-wrap:anywhere; word-break:break-word; }
 .run-settings-group dd * { white-space:normal; overflow-wrap:anywhere; }
-[data-theme="dark"] .run-settings-group { border-color:#303035; background:#18181b; }
+[data-theme="dark"] .run-settings-group { border-color:#32343a; background:#1c1d21; }
 [data-theme="dark"] .run-settings-group h3 { color:#d0d5dd; }
 @media(max-width:700px) { .run-settings-grid { grid-template-columns:1fr; }.run-settings-group { padding:16px; } }
 
@@ -51,8 +51,25 @@
 .checkpoint-sort-controls select { min-width:112px; padding:8px 30px 8px 10px; border:1px solid #d0d7e2; border-radius:7px; color:#344054; background:#fff; font:inherit; cursor:pointer; }
 .checkpoint-sort-controls select:focus-visible,.checkpoint-download:focus-visible { outline:2px solid #6693dd; outline-offset:3px; }
 .checkpoint-download { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; flex-shrink:0; border-radius:6px; color:#667085; }
-.checkpoint-download:hover { color:#175cd3; background:#edf4ff; }
+.checkpoint-download:hover { color:#344054; background:transparent; }
 [data-theme="dark"] .checkpoint-sort-controls label { color:#a1adbd; }
 [data-theme="dark"] .checkpoint-sort-controls select { color:#edf2fa; background:#18181b; border-color:#3b3f48; color-scheme:dark; }
 [data-theme="dark"] .checkpoint-download { color:#a1adbd; }
-[data-theme="dark"] .checkpoint-download:hover { color:#bcd3ff; background:#253044; }
+[data-theme="dark"] .checkpoint-download:hover { color:#edf2fa; background:transparent; }
+
+.run-stage-bars { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+.run-stage-track { height:6px; overflow:hidden; border-radius:999px; background:#e5e7eb; }
+.run-stage-fill { display:block; height:100%; border-radius:inherit; background:#4f86da; }
+.run-stage-steps .astryx-stepper { gap:16px; }
+.run-stage-steps .astryx-step-bar { display:none; }
+[data-theme="dark"] .run-stage-track { background:#343840; }
+[data-theme="dark"] .run-stage-fill { background:#6693dd; }
+
+.checkpoint-row-end { display:grid; grid-template-columns:30px 108px; gap:12px; align-items:center; width:150px; flex-shrink:0; }.checkpoint-row-loss { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; font-variant-numeric:tabular-nums; }
+
+.checkpoint-sort-controls label { flex-direction:column; align-items:flex-start; gap:7px; }.checkpoint-sort-controls select { min-width:128px; }
+
+.run-checkpoint-rows .astryx-list-item { background:#fafafa; }
+[data-theme="dark"] .run-checkpoint-rows .astryx-list-item { background:#1c1d21; }
+
+.run-overview-header .training-resume-action>button,.run-overview-header .training-resume-action>button span { font-weight:700; }
