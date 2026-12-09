@@ -256,7 +256,7 @@ describe('admin workspace',()=>{
   await userEvent.click(within(nav).getByText('사용자 관리'));
   expect(await screen.findByRole('heading',{name:'사용자 관리'})).toBeInTheDocument();
   expect(screen.getByText('사용자 조회·권한 변경 기능은 준비 중입니다.')).toBeInTheDocument();
-  const banner=screen.getByRole('banner');
+  const banner=document.querySelector('.site-topbar')!;
   const scroll=document.querySelector('.training-workspace-content')!;
   Object.defineProperty(scroll,'scrollTop',{configurable:true,value:60});
   scroll.dispatchEvent(new Event('scroll',{bubbles:true}));
