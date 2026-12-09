@@ -172,22 +172,23 @@ it('관리자는 인증 후 주 메뉴 없이 독립 페이지로 표시한다',
 
 
 
-it('홈은 API 요청 없이 랜딩을 표시하고 학습·운영자 화면으로 연결한다', () => {
-  const fetchMock = vi.fn();
+it('홈은 세션만 확인하고 로그아웃 방문자의 학습 시작을 로그인으로 연결한다', async () => {
+  const fetchMock = vi.fn(async () => new Response(null, { status: 401 }));
   vi.stubGlobal('fetch', fetchMock);
   window.history.replaceState(null, '', '/');
   render(<App />);
   expect(screen.getByRole('heading', { level: 1, name: /빠른 장애 감지.*신속한 학습 복구/ })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: /콘솔 열기/ })).toHaveAttribute('href', '/trainings');
+  expect(screen.queryByRole('link', { name: /콘솔 열기/ })).not.toBeInTheDocument();
   for (const link of screen.getAllByRole('link', { name: /^학습 시작하기/ })) {
-    expect(link).toHaveAttribute('href', '/trainings/new');
+    expect(link).toHaveAttribute('href', '/login');
   }
   expect(within(screen.getByRole('banner')).getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
   for (const name of ['노찬경', '김성모', '한송이', '김현수', '박기현', '이태림']) {
     expect(screen.getByRole('heading', { name })).toBeInTheDocument();
   }
   expect(window.location.pathname).toBe('/');
-  expect(fetchMock).not.toHaveBeenCalled();
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/auth/session', expect.objectContaining({ credentials: 'same-origin', cache: 'no-store' })));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
 it('학습 화면 로그인 링크는 사이드바가 아닌 상단 사용자 메뉴에 표시한다', async () => {

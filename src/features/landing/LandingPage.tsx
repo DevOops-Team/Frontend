@@ -1,3 +1,4 @@
+import { useLandingSession } from '@/features/auth/useLandingSession';
 import { BrandLogo } from '@/shared/ui/BrandLogo';
 import '@/shared/ui/topBar.css';
 import './landing.css';
@@ -81,13 +82,14 @@ const FLOW = [
 ];
 
 export function LandingPage() {
+  const { account, busy, error, logout } = useLandingSession();
   return <div className="landing">
     <a className="landing-skip" href="#landing-main">본문으로 건너뛰기</a>
     <header className="landing-header">
       <div className="landing-nav landing-width">
         <BrandLogo mode="dark" />
         <nav aria-label="프로젝트 협업 도구"><a href="https://devoops-team.atlassian.net/jira/software/projects/GPU/boards/1" target="_blank" rel="noopener noreferrer">Jira</a><a href="https://devoops-team.atlassian.net/wiki/spaces/GPUF" target="_blank" rel="noopener noreferrer">Confluence</a><a href="https://github.com/DevOops-Team" target="_blank" rel="noopener noreferrer">GitHub</a></nav>
-        <div className="landing-nav-actions"><a href="/trainings" className="landing-nav-console">콘솔 열기 <Arrow diagonal /></a><a href="/login" className="landing-nav-login">로그인 <Arrow diagonal /></a></div>
+        <div className="landing-nav-actions">{account && <a href={account.role === 'operator' ? '/admin' : '/trainings'} className="landing-nav-console">콘솔 열기 <Arrow diagonal /></a>}{account ? <button type="button" className="landing-nav-logout" disabled={busy} onClick={() => { void logout(); }}>{busy ? '로그아웃 중…' : '로그아웃'}</button> : <a href="/login" className="landing-nav-login">로그인 <Arrow diagonal /></a>}{error && <span className="landing-auth-error" role="alert">{error}</span>}</div>
       </div>
     </header>
 
@@ -98,7 +100,7 @@ export function LandingPage() {
           <h1 id="landing-title">빠른 장애 감지<br /><span>신속한 학습 복구</span></h1>
           <p className="landing-hero-description">DevOops와 함께 신속한 장애 복구를 경험하세요</p>
           <p className="landing-hero-detail">멀티 클러스터 GPU 학습부터 체크포인트 기반 재개까지.<br className="landing-desktop-break" /> DevOops가 멈춘 학습을 다시 이어갑니다</p>
-          <div className="landing-hero-actions"><a className="landing-button landing-button-primary" href="/trainings/new">학습 시작하기 <Arrow /></a></div>
+          <div className="landing-hero-actions"><a className="landing-button landing-button-primary" href={account ? '/trainings/new' : '/login'}>학습 시작하기 <Arrow /></a></div>
           <div className="landing-hero-footnote"><span>GPU TRAINING</span><i /><span>CHECKPOINT</span><i /><span>FAILOVER</span></div>
         </div>
         <div className="landing-hero-art">
@@ -154,7 +156,7 @@ export function LandingPage() {
         <div className="landing-team-grid">{TEAM.map(member => <article className="landing-member" key={member.name}><div className="landing-member-top"><span className="landing-member-number">{member.number}</span><a className="landing-member-github" href={member.github} target="_blank" rel="noopener noreferrer" aria-label={`${member.name} GitHub 프로필 (새 탭)`}><svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true"><path d="M12 .297C5.37.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.043-1.61-4.043-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.729.083-.729 1.205.084 1.838 1.237 1.838 1.237 1.07 1.835 2.807 1.305 3.492.998.108-.776.418-1.305.762-1.605-2.665-.3-5.467-1.333-5.467-5.93 0-1.31.467-2.382 1.235-3.222-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23a11.52 11.52 0 0 1 3.005-.404c1.02.005 2.045.138 3.005.404 2.292-1.552 3.298-1.23 3.298-1.23.654 1.653.242 2.873.119 3.176.77.84 1.233 1.912 1.233 3.222 0 4.609-2.807 5.625-5.479 5.922.43.372.823 1.102.823 2.222 0 1.606-.015 2.898-.015 3.293 0 .322.216.694.825.576C20.565 22.093 24 17.597 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></div><p className="landing-member-role">{member.role}</p><h3>{member.name}</h3><p className="landing-member-detail">{member.detail}</p></article>)}</div>
       </section>
 
-      <section className="landing-final landing-width" aria-labelledby="landing-final-title"><div className="landing-final-grid" aria-hidden="true" /><p className="landing-eyebrow">YOUR NEXT STEP STARTS HERE</p><h2 id="landing-final-title">GPU 학습을,<br />DevOops에서</h2><a className="landing-button landing-button-primary" href="/trainings/new">학습 시작하기 <Arrow /></a></section>
+      <section className="landing-final landing-width" aria-labelledby="landing-final-title"><div className="landing-final-grid" aria-hidden="true" /><p className="landing-eyebrow">YOUR NEXT STEP STARTS HERE</p><h2 id="landing-final-title">GPU 학습을,<br />DevOops에서</h2><a className="landing-button landing-button-primary" href={account ? '/trainings/new' : '/login'}>학습 시작하기 <Arrow /></a></section>
       <section className="landing-stack" aria-label="프로젝트 기술 스택">
         <div className="landing-stack-marquee">{STACK_ROWS.map((row, index) => <div className={`landing-stack-row landing-stack-row-${index + 1}`} key={index}>
           <div className="landing-stack-track">{[0, 1].map(copy => <ul className="landing-stack-group" key={copy} aria-hidden={copy === 1 ? true : undefined}>{row.map(name => <li className="landing-stack-tech" key={name}>{STACK_ICONS[name] ? <svg className="landing-stack-logo" viewBox="0 0 24 24" aria-hidden="true"><use href={`/images/stack-icons.svg#${STACK_ICONS[name]}`} /></svg> : <span className="landing-stack-dot" aria-hidden="true" />}{name}</li>)}</ul>)}</div>
