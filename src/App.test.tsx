@@ -241,3 +241,25 @@ describe('training list filters', () => {
   await waitFor(()=>expect(deleted).toEqual(['bb']));
  });
 });
+
+describe('admin workspace',()=>{
+ it('shares the workspace shell and exposes only the requested admin sections',async()=>{
+  window.history.replaceState(null,'','/admin');
+  vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+   if(url.includes('/auth/session'))return Response.json({username:'admin',role:'operator'});
+   if(url.includes('/admin/gpus'))return Response.json({cluster:'eks-a',inventoryStatus:'no_data',observedAt:new Date().toISOString(),metricsStatus:'no_data',nodes:[],devices:[]});
+   return Response.json({items:[]});
+  }));
+  render(<App/>);
+  const nav=await screen.findByRole('navigation',{name:'운영자 메뉴'});
+  expect(nav.closest('.training-workspace')).toBeInTheDocument();
+  await userEvent.click(within(nav).getByText('사용자 관리'));
+  expect(await screen.findByRole('heading',{name:'사용자 관리'})).toBeInTheDocument();
+  expect(screen.getByText('사용자 조회·권한 변경 기능은 준비 중입니다.')).toBeInTheDocument();
+  const banner=screen.getByRole('banner');
+  const scroll=document.querySelector('.training-workspace-content')!;
+  Object.defineProperty(scroll,'scrollTop',{configurable:true,value:60});
+  scroll.dispatchEvent(new Event('scroll',{bubbles:true}));
+  await waitFor(()=>expect(banner).toHaveAttribute('data-scrolled','true'));
+ });
+});
