@@ -31,4 +31,6 @@
 
 .training-stat-heading>span:first-child { color:#344054; font-weight:650; }[data-theme="dark"] .training-stat-heading>span:first-child { color:#d0d5dd; }
 
-.training-stat-loading { display:block; width:16px; height:16px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; }.training-stat-loading.is-active { animation:training-stat-spin 1.2s linear infinite; }@keyframes training-stat-spin { to { transform:rotate(360deg); } }@media(prefers-reduced-motion:reduce) { .training-stat-loading.is-active { animation:none; } }
+
+
+.training-stat-activity { display:block; width:17px; height:17px; border:2px dashed currentColor; border-radius:50%; }
