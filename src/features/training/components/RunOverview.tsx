@@ -6,7 +6,6 @@ import { Card } from '@astryxdesign/core/Card';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { HStack, Layout, LayoutContent, StackItem, VStack } from '@astryxdesign/core/Layout';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
-import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { Step, Stepper } from '@astryxdesign/core/Stepper';
 import { Heading, Text } from '@astryxdesign/core/Text';
@@ -78,7 +77,6 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
                 <StackItem size="fill"><Heading level={2} id="run-progress-title">{progress.headline}</Heading></StackItem>
                 <VStack gap={0} hAlign="end"><Text type="display-2" hasTabularNumbers>{progress.percent}%</Text><Text type="supporting">전체 진행률</Text></VStack>
               </HStack>
-              <ProgressBar label="전체 학습 진행률" isLabelHidden value={progress.percent} formatValueLabel={(percent) => `${percent}%, ${progress.headline}`} variant={state === 'SUCCEEDED' ? 'success' : state === 'FAILED' ? 'error' : state === 'CANCELLED' || state === 'PENDING' ? 'neutral' : 'accent'} />
               <Stepper activeStep={progress.active} label="실행 단계" density="compact">
                 {progress.stages.map((st, i) => <Step key={st.label} step={i} label={st.label} status={stageStatus(st.state)} description={st.state === 'done' ? '완료' : st.state === 'active' ? (job.status === 'QUEUED' ? '대기 중' : '진행 중') : st.state === 'error' ? '실패' : '대기'} />)}
               </Stepper>

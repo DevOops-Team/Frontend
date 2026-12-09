@@ -25,9 +25,11 @@ function activeStage(job: Job): number {
   const { status, progress } = job;
   const hasSteps = progress !== null && progress.totalSteps > 0 && !progress.held; // 이전 세대 값으로 단계를 앞당기지 않는다
   if (status === 'SUCCEEDED') return 3;
+  if (status === 'QUEUED') return 0;
+  if (status === 'ADMITTED') return 1;
   if (status === 'RECOVERING') return 1; // 다른 GPU에서 마지막 체크포인트부터 다시 시작한다
   if (hasSteps) return progress.step >= progress.totalSteps ? 3 : 2;
-  if (status === 'RUNNING' || status === 'ADMITTED') return 1;
+  if (status === 'RUNNING') return 1;
   return status === 'FAILED' && job.cluster ? 1 : 0; // 클러스터까지 갔다면 GPU 준비 중에 실패한 것이다
 }
 
@@ -39,7 +41,9 @@ export function runProgress(job: Job) {
   const { progress } = job;
   // 100%는 JobSet이 실제로 완료됐을 때만 보여 준다. 마지막 step 뒤에도 저장이 남아 있을 수 있다.
   const ratio = progress && progress.totalSteps > 0 ? Math.floor((progress.step / progress.totalSteps) * 100) : 0;
-  const percent = complete ? 100 : Math.min(99, ratio);
+  // Preparation shows 0%; saved steps remain available for a later resume.
+  const beforeLearning = job.status === 'QUEUED' || job.status === 'ADMITTED' || job.status === 'RECOVERING' || (job.status === 'RUNNING' && active < 2);
+  const percent = complete ? 100 : beforeLearning ? 0 : Math.min(99, ratio);
   const stages = LABELS.map((label, i) => ({
     label,
     state: complete || i < active ? 'done' : i > active ? 'waiting' : failed ? 'error' : cancelled ? 'stopped' : 'active',

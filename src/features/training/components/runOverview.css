@@ -28,3 +28,20 @@
 @media(max-width:700px) { .run-settings-grid { grid-template-columns:1fr; }.run-settings-group { padding:16px; } }
 
 .run-heading-line { display:flex; align-items:center; flex-wrap:wrap; gap:12px 20px; min-width:0; }.run-heading-line .run-job-name { min-width:0; max-width:100%; }.run-heading-line .run-job-name h1 { margin:0; }@media(max-width:600px) { .run-heading-line { column-gap:14px; } }
+
+[aria-labelledby="run-progress-title"] .astryx-step-bar { background:#dce8fa; }
+[aria-labelledby="run-progress-title"] .astryx-step[data-progress="completed"] .astryx-step-bar { background:#4f86da; }
+[aria-labelledby="run-progress-title"] .astryx-step[data-progress="in-progress"] .astryx-step-bar { background:#8eb2eb; }
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-bar { background:#243b5c; }
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step[data-progress="completed"] .astryx-step-bar { background:#6693dd; }
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step[data-progress="in-progress"] .astryx-step-bar { background:#456fa8; }
+
+[aria-labelledby="run-progress-title"] .astryx-step-bar { height:6px; min-height:6px; block-size:6px; border-radius:999px; background:#99b9e8; }
+[data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-bar { background:#5276a9; }
+[aria-labelledby="run-progress-title"] .astryx-step[data-progress="completed"] .astryx-step-bar { background:#4f86da; }
+[aria-labelledby="run-progress-title"] .astryx-step[data-progress="in-progress"] .astryx-step-bar { background:#6693dd; }
+
+.run-checkpoint-rows [aria-label="승인된 체크포인트"]>li { padding-block:10px; }.run-checkpoint-rows [aria-label="승인된 체크포인트"]>li button { padding-block:12px; }
+
+.run-checkpoint-rows .astryx-list-item:is([data-selected="selected"],[data-selected="true"],[aria-selected="true"]) { background:#f3f4f6; }
+[data-theme="dark"] .run-checkpoint-rows .astryx-list-item:is([data-selected="selected"],[data-selected="true"],[aria-selected="true"]) { background:#202228; }

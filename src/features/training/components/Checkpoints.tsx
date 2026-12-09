@@ -83,7 +83,7 @@ export function CheckpointPanel({ job, checkpoints, loss, selected, onSelect }: 
     const newest = checkpointKey(list[list.length - 1]);
     const rows = [...list].reverse(); // 최근 것이 위
     body = <VStack gap={4}>
-      <div style={{ maxHeight: 280, overflowY: 'auto' }}>
+      <div className="run-checkpoint-rows" style={{ maxHeight: 360, overflowY: 'auto' }}>
         <List density="compact" hasDividers aria-label="승인된 체크포인트">{rows.map((c) => {
           const key = checkpointKey(c);
           const l = lossAt(points, c.step);
