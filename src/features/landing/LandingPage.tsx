@@ -1,3 +1,4 @@
+import { UserBadge } from '@/shared/ui/UserBadge';
 import { useLandingSession } from '@/features/auth/useLandingSession';
 import { BrandLogo } from '@/shared/ui/BrandLogo';
 import '@/shared/ui/topBar.css';
@@ -89,7 +90,7 @@ export function LandingPage() {
       <div className="landing-nav landing-width">
         <BrandLogo mode="dark" />
         <nav aria-label="프로젝트 협업 도구"><a href="https://devoops-team.atlassian.net/jira/software/projects/GPU/boards/1" target="_blank" rel="noopener noreferrer">Jira</a><a href="https://devoops-team.atlassian.net/wiki/spaces/GPUF" target="_blank" rel="noopener noreferrer">Confluence</a><a href="https://github.com/DevOops-Team" target="_blank" rel="noopener noreferrer">GitHub</a></nav>
-        <div className="landing-nav-actions">{account && <a href={account.role === 'operator' ? '/admin' : '/trainings'} className="landing-nav-console">콘솔 열기 <Arrow diagonal /></a>}{account ? <button type="button" className="landing-nav-logout" disabled={busy} onClick={() => { void logout(); }}>{busy ? '로그아웃 중…' : '로그아웃'}</button> : <a href="/login" className="landing-nav-login">로그인 <Arrow diagonal /></a>}{error && <span className="landing-auth-error" role="alert">{error}</span>}</div>
+        <div className="landing-nav-actions">{account && <UserBadge username={account.username} />}{account && <a href={account.role === 'operator' ? '/admin' : '/trainings'} className="landing-nav-console">콘솔 열기 <Arrow diagonal /></a>}{account ? <button type="button" className="landing-nav-logout" disabled={busy} onClick={() => { void logout(); }}>{busy ? '로그아웃 중…' : '로그아웃'}</button> : <a href="/login" className="landing-nav-login">로그인 <Arrow diagonal /></a>}{error && <span className="landing-auth-error" role="alert">{error}</span>}</div>
       </div>
     </header>
 
