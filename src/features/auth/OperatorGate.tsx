@@ -1,3 +1,4 @@
+import { PasswordInput } from './PasswordInput';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { navigate } from '../../shared/lib/router';
 import { TopBar } from '@/shared/ui/TopBar';
@@ -73,7 +74,7 @@ export function OperatorGate({ login = false, children }: { login?: boolean; chi
     <h1>로그인</h1><p>DevOops를 시작해 보세요.</p>{new URLSearchParams(window.location.search).get('registered') === '1' && <p className="auth-success" role="status">회원가입이 완료됐습니다. 로그인해 주세요.</p>}
     <label htmlFor="operator-username">아이디 <span className="auth-required" aria-hidden="true">*</span></label><input id="operator-username" aria-label="아이디" aria-invalid={submitted && !!usernameError} aria-describedby={submitted && usernameError ? 'operator-username-error' : undefined} placeholder="아이디를 적어주세요." autoComplete="username" required maxLength={64} value={username} onChange={(e) => setUsername(e.target.value)} disabled={busy} />
     {submitted && usernameError && <p id="operator-username-error" className="auth-field-error" role="alert">{usernameError}</p>}
-    <label htmlFor="operator-password">비밀번호 <span className="auth-required" aria-hidden="true">*</span></label><input id="operator-password" aria-label="비밀번호" aria-invalid={submitted && !!passwordError} aria-describedby={submitted && passwordError ? 'operator-password-error' : undefined} placeholder="비밀번호를 적어주세요." type="password" autoComplete="current-password" required maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
+    <label htmlFor="operator-password">비밀번호 <span className="auth-required" aria-hidden="true">*</span></label><PasswordInput id="operator-password" aria-label="비밀번호" aria-invalid={submitted && !!passwordError} aria-describedby={submitted && passwordError ? 'operator-password-error' : undefined} placeholder="비밀번호를 적어주세요." autoComplete="current-password" required maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
     {submitted && passwordError && <p id="operator-password-error" className="auth-field-error" role="alert">{passwordError}</p>}
     {error && <p role="alert" className="operator-login-error">{error}</p>}
     <button type="submit" disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button>
