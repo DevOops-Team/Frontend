@@ -38,7 +38,9 @@ describe('RunOverview progress card (GPU-367)', () => {
     expect(within(facts).getByText('31,000')).toBeInTheDocument();
     expect(within(facts).getByText('eks-a')).toBeInTheDocument();
     // 같은 줄(HStack)에 그래프가 먼저, 현황이 다음
-    const row = graph.closest('section')!.parentElement!.parentElement!;
+    const frame = graph.closest('.run-loss-frame');
+    expect(frame).not.toBeNull();
+    const row = frame!.parentElement!.parentElement!;
     expect(row.lastElementChild).toContainElement(screen.getByText('eks-a'));
     expect(row.firstElementChild).toContainElement(graph);
     expect(screen.queryByText('Loss', { selector: 'dt, dt *' })).not.toBeInTheDocument();
