@@ -54,3 +54,5 @@ body :is(code, pre, kbd, samp) * {
 .training-workspace .astryx-side-nav-section>div:first-child { color:#111827; font-weight:700; }
 [data-theme="dark"] .training-workspace .astryx-side-nav-section>div:first-child { color:#edf2fa; }
 .training-workspace .astryx-side-nav-section>div:first-child span { color:inherit; }
+
+.training-workspace .astryx-side-nav-item, .training-workspace .astryx-side-nav-item>span { font-weight:650; }
