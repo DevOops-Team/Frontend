@@ -35,7 +35,7 @@ export function LandingPage() {
       <section className="landing-hero landing-width" aria-labelledby="landing-title">
         <div className="landing-hero-copy">
           <div className="landing-eyebrow"><span className="landing-signal" /> BUILT FOR THE NEXT STEP</div>
-          <h1 id="landing-title">학습은 길게.<br /><span>중단은 짧게.</span></h1>
+          <h1 id="landing-title">빠른 장애 감지.<br /><span>신속한 학습 복구.</span></h1>
           <p className="landing-hero-description">GPU의 힘으로 학습하고,<br />장애 너머에서도 계속 나아가세요.</p>
           <p className="landing-hero-detail">멀티 클러스터 GPU 학습부터 체크포인트 기반 재개까지.<br className="landing-desktop-break" /> DevOops가 학습의 다음 단계를 연결합니다.</p>
           <div className="landing-hero-actions"><a className="landing-button landing-button-primary" href="/trainings/new">학습 시작하기 <Arrow /></a><a className="landing-text-link" href="#platform">플랫폼 살펴보기 <span>↓</span></a></div>
