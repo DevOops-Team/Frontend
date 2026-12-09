@@ -443,3 +443,65 @@
 .landing-kafka-hub-orb svg { fill:#f2edf8; }
 .landing-kafka-hub-orb>span { color:#e8dff2; }
 .landing-kafka-hub>p { color:#f0eaf6; }
+
+/* Editorial winding route: large circles with compact, nearby copy. */
+.landing-kafka-node-copy { padding:9px 10px; border-radius:9px; }
+.landing-kafka-node h3 { font-size:18px; margin-top:5px; }
+.landing-kafka-node p { font-size:13px; line-height:1.65; margin-top:7px; }
+.landing-kafka-node-copy>span { font-size:9px; letter-spacing:.8px; }
+@media(min-width:901px) {
+  .landing-kafka-map { width:100%; max-width:1040px; min-height:0; aspect-ratio:1000 / 850; margin-inline:auto; }
+  .landing-kafka-connections { height:100%; }
+  .landing-kafka-node { width:180px; transform:translate(-50%,-75px); }
+  .landing-kafka-orb { width:150px; height:150px; margin-bottom:13px; }
+  .landing-kafka-orb>svg { width:43px; height:43px; }
+  .landing-kafka-train { left:18%; top:14.706%; }
+  .landing-kafka-monitor { left:45%; top:14.706%; }
+  .landing-kafka-hub { width:210px; left:72%; top:14.706%; transform:translate(-50%,-95px); }
+  .landing-kafka-data { left:72%; top:50%; }
+  .landing-kafka-recovery { left:45%; top:82.353%; }
+  .landing-kafka-hub-orb { width:190px; height:190px; }
+  .landing-kafka-hub>p { margin-top:15px; font-size:14px; }
+  .landing-kafka-data .landing-kafka-node-copy { position:absolute; left:calc(100% + 10px); top:22px; width:165px; text-align:left; }
+  .landing-kafka-recovery .landing-kafka-node-copy { position:absolute; right:calc(100% + 10px); top:22px; width:180px; text-align:left; }
+  .landing-kafka-packet-1 { left:9%; top:3%; }
+  .landing-kafka-packet-2 { left:31%; top:25%; right:auto; }
+  .landing-kafka-packet-3 { left:82%; top:34%; }
+  .landing-kafka-packet-4 { left:58%; top:65%; right:auto; }
+}
+@media(max-width:900px) {
+  .landing-kafka-node p { font-size:13px; }.landing-kafka-node h3 { font-size:17px; }
+  .landing-kafka-node-copy { padding:5px; }
+}
+/* Overlapping recovery discs with alternating callouts, white to purple down the stack. */
+.landing-layers-alternating { padding-block:48px 70px; margin-top:18px; }
+.landing-layers-alternating .landing-layer-row { position:relative; display:block; height:58px; min-height:58px; }
+.landing-layers-alternating .landing-layer-disc { width:44%; height:58px; margin-inline:auto; }
+.landing-layers-alternating .landing-layer-disc svg { height:126px; }
+.landing-layers-alternating .landing-layer-row-1 { z-index:4; }
+.landing-layers-alternating .landing-layer-row-2 { z-index:3; }
+.landing-layers-alternating .landing-layer-row-3 { z-index:2; }
+.landing-layers-alternating .landing-layer-row-4 { z-index:1; }
+.landing-layers-alternating .landing-layer-row-1 .landing-layer-disc svg { width:74%; }
+.landing-layers-alternating .landing-layer-row-2 .landing-layer-disc svg { width:83%; }
+.landing-layers-alternating .landing-layer-row-3 .landing-layer-disc svg { width:92%; }
+.landing-layer-callout { position:absolute; top:50%; transform:translateY(-50%); width:28%; }
+.landing-layer-row:nth-child(odd) .landing-layer-callout { right:0; padding-left:10px; border-left:1px solid #c0a4dd44; }
+.landing-layer-row:nth-child(even) .landing-layer-callout { left:0; padding-right:10px; border-right:1px solid #c0a4dd44; text-align:right; }
+.landing-layer-callout::before { content:''; position:absolute; top:50%; width:20px; border-top:1px solid #bea0d766; }
+.landing-layer-row:nth-child(odd) .landing-layer-callout::before { right:100%; }
+.landing-layer-row:nth-child(even) .landing-layer-callout::before { left:100%; }
+.landing-layer-callout>div { display:flex; align-items:center; gap:7px; }
+.landing-layer-row:nth-child(even) .landing-layer-callout>div { justify-content:flex-end; }
+.landing-layer-callout span { color:#c4ade0; font:10px ui-monospace,monospace; }
+.landing-layer-callout strong { font-size:13px; color:#f0eaf7; font-weight:600; white-space:nowrap; }
+.landing-layer-callout p { font-size:12px; color:#bac5d3; line-height:1.65; margin-top:7px; word-break:keep-all; }
+@media(max-width:1100px) and (min-width:761px) {
+  .landing-layer-callout strong { font-size:11px; }.landing-layer-callout p { font-size:11px; }
+  .landing-layer-callout>div { gap:4px; }.landing-layer-callout::before { width:12px; }
+}
+@media(max-width:380px) {
+  .landing-layer-callout { width:29%; }.landing-layer-callout strong { font-size:10px; }
+  .landing-layer-callout p { font-size:10px; }.landing-layer-callout>div { gap:4px; }
+  .landing-layer-callout::before { width:10px; }
+}
