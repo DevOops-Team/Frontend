@@ -13,7 +13,7 @@ function stub(body: unknown, status = 200) {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('JobTimeline (GPU-368)', () => {
-  it('stacks start, user stop, restart, resume, completion and failure from the bottom (newest on top)', async () => {
+  it('shows events in chronological order even if the response is reversed', async () => {
     const entries: TimelineEntry[] = [
       { time: '2026-12-04T05:42:30Z', generation: 1, kind: 'started', cluster: 'eks-a' },
       { time: '2026-12-04T06:00:00Z', generation: 1, kind: 'failed', message: 'CUDA out of memory' },
@@ -22,17 +22,17 @@ describe('JobTimeline (GPU-368)', () => {
       { time: '2026-12-07T02:00:42Z', generation: 2, kind: 'resumed', cluster: 'eks-b', fromStep: 22200 },
       { time: '2026-12-07T05:00:00Z', generation: 2, kind: 'completed' },
     ];
-    const fetch = stub(entries);
+    const fetch = stub([...entries].reverse());
     render(<JobTimeline jobId="0b7d5262" live={false} />);
     const items = within(await screen.findByRole('list', { name: '타임라인' })).getAllByRole('listitem');
     expect(fetch).toHaveBeenCalledWith('/api/jobs/0b7d5262/timeline');
     expect(items.map((li) => li.querySelector('strong')?.textContent)).toEqual(
-      ['완료', '재개', '다시 시작 요청', '사용자 중단', '학습 실패', '학습 시작']);
-    expect(items[5]).toHaveTextContent('eks-a');
-    expect(items[5]).toHaveTextContent(formatDateTime('2026-12-04T05:42:30Z'));
-    expect(items[4]).toHaveTextContent('CUDA out of memory');
-    expect(items[1]).toHaveTextContent('step 22,200부터');
-    expect(items[1]).toHaveTextContent('eks-b');
+      ['학습 시작', '학습 실패', '사용자 중단', '다시 시작 요청', '재개', '완료']);
+    expect(items[0]).toHaveTextContent('eks-a');
+    expect(items[0]).toHaveTextContent(formatDateTime('2026-12-04T05:42:30Z'));
+    expect(items[1]).toHaveTextContent('CUDA out of memory');
+    expect(items[4]).toHaveTextContent('step 22,200부터');
+    expect(items[4]).toHaveTextContent('eks-b');
   });
 
   it('says so when there is nothing yet', async () => {
