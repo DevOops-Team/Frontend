@@ -59,6 +59,13 @@ const TEAM = [
   { name: '이태림', role: 'OBSERVABILITY', detail: '모니터링 · 장애 신호 분류', github: 'https://github.com/So1ky', number: '05' },
   { name: '한송이', role: 'RECOVERY & KUBERNETES', detail: '장애 복구 · 쿠버네티스 · Vault', github: 'https://github.com/HANSONGYI1218', number: '06' },
 ];
+const RECOVERY_LAYERS = [
+  { title: '장애 감지', text: 'GPU·노드·학습 신호를 수집하고 원인을 확인합니다.', code: 'DETECT' },
+  { title: '종료 확인', text: '이전 학습이 끝났다는 증거를 확인합니다.', code: 'VERIFY' },
+  { title: '승인본 복원', text: '마지막 승인 체크포인트에서 학습 상태를 복원합니다.', code: 'RESTORE' },
+  { title: '학습 재개', text: '새 세대에서 학습 step이 진행되는지 확인합니다.', code: 'RESUME' },
+];
+
 const FLOW = [
   { title: '장애 원인을 확인합니다', text: 'GPU 오류인지, 노드 문제인지, 학습 코드 문제인지 수집한 신호를 바탕으로 구분합니다.', code: 'DETECT' },
   { title: '이전 실행을 정리합니다', text: '기존 학습이 종료됐는지 확인합니다. 종료를 확인할 수 없으면 새 실행을 보류합니다.', code: 'VERIFY' },
@@ -128,12 +135,18 @@ export function LandingPage() {
 
       <section id="recovery" className="landing-recovery" aria-labelledby="recovery-title"><div className="landing-width landing-section landing-recovery-grid">
         <div><p className="landing-eyebrow">02 / RECOVERY, WITH REASON</p><h2 id="recovery-title">학습이 멈춰도,<br /><span>처음부터 다시 하지 않도록</span></h2><p className="landing-recovery-description">장애 원인을 확인하고, 이전 실행을 정리한 뒤 저장된 학습 상태에서 다시 시작합니다.</p><ol className="landing-flow">{FLOW.map((item, index) => <li key={item.code}><span className="landing-flow-index">0{index + 1}</span><div><h3>{item.title}</h3><p>{item.text}</p></div></li>)}</ol></div>
-        <div className="landing-system" aria-label="체크포인트 기반 복구 흐름 예시">
-          <div className="landing-system-header"><span>SYSTEM / RECOVERY SEQUENCE</span><span>구성 예시</span></div>
-          <div className="landing-system-cluster"><div className="landing-system-node"><span>WORKER / A</span><div className="landing-node-slots"><i /><i /><i /><i /></div><strong>학습 실행</strong></div><span className="landing-system-connector" aria-hidden="true">↘</span><div className="landing-system-store"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><ellipse cx="24" cy="11" rx="16" ry="6" /><path d="M8 11v25c0 8 32 8 32 0V11M8 23c0 8 32 8 32 0" /></svg><span>APPROVED<br />CHECKPOINT</span></div></div>
-          <div className="landing-system-transfer"><span>VERIFY OLD EXECUTION</span><div><i /><i /><i /><i /><i /><i /><i /><i /></div><span>RESTORE STATE</span></div>
-          <div className="landing-system-resume"><div><span className="landing-signal" /> NEXT GENERATION</div><strong>다음 step으로.</strong><span className="landing-resume-arrow" aria-hidden="true">↗</span><p>승인본 복원 → 학습 진행 확인</p></div>
-          <div className="landing-system-log"><span>DETECT</span><b>→</b><span>VERIFY</span><b>→</b><span>RESTORE</span><b>→</b><span>RESUME</span></div>
+        <div className="landing-recovery-layers" aria-labelledby="recovery-layers-title">
+          <div className="landing-layers-header"><span id="recovery-layers-title">SAFE RECOVERY / 4 STEPS</span><span>안전한 학습 재개</span></div>
+          <ol className="landing-layers-list">
+            {RECOVERY_LAYERS.map((layer, index) => <li className={`landing-layer-row landing-layer-row-${index + 1}`} key={layer.code}>
+              <div className="landing-layer-label"><span>{String(index + 1).padStart(2, '0')}</span><strong>{layer.title}</strong></div>
+              <div className="landing-layer-disc" aria-hidden="true">
+                <svg viewBox="0 0 180 100" preserveAspectRatio="none"><defs><linearGradient id={`recovery-layer-${index}`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#bca3ee" stopOpacity={0.88 - index * 0.12} /><stop offset="0.5" stopColor="#9472ca" stopOpacity={0.6 - index * 0.08} /><stop offset="1" stopColor="#c8b7ec" stopOpacity={0.36 - index * 0.04} /></linearGradient></defs><ellipse cx="90" cy="52" rx="86" ry="35" fill="#73509f" fillOpacity="0.24" /><ellipse cx="90" cy="46" rx="86" ry="35" fill={`url(#recovery-layer-${index})`} stroke="#d3bdfa" strokeOpacity={0.5 - index * 0.07} strokeWidth="0.8" /><path d="M5 50c8 43 161 43 170 0" fill="none" stroke="#a580dc" strokeOpacity="0.55" strokeWidth="1.5" /></svg>
+              </div>
+              <div className="landing-layer-description"><span>{layer.code}</span><p>{layer.text}</p></div>
+            </li>)}
+          </ol>
+          <p className="landing-layers-safety"><span>HOLD</span> 이전 실행의 종료를 확인할 수 없으면 새 실행을 보류합니다</p>
         </div>
       </div></section>
 
