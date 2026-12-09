@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OperatorGate } from './OperatorGate';
 
@@ -67,4 +67,22 @@ it('regular sessions and unknown roles never mount admin content', async () => {
  render(<OperatorGate><p>private admin content</p></OperatorGate>);
  expect(await screen.findByRole('alert')).toHaveTextContent('계정 권한');
  expect(screen.queryByText('private admin content')).not.toBeInTheDocument();
+});
+
+it('로그인 페이지는 중복 상단 로그인 없이 회원가입·문의하기를 표시한다', async () => {
+  window.history.replaceState(null, '', '/login');
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
+  render(<OperatorGate login />);
+  await screen.findByRole('button', { name: '로그인' });
+  expect(within(screen.getByRole('banner')).queryByRole('link', { name: '로그인' })).not.toBeInTheDocument();
+  expect(screen.getByText('DevOops를 시작해 보세요.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '회원가입' })).toHaveAttribute('href', '/register');
+  expect(screen.getByText('문의하기')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: '학습 화면으로 돌아가기' })).not.toBeInTheDocument();
+});
+it('가입 완료 안내를 로그인 폼 위에 표시한다', async () => {
+  window.history.replaceState(null, '', '/login?registered=1');
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
+  render(<OperatorGate login />);
+  expect(await screen.findByText('회원가입이 완료됐습니다. 로그인해 주세요.')).toBeInTheDocument();
 });

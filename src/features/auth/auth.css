@@ -15,3 +15,15 @@
 .operator-login-card .general-user-entry:hover { background: #eef4ff; }
 .operator-login-card .general-user-entry:focus-visible { outline: 2px solid #175cd3; outline-offset: 3px; }
 .operator-login-card .operator-form-heading { border-top: 1px solid #dfe3e8; padding-top: 22px; margin-top: 8px; font-size: 13px; font-weight: 600; }
+
+.operator-login-card h1 { font-weight:800; color:#172b4d; }
+.operator-login-card button { font-weight:700; }
+.auth-workspace[data-theme="dark"] .operator-login-card h1 { color:#f1f3f5; }
+.operator-login-card .auth-secondary-links { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:2px; color:#7b8797; font-size:12px; line-height:1.7; }
+.operator-login-card .auth-secondary-links a { color:inherit; text-decoration:none; }
+.operator-login-card .auth-secondary-links a:hover { color:#175cd3; text-decoration:underline; }
+.operator-login-card .auth-secondary-links a:focus-visible { outline:2px solid #175cd3; outline-offset:4px; border-radius:2px; }
+.auth-workspace[data-theme="dark"] .auth-secondary-links { color:#a1adbd; }
+.auth-workspace[data-theme="dark"] .auth-secondary-links a:hover { color:#95baff; }
+.operator-login-card .auth-success { color:#24613b; font-size:13px; line-height:1.7; }
+.auth-workspace[data-theme="dark"] .operator-login-card .auth-success { color:#a8d9ba; }

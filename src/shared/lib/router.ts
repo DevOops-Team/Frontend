@@ -6,6 +6,7 @@ export type Route =
   | { name: 'landing' }
   | { name: 'admin' }
   | { name: 'login' }
+  | { name: 'register' }
   | { name: 'list' }
   | { name: 'create' }
   | { name: 'run'; id: string }
@@ -15,6 +16,7 @@ export const PATHS = {
   home: '/',
   admin: '/admin',
   login: '/login',
+  register: '/register',
   list: '/trainings',
   create: '/trainings/new',
   run: (id: string) => `/trainings/${encodeURIComponent(id)}`,
@@ -25,6 +27,7 @@ export function parseRoute(pathname: string): Route {
   if (pathname === PATHS.home) return { name: 'landing' };
   if (pathname.replace(/\/+$/, '') === PATHS.login) return { name: 'login' };
   if (pathname.replace(/\/+$/, '') === PATHS.admin) return { name: 'admin' };
+  if (pathname.replace(/\/+$/, '') === PATHS.register) return { name: 'register' };
   const parts = pathname.replace(/\/+$/, '').split('/').filter(Boolean).map(decodeURIComponent);
   if (parts[0] === 'trainings' && parts[1] === 'new' && parts.length === 2) return { name: 'create' };
   if (parts[0] === 'trainings' && parts.length === 2) return { name: 'run', id: parts[1] };
