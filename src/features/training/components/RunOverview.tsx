@@ -112,8 +112,8 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
                 <section className="run-settings-group"><h3>데이터 · 체크포인트</h3><MetadataList>
                   <MetadataListItem label="업로드 위치"><Text type="code">{cfg?.dataset.uri ?? '-'}</Text></MetadataListItem>
                   {cfg ? <MetadataListItem label="체크포인트 간격">{(cfg.checkpoint_policy.every_steps ?? 0) > 0
-                    ? <span title="고정 step 간격 (GPU-298)">{cfg.checkpoint_policy.every_steps} step마다</span>
-                    : <span title={`τ = √(2 · ${cfg.checkpoint_policy.estimated_save_seconds}s · ${cfg.checkpoint_policy.mtbf_seconds}s)`}>{formatDuration(cfg.checkpoint_policy.interval_seconds)}마다</span>}</MetadataListItem> : null}
+                    ? <span title="고정 step 간격 (GPU-298)">{cfg.checkpoint_policy.every_steps} step</span>
+                    : <span title={`τ = √(2 · ${cfg.checkpoint_policy.estimated_save_seconds}s · ${cfg.checkpoint_policy.mtbf_seconds}s)`}>{formatDuration(cfg.checkpoint_policy.interval_seconds)}</span>}</MetadataListItem> : null}
                   {cfg ? <MetadataListItem label="체크포인트 형식">{cfg.checkpoint_format}</MetadataListItem> : null}
                 </MetadataList></section>
               </div>
