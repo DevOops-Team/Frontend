@@ -20,7 +20,7 @@
 .landing-eyebrow { color: var(--lp-accent); display: flex; align-items: center; gap: 10px; font-size: 10px; }
 .landing-signal { flex: 0 0 6px; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--lp-accent); box-shadow: 0 0 14px #70aeff70; }
 .landing-hero h1 { margin-top: 32px; font-size: clamp(60px, 5.8vw, 84px); line-height: 1.13; font-weight: 750; letter-spacing: -5px; }
-.landing-hero h1>span { color: var(--lp-primary); }
+.landing-hero h1>span { color: #719be0; }
 .landing-hero-description { font-size: 21px; line-height: 1.55; letter-spacing: -.65px; margin-top: 30px !important; }
 .landing-hero-detail { color: var(--lp-muted); font-size: 13px; line-height: 1.85; margin-top: 14px !important; letter-spacing: -.25px; }
 .landing-hero-actions { display: flex; gap: 27px; align-items: center; margin-top: 34px; }
