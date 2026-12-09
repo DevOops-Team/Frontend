@@ -13,6 +13,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Layout';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
+import { Selector } from '@astryxdesign/core/Selector';
 import { SideNav, SideNavItem } from '@astryxdesign/core/SideNav';
 import { Table, TableSelectionToolbar, pixel, proportional, useTableSelection, useTableSelectionState } from '@astryxdesign/core/Table';
 import { Heading, Text } from '@astryxdesign/core/Text';
@@ -62,21 +63,33 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
     ...shown.slice().reverse().map((u): Row => ({ kind: 'upload', id: `upload:${u.key}`, name: u.summary.name, strategy: u.summary.strategy, finetune: u.summary.finetune, gpus: u.summary.gpus, upload: u })),
     ...jobs.map((j): Row => ({ kind: 'job', id: j.id, name: j.name, strategy: j.strategy, finetune: j.finetune, gpus: j.gpus, job: j })),
   ], [shown, jobs]);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [strategyFilter, setStrategyFilter] = useState('all');
+  const [nameQuery, setNameQuery] = useState('');
+  const filteredRows = useMemo(() => rows.filter(r => {
+    const status = r.kind === 'job' ? r.job.status : r.upload.state === 'failed' ? 'FAILED' : r.upload.state === 'cancelled' ? 'CANCELLED' : 'UPLOADING';
+    return (statusFilter === 'all' || status === statusFilter)
+      && (strategyFilter === 'all' || r.strategy.toLowerCase() === strategyFilter)
+      && r.name.toLocaleLowerCase().includes(nameQuery.trim().toLocaleLowerCase());
+  }), [rows, statusFilter, strategyFilter, nameQuery]);
+  const strategies = [...new Set(['ddp', 'fsdp', ...rows.map(r => r.strategy.toLowerCase())])].sort();
   const uploading = shown.filter((u) => isUploadActive(u.state)).length;
 
   // 선택 삭제 (GPU-196). 끝난 학습만 고를 수 있고, 진행 중인 학습은 체크박스가 꺼져 있다. 업로드 줄은 업로드 상세에서 취소 · 지운다.
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+  const visibleSelectedKeys = useMemo(() => new Set(filteredRows.filter(r => selectedKeys.has(r.id)).map(r => r.id)), [filteredRows, selectedKeys]);
+  const clearSelection = () => setSelectedKeys(new Set());
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const toast = useToast();
   const selectable = (r: Row) => r.kind === 'job';
   const enabled = (r: Row) => r.kind === 'job' && isDeletable(r.job.status);
   const { selectionConfig, selectionState } = useTableSelectionState<Row>({
-    data: rows, idKey: 'id', getIsItemSelectable: selectable, getIsItemEnabled: enabled, selectedKeys, setSelectedKeys,
+    data: filteredRows, idKey: 'id', getIsItemSelectable: selectable, getIsItemEnabled: enabled, selectedKeys: visibleSelectedKeys, setSelectedKeys,
   });
   const selection = useTableSelection<Row>({ ...selectionConfig, getIsItemSelectable: selectable, getIsItemEnabled: enabled, getRowLabel: (r) => `${r.name} 선택` });
   const plugins = useMemo(() => ({ selection }), [selection]);
-  const targets = jobs.filter((j) => selectedKeys.has(j.id) && isDeletable(j.status));
+  const targets = jobs.filter((j) => visibleSelectedKeys.has(j.id) && isDeletable(j.status));
   const nameOf = (id: string) => jobs.find((j) => j.id === id)?.name ?? id;
 
   async function removeSelected() {
@@ -123,13 +136,19 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
         {listError && <Banner status="error" role="alert" title="학습 목록을 불러오지 못했습니다" description={listError} />}
         <TrainingStats total={rows.length} completed={count('SUCCEEDED')} active={count('QUEUED', 'ADMITTED', 'RUNNING', 'RECOVERING', 'STOPPING') + uploading} />
         <div className="training-list-section"><VStack gap={3}>
-          <HStack vAlign="center"><StackItem size="fill"><Heading level={2}>내 학습</Heading></StackItem><Text type="supporting" hasTabularNumbers>총 {rows.length}개{uploading > 0 ? ` · S3 업로드 중 ${uploading}개` : ''}</Text></HStack>
+          <HStack vAlign="center"><StackItem size="fill"><Heading level={2}>내 학습</Heading></StackItem><Text type="supporting" hasTabularNumbers>총 {filteredRows.length}개{filteredRows.length !== rows.length ? ` / 전체 ${rows.length}개` : ''}{uploading > 0 ? ` · S3 업로드 중 ${uploading}개` : ''}</Text></HStack>
           {selectionState.hasSelection
             ? <TableSelectionToolbar selection={selectionState} label="선택한 학습" clearLabel="선택 해제" renderSelectionLabel={(n) => `${n}개 선택됨`}
               startContent={<Button label="선택 삭제" variant="destructive" size="sm" icon={<Icon name="cross" size={16} />} isDisabled={targets.length === 0} onClick={() => setConfirming(true)} />} />
             : <Text type="supporting">끝난 학습(성공 · 실패 · 중단됨)을 골라 삭제할 수 있습니다. 진행 중인 학습은 먼저 중단해야 합니다.</Text>}
+          <div className="training-list-filters">
+            <Selector label="상태" width={150} value={statusFilter} onChange={value => { setStatusFilter(value); clearSelection(); }} options={[{ value: 'all', label: '전체 상태' }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })), { value: 'UPLOADING', label: '업로드 중' }]} />
+            <Selector label="방식" width={140} value={strategyFilter} onChange={value => { setStrategyFilter(value); clearSelection(); }} options={[{ value: 'all', label: '전체 방식' }, ...strategies.map(value => ({ value, label: value.toUpperCase() }))]} />
+            <label className="training-name-filter"><span>학습 이름</span><input type="search" aria-label="학습 이름 검색" placeholder="학습 이름 검색" value={nameQuery} onChange={event => { setNameQuery(event.target.value); clearSelection(); }} /></label>
+          </div>
+          {filteredRows.length === 0 && rows.length > 0 && <Text color="secondary">조건에 맞는 학습이 없습니다.</Text>}
           <Card padding={0}>
-            <Table<Row> data={rows} columns={columns} idKey="id" density="balanced" hasHover plugins={plugins} />
+            <Table<Row> data={filteredRows} columns={columns} idKey="id" density="balanced" hasHover plugins={plugins} />
           </Card>
         </VStack></div>
       </VStack>

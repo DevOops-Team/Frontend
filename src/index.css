@@ -102,3 +102,12 @@ body :is(code, pre, kbd, samp) * {
 .training-row-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; width:100%; white-space:nowrap; }
 [data-theme="dark"] .training-overview-header { border-color:#253247; }
 @media(max-width:600px) { .training-overview-header { padding:16px; }.training-overview-content { padding:20px 16px 48px; } }
+
+.training-list-filters {display:flex;justify-content:flex-end;align-items:flex-end;flex-wrap:wrap;gap:12px;width:100%;}
+.training-name-filter {display:flex;flex-direction:column;gap:6px;width:240px;max-width:100%;font-size:13px;font-weight:500;color:#475467;}
+.training-name-filter input {box-sizing:border-box;width:100%;height:36px;padding:7px 12px;border:1px solid #d0d5dd;border-radius:7px;background:#fff;color:#101828;font:inherit;font-weight:400;}
+.training-name-filter input::placeholder {color:#98a2b3;}
+.training-name-filter input:focus {outline:2px solid #719be0;outline-offset:2px;}
+[data-theme="dark"] .training-name-filter {color:#d0d5dd;}
+[data-theme="dark"] .training-name-filter input {background:#181a1f;border-color:#344054;color:#fff;}
+@media(max-width:600px){.training-list-filters {gap:10px;}.training-name-filter {width:100%;}}
