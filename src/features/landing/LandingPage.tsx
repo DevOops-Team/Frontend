@@ -26,7 +26,7 @@ export function LandingPage() {
     <header className="landing-header">
       <div className="landing-nav landing-width">
         <BrandLogo mode="dark" />
-        <nav aria-label="프로젝트 소개"><a href="#platform">플랫폼</a><a href="#recovery">장애복구</a><a href="#team">팀 소개</a></nav>
+        <nav aria-label="프로젝트 협업 도구"><a href="https://devoops-team.atlassian.net/jira/software/projects/GPU/boards/1" target="_blank" rel="noopener noreferrer">Jira</a><a href="https://devoops-team.atlassian.net/wiki/spaces/GPUF" target="_blank" rel="noopener noreferrer">Confluence</a><a href="https://github.com/DevOops-Team" target="_blank" rel="noopener noreferrer">GitHub</a></nav>
         <div className="landing-nav-actions"><a href="/trainings" className="landing-nav-console">콘솔 열기 <Arrow diagonal /></a><a href="/login" className="landing-nav-login">로그인 <Arrow diagonal /></a></div>
       </div>
     </header>
@@ -45,7 +45,7 @@ export function LandingPage() {
           <div className="landing-art-glow" />
           <div className="landing-orbit landing-orbit-one" /><div className="landing-orbit landing-orbit-two" />
           <span className="landing-art-coordinate">DEV / GPU-CORE / 001</span>
-          <img className="landing-gpu-image" src="/images/devoops-gpu.svg" width="1000" height="820" fetchPriority="high" alt="라임색 회로와 메탈 GPU 코어를 형상화한 DevOops GPU 보드 일러스트" />
+          <img className="landing-gpu-image" src="/images/devoops-gpu.svg" width="1000" height="820" fetchPriority="high" alt="파란색 회로와 메탈 GPU 코어를 형상화한 DevOops GPU 보드 일러스트" />
           <div className="landing-art-label"><span className="landing-signal" /><div><strong>ENGINEERED TO CONTINUE</strong><span>학습의 흐름을 지키는 인프라</span></div><span className="landing-art-cross">+</span></div>
           <div className="landing-art-bottom"><span>DISTRIBUTED BY DESIGN</span><span>01 — ∞</span></div>
         </div>
@@ -82,3 +82,4 @@ export function LandingPage() {
     <footer className="landing-footer landing-width"><BrandLogo mode="dark" /><p>GPU TRAINING. BUILT TO CONTINUE.</p><div><a href="https://github.com/DevOops-Team" target="_blank" rel="noreferrer">GitHub <Arrow diagonal /></a></div></footer>
   </div>;
 }
+
