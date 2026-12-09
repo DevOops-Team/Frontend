@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BrandLogo } from '@/shared/ui/BrandLogo';
 import '@/shared/ui/topBar.css';
 import './landing.css';
@@ -5,6 +6,12 @@ import './landing.css';
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
+
+const STACK_ROWS = [
+  ['Kubernetes', 'AWS EKS', 'PyTorch', 'CUDA', 'NVIDIA DCGM', 'Kueue', 'MultiKueue', 'JobSet', 'Docker', 'NGINX', 'Traefik', 'Calico', 'cert-manager'],
+  ['Apache Kafka', 'PostgreSQL', 'Amazon DynamoDB', 'Amazon S3', 'HashiCorp Vault', 'Terraform', 'Ansible', 'Kubespray', 'Argo CD', 'GitHub Actions', 'Helm', 'Kustomize', 'Proxmox', 'pfSense', 'AWS Site-to-Site VPN', 'Cloudflare'],
+  ['Prometheus', 'Grafana', 'Mimir', 'Loki', 'Tempo', 'Alertmanager', 'OpenTelemetry', 'Fluent Bit', 'Go', 'Gin', 'React', 'TypeScript', 'Vite', 'Python'],
+];
 
 const TEAM = [
   { name: '김현수', role: 'TEAM LEAD & DATA', detail: '팀장 · 체크포인트 · Kafka · 데이터', github: 'https://github.com/hsoo3844', number: '01' },
@@ -21,6 +28,7 @@ const FLOW = [
 ];
 
 export function LandingPage() {
+  const [stackPaused, setStackPaused] = useState(false);
   return <div className="landing">
     <a className="landing-skip" href="#landing-main">본문으로 건너뛰기</a>
     <header className="landing-header">
@@ -51,14 +59,19 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="landing-stack" aria-label="프로젝트 기술 스택"><div className="landing-width"><span className="landing-stack-label">POWERED BY</span><div><span>Kubernetes</span><span>AWS</span><span>PyTorch</span><span>Kafka</span><span>Terraform</span></div></div></section>
+      <section className={`landing-stack${stackPaused ? ' landing-stack-paused' : ''}`} aria-label="프로젝트 기술 스택">
+        <div className="landing-stack-heading landing-width"><span className="landing-stack-label">POWERED BY</span><button className="landing-stack-toggle" type="button" aria-pressed={stackPaused} aria-label={stackPaused ? '기술 스택 자동 스크롤 재생' : '기술 스택 자동 스크롤 일시 정지'} onClick={() => setStackPaused(value => !value)}>{stackPaused ? '재생' : '일시 정지'}</button></div>
+        <div className="landing-stack-marquee">{STACK_ROWS.map((row, index) => <div className={`landing-stack-row landing-stack-row-${index + 1}`} key={index}>
+          <div className="landing-stack-track">{[0, 1].map(copy => <ul className="landing-stack-group" key={copy} aria-hidden={copy === 1 ? true : undefined}>{row.map(name => <li className="landing-stack-tech" key={name}><span className="landing-stack-dot" aria-hidden="true" />{name}</li>)}</ul>)}</div>
+        </div>)}</div>
+      </section>
 
       <section id="platform" className="landing-platform landing-width landing-section" aria-labelledby="platform-title">
         <div className="landing-section-header"><div><p className="landing-eyebrow">01 / THE PLATFORM</p><h2 id="platform-title">복잡한 운영을 넘어,<br />학습에만 집중하도록</h2></div><p>모델을 올리는 순간부터 학습을 다시 이어가는 순간까지.<br />각 분야의 기술을 연결해 안정적인 학습 환경을 제공합니다.</p></div>
         <div className="landing-features">
-          <article className="landing-feature"><div className="landing-feature-top"><span>01</span><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="12" y="12" width="24" height="24" rx="3" /><rect x="18" y="18" width="12" height="12" /><path d="M18 5v7m12-7v7M18 36v7m12-7v7M5 18h7m-7 12h7m24-12h7m-7 12h7" /></svg></div><p className="landing-kicker">DISTRIBUTED TRAINING</p><h3>학습에 집중하세요<br />GPU는 연결해 둘게요</h3><p>모델과 데이터, 학습 코드를 올리면 GPU 워크로드를 클러스터에 배치합니다. 진행 상황과 학습 결과를 한곳에서 확인하세요.</p><div className="landing-feature-tags"><span>GPU CLUSTER</span><span>WORKLOAD SCHEDULING</span></div></article>
-          <article className="landing-feature"><div className="landing-feature-top"><span>02</span><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="m24 5 15 6v12c0 10-15 20-15 20S9 33 9 23V11l15-6Z" /><path d="m17 24 5 5 10-11" /></svg></div><p className="landing-kicker">APPROVED CHECKPOINTS</p><h3>쌓아 온 학습을,<br />다음 실행으로</h3><p>체크포인트를 저장하고 검증된 승인본을 재개에 사용합니다. 모든 것을 처음부터 다시 시작하지 않도록 학습 상태를 연결합니다.</p><div className="landing-feature-tags"><span>S3 STORAGE</span><span>GENERATION FENCING</span></div></article>
-          <article className="landing-feature landing-feature-accent"><div className="landing-feature-top"><span>03</span><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M39 22A15 15 0 0 0 12 13L7 19m0-11v11h11M9 26a15 15 0 0 0 27 9l5-6m0 11V29H30" /></svg></div><p className="landing-kicker">EVIDENCE-BASED RECOVERY</p><h3>장애를 넘어서<br />안전한 다음 단계로</h3><p>장애 신호와 실행 상태를 대조해 복구를 판단합니다. 확실할 때 재개하고, 불확실할 때는 멈춰 이중 실행을 방지합니다.</p><div className="landing-feature-tags"><span>FAULT CLASSIFICATION</span><span>SAFE RECOVERY</span></div></article>
+          <article className="landing-feature"><div className="landing-feature-top"><span>01</span><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="12" y="12" width="24" height="24" rx="3" /><rect x="18" y="18" width="12" height="12" /><path d="M18 5v7m12-7v7M18 36v7m12-7v7M5 18h7m-7 12h7m24-12h7m-7 12h7" /></svg></div><p className="landing-kicker">GPU WORKLOAD SCHEDULING</p><h3>GPU 배치부터 학습 결과까지,<br />한곳에서 관리하세요.</h3><p>모델과 데이터, 학습 코드를 올리면 작업에 맞는 GPU를 찾아 배치합니다. 어디서 실행 중인지, 학습이 얼마나 진행됐는지 따로 찾아볼 필요가 없습니다.</p><div className="landing-feature-tags"><span>GPU CLUSTER</span><span>WORKLOAD SCHEDULING</span></div></article>
+          <article className="landing-feature"><div className="landing-feature-top"><span>02</span><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="m24 5 15 6v12c0 10-15 20-15 20S9 33 9 23V11l15-6Z" /><path d="m17 24 5 5 10-11" /></svg></div><p className="landing-kicker">APPROVED CHECKPOINTS</p><h3>중단된 학습,<br />처음부터 시작하지 않도록.</h3><p>학습 중 저장한 체크포인트를 확인하고, 복원할 수 있는 승인본을 남깁니다. 다시 실행할 때는 마지막 승인 지점부터 이어갑니다.</p><div className="landing-feature-tags"><span>S3 STORAGE</span><span>APPROVED CHECKPOINTS</span></div></article>
+          <article className="landing-feature landing-feature-accent"><div className="landing-feature-top"><span>03</span><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M39 22A15 15 0 0 0 12 13L7 19m0-11v11h11M9 26a15 15 0 0 0 27 9l5-6m0 11V29H30" /></svg></div><p className="landing-kicker">EVIDENCE-BASED RECOVERY</p><h3>장애가 나면 원인을 확인하고,<br />안전하게 다시 시작합니다.</h3><p>장애 신호가 들어오면 해당 작업의 상태부터 확인합니다. 이전 실행이 끝났는지 확인한 뒤 다시 배치하고, 확인되지 않으면 복구를 보류합니다.</p><div className="landing-feature-tags"><span>FAULT CLASSIFICATION</span><span>SAFE RECOVERY</span></div></article>
         </div>
       </section>
 
