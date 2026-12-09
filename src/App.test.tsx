@@ -179,7 +179,9 @@ it('홈은 API 요청 없이 랜딩을 표시하고 학습·운영자 화면으�
   render(<App />);
   expect(screen.getByRole('heading', { level: 1, name: /빠른 장애 감지.*신속한 학습 복구/ })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /콘솔 열기/ })).toHaveAttribute('href', '/trainings');
-  expect(screen.getByRole('link', { name: /^학습 시작하기/ })).toHaveAttribute('href', '/trainings/new');
+  for (const link of screen.getAllByRole('link', { name: /^학습 시작하기/ })) {
+    expect(link).toHaveAttribute('href', '/trainings/new');
+  }
   expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
   for (const name of ['노찬경', '김성모', '한송이', '김현수', '박기현', '이태림']) {
     expect(screen.getByRole('heading', { name })).toBeInTheDocument();
