@@ -1,3 +1,4 @@
+import './runOverview.css';
 import { useEffect, useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -5,7 +6,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
-import { HStack, Layout, LayoutContent, LayoutHeader, LayoutPanel, StackItem, VStack } from '@astryxdesign/core/Layout';
+import { HStack, Layout, LayoutContent, StackItem, VStack } from '@astryxdesign/core/Layout';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Spinner } from '@astryxdesign/core/Spinner';
@@ -33,7 +34,6 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
   const p = job.progress;
   // 인프라 진단 원문은 Admin에서 보고, 사용자 오류는 오른쪽 타임라인에서 확인한다.
   const failure = job.status === 'FAILED' ? '학습을 완료하지 못했습니다. 확인된 사용자 거절 사유는 타임라인에서 볼 수 있습니다.' : undefined;
-  const caption = failure ?? (progress.complete ? '학습과 결과 저장을 마쳤습니다.' : `${progress.stages[progress.active].label} 단계 · 상태가 자동으로 업데이트됩니다.`);
   const cfg = job.config;
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -59,9 +59,8 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
   </MetadataList>;
 
   return <>
-    <Layout
-      height="fill"
-      header={<LayoutHeader hasDivider>
+    <div className="run-overview-page">
+      <div className="run-overview-header">
         <HStack gap={4} vAlign="end" wrap="wrap">
           <StackItem size="fill">
             <VStack gap={1}>
@@ -73,8 +72,8 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
             <StopJobButton job={job} size="md" onStopped={() => onChanged?.()} />
             <RestartJobButton job={job} size="md" onRestarted={() => onChanged?.()} /></HStack>
         </HStack>
-      </LayoutHeader>}
-      content={<LayoutContent>
+      </div>
+      <div className="run-overview-grid"><div className="run-overview-main">
         <VStack gap={5}>
           <Card padding={5}>
             <VStack gap={4} as="section" aria-labelledby="run-progress-title">
@@ -86,7 +85,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
               <Stepper activeStep={progress.active} label="실행 단계" density="compact">
                 {progress.stages.map((st, i) => <Step key={st.label} step={i} label={st.label} status={stageStatus(st.state)} description={st.state === 'done' ? '완료' : st.state === 'active' ? (job.status === 'QUEUED' ? '대기 중' : '진행 중') : st.state === 'error' ? '실패' : '대기'} />)}
               </Stepper>
-              <Text color="secondary">{caption}</Text>
+              {failure && <Text color="secondary">{failure}</Text>}
               {twoColumns
                 ? <HStack gap={6} vAlign="start"><StackItem size="fill">{lossChart}</StackItem><div style={{ width: 240, flexShrink: 0 }}>{runFacts}</div></HStack>
                 : <VStack gap={4}>{lossChart}{runFacts}</VStack>}
@@ -103,9 +102,10 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
           </Card>
           {!isWide && history}
         </VStack>
-      </LayoutContent>}
-      end={isWide ? <LayoutPanel hasDivider width={400} label="타임라인" isScrollable>{history}</LayoutPanel> : undefined}
-    />
+      </div>
+      {isWide && <aside className="run-overview-timeline" aria-label="타임라인">{history}</aside>}
+      </div>
+    </div>
     <Dialog purpose="info" isOpen={settingsOpen} onOpenChange={setSettingsOpen} width={640}>
       <Layout
         header={<DialogHeader title="학습 설정" subtitle="실제로 쓰인 값" onOpenChange={setSettingsOpen} />}
