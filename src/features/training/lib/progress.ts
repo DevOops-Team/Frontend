@@ -29,7 +29,7 @@ function activeStage(job: Job): number {
   if (status === 'ADMITTED') return 1;
   if (status === 'RECOVERING') return 1; // 다른 GPU에서 마지막 체크포인트부터 다시 시작한다
   if (hasSteps) return progress.step >= progress.totalSteps ? 3 : 2;
-  if (status === 'RUNNING' || status === 'ADMITTED') return 1;
+  if (status === 'RUNNING') return 1;
   return status === 'FAILED' && job.cluster ? 1 : 0; // 클러스터까지 갔다면 GPU 준비 중에 실패한 것이다
 }
 

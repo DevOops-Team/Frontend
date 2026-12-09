@@ -40,3 +40,5 @@
 [data-theme="dark"] [aria-labelledby="run-progress-title"] .astryx-step-bar { background:#5276a9; }
 [aria-labelledby="run-progress-title"] .astryx-step[data-progress="completed"] .astryx-step-bar { background:#4f86da; }
 [aria-labelledby="run-progress-title"] .astryx-step[data-progress="in-progress"] .astryx-step-bar { background:#6693dd; }
+
+.run-checkpoint-rows [aria-label="승인된 체크포인트"]>li { padding-block:10px; }.run-checkpoint-rows [aria-label="승인된 체크포인트"]>li button { padding-block:12px; }
