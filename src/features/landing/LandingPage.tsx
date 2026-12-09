@@ -57,7 +57,7 @@ const TEAM = [
   { name: '노찬경', role: 'SERVICE & DELIVERY', detail: 'Frontend · Backend · CI/CD', github: 'https://github.com/nochank', number: '03' },
   { name: '박기현', role: 'INFRASTRUCTURE', detail: 'AWS · Terraform · 네트워크', github: 'https://github.com/pkh-123', number: '04' },
   { name: '이태림', role: 'OBSERVABILITY', detail: '모니터링 · 장애 신호 분류', github: 'https://github.com/So1ky', number: '05' },
-  { name: '한송이', role: 'RECOVERY & SECURITY', detail: '장애 복구 · 쿠버네티스 · Vault · 보안', github: 'https://github.com/HANSONGYI1218', number: '06' },
+  { name: '한송이', role: 'RECOVERY & KUBERNETES', detail: '장애 복구 · 쿠버네티스 · Vault', github: 'https://github.com/HANSONGYI1218', number: '06' },
 ];
 const FLOW = [
   { title: '장애 원인을 확인합니다', text: 'GPU 오류인지, 노드 문제인지, 학습 코드 문제인지 수집한 신호를 바탕으로 구분합니다.', code: 'DETECT' },
