@@ -32,8 +32,8 @@ export function RestartJobButton({ job, size = 'sm', onRestarted }: { job: Job; 
     ? `마지막으로 저장된 체크포인트(step ${job.progress.lastCheckpointStep.toLocaleString()}) 다음부터 이어서 학습합니다.`
     : '저장된 체크포인트가 없으면 처음부터 다시 학습합니다.';
   return <>
-    <Button label="재개" aria-label={`${job.name} 재개`} variant="secondary" size={size} icon={<Icon name="play" size={16} />}
-      onClick={() => { setError(''); setConfirming(true); }} />
+    <span className="training-resume-action"><Button label="재개" aria-label={`${job.name} 재개`} variant="primary" size={size} icon={<Icon name="play" size={16} />}
+      onClick={() => { setError(''); setConfirming(true); }} /></span>
     <AlertDialog
       isOpen={confirming}
       onOpenChange={(open) => { if (!restarting) setConfirming(open); }}
