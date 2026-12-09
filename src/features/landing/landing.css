@@ -357,7 +357,7 @@
 .landing-kafka-hub { position:absolute; left:50%; top:43%; width:270px; transform:translate(-50%,-50%); text-align:center; }
 .landing-kafka-hub-orb { width:190px; height:190px; margin-inline:auto; border:1px solid #90b8e7aa; border-radius:50%; background:radial-gradient(circle at 35% 22%,#527eac80,#192d4790 70%); display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 0 0 12px #7c9cbd09,0 0 0 25px #7c9cbd04,0 22px 60px #0004; }
 .landing-kafka-hub-orb svg { width:49px; height:49px; fill:#d1e4ff; margin-bottom:12px; }
-.landing-kafka-hub-orb strong { color:#c4a7ee; font-size:23px; font-weight:650; letter-spacing:-.7px; }
+.landing-kafka-hub-orb strong { color:#f2edf8; font-size:23px; font-weight:650; letter-spacing:-.7px; }
 .landing-kafka-hub-orb>span { color:#a6c3e9; font:10px ui-monospace,monospace; letter-spacing:2px; margin-top:7px; }
 .landing-kafka-hub>p { margin-top:23px; font-size:16px; font-weight:600; color:#d3e3f7; }
 .landing-kafka-topics { margin-top:10px; display:flex; flex-direction:column; gap:5px; color:#a0b6d1; font:11px/1.6 ui-monospace,monospace; }
@@ -437,3 +437,9 @@
   .landing-kafka-packet-3,.landing-kafka-packet-4 { top:348px; }
 }
 @media(max-width:900px) { .landing-overview-heading { margin-bottom:32px; } }
+
+/* Kafka alone uses a purple hub and matching route accents; its copy stays white. */
+.landing-kafka-hub-orb { border-color:#c09be7a6; background:radial-gradient(circle at 35% 22%,#9b73c77a,#38234980 70%); box-shadow:0 0 0 12px #b295d40c,0 0 0 25px #b295d406,0 22px 60px #12081e55; }
+.landing-kafka-hub-orb svg { fill:#f2edf8; }
+.landing-kafka-hub-orb>span { color:#e8dff2; }
+.landing-kafka-hub>p { color:#f0eaf6; }
