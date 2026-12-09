@@ -43,3 +43,12 @@
 .operator-login-card .auth-secondary-links a, .operator-login-card .auth-contact-placeholder { text-decoration:underline; text-underline-offset:1px; text-decoration-color:rgba(123,135,151,.38); }
 
 .operator-login-card .operator-login-error { font-size:12px; line-height:1.6; }
+
+.auth-password-field { position:relative; min-width:0; }
+.operator-login-card .auth-password-field input { padding-right:48px; }
+.operator-login-card .auth-password-toggle { position:absolute; right:5px; top:50%; transform:translateY(-50%); width:36px; height:36px; padding:8px; display:grid; place-items:center; border:0; border-radius:5px; background:transparent; color:#7b8797; cursor:pointer; }
+.operator-login-card .auth-password-toggle:hover { background:#172b4d0a; color:#344054; }
+.operator-login-card .auth-password-toggle:focus-visible { outline:2px solid #175cd3; outline-offset:1px; }
+.operator-login-card .auth-password-toggle:disabled { cursor:default; opacity:.5; }
+.auth-workspace[data-theme="dark"] .auth-password-toggle { color:#a1adbd; }
+.auth-workspace[data-theme="dark"] .auth-password-toggle:hover { background:#ffffff0a; color:#e7eef8; }

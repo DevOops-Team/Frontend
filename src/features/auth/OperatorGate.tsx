@@ -1,3 +1,4 @@
+import { PasswordInput } from './PasswordInput';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { navigate } from '../../shared/lib/router';
 import { TopBar } from '@/shared/ui/TopBar';

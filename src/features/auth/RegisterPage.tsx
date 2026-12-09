@@ -1,3 +1,4 @@
+import { PasswordInput } from './PasswordInput';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { TopBar } from '@/shared/ui/TopBar';
 import { useTheme } from '@/features/theme';
