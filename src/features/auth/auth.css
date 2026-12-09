@@ -40,4 +40,4 @@
 .auth-workspace[data-theme="dark"] .operator-login-card input::placeholder { color:#a1adbd; }
 .auth-workspace[data-theme="dark"] .operator-login-card input[aria-invalid="true"] { border-color:#fda29b; }
 
-.operator-login-card .auth-secondary-links a, .operator-login-card .auth-contact-placeholder { text-decoration:underline; text-underline-offset:3px; }
+.operator-login-card .auth-secondary-links a, .operator-login-card .auth-contact-placeholder { text-decoration:underline; text-underline-offset:1px; text-decoration-color:rgba(123,135,151,.38); }
