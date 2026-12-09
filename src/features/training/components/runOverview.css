@@ -7,7 +7,7 @@
 @media(max-width:600px) { .run-overview-header { padding:28px 16px; }.run-overview-grid { padding:16px; } }
 [data-theme="dark"] .run-overview-header { border-color:#253247; }
 
-.run-back-action { display:inline-flex; }.run-back-action>button { color:#8793a4; font-size:12px; gap:4px; min-height:26px; padding:3px 0; }.run-back-action>button span { font-size:12px; }.run-back-action>button:hover { color:#667085; }[data-theme="dark"] .run-back-action>button { color:#99a9be; }
+.run-back-action { display:inline-flex; }.run-back-action>button { color:#8793a4; font-size:12px; gap:4px; min-height:26px; padding:3px 10px; }.run-back-action>button span { font-size:12px; }.run-back-action>button:hover { color:#667085; }[data-theme="dark"] .run-back-action>button { color:#99a9be; }
 
 .run-job-name h1 { font-size:34px; line-height:1.3; font-weight:750; letter-spacing:-.6px; }@media(max-width:600px) { .run-job-name h1 { font-size:28px; } }
 
@@ -71,3 +71,5 @@
 
 .run-checkpoint-rows .astryx-list-item { background:#fafafa; }
 [data-theme="dark"] .run-checkpoint-rows .astryx-list-item { background:#1c1d21; }
+
+.run-overview-header .training-resume-action>button,.run-overview-header .training-resume-action>button span { font-weight:700; }
