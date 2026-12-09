@@ -78,7 +78,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
         <VStack gap={5}>
           <Card padding={5}>
             <VStack gap={4} as="section" aria-labelledby="run-progress-title">
-              <HStack gap={4} vAlign="end">
+              <HStack gap={4} vAlign="start">
                 <StackItem size="fill"><Heading level={2} id="run-progress-title">{progress.headline}</Heading></StackItem>
                 <VStack gap={0} hAlign="end"><Text type="display-2" hasTabularNumbers>{progress.percent}%</Text><Text type="supporting">전체 진행률</Text></VStack>
               </HStack>
