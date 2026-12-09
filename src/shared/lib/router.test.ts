@@ -7,6 +7,8 @@ describe('parseRoute (GPU-319)', () => {
     expect(parseRoute('/admin/')).toEqual({ name: 'admin' });
     expect(parseRoute('/')).toEqual({ name: 'landing' });
     expect(parseRoute('/login')).toEqual({ name: 'login' });
+    expect(parseRoute('/register')).toEqual({ name: 'register' });
+    expect(parseRoute('/register/')).toEqual({ name: 'register' });
     expect(parseRoute('/trainings')).toEqual({ name: 'list' });
     expect(parseRoute('/trainings/')).toEqual({ name: 'list' });
     expect(parseRoute('/trainings/new')).toEqual({ name: 'create' });

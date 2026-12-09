@@ -57,17 +57,17 @@ export function OperatorGate({ login = false, children }: { login?: boolean; chi
     } catch (e) { setError(e instanceof Error ? e.message : '로그아웃 실패'); }
     finally { setBusy(false); }
   }
-  const wrap = (content: ReactNode) => <div className="auth-workspace" data-theme={theme}><TopBar>{user ? <><span>{user.username} · {user.role === 'operator' ? '운영자' : '사용자'}</span><button onClick={() => { void logout(); }} disabled={busy}>로그아웃</button></> : <a href="/login" className="site-login-link">로그인</a>}</TopBar><div className="auth-workspace-content">{content}</div></div>;
+  const wrap = (content: ReactNode) => <div className="auth-workspace" data-theme={theme}><TopBar>{user ? <><span>{user.username} · {user.role === 'operator' ? '운영자' : '사용자'}</span><button onClick={() => { void logout(); }} disabled={busy}>로그아웃</button></> : <></>}</TopBar><div className="auth-workspace-content">{content}</div></div>;
   if (!checked) return wrap( <main className="operator-login"><p role="status">계정 권한 확인 중…</p></main>);
   if (!login && user?.role === 'operator') return wrap(<>{error && <p role="alert">{error}</p>}{children}</>);
   if (!login) return wrap(<main className="operator-login"><p role="alert">{error || '로그인이 필요합니다.'}</p><a href="/login">운영자 로그인</a></main>);
   return wrap(<main className="operator-login"><form onSubmit={(event) => { void submit(event); }} className="operator-login-card">
     
-    <h1>로그인</h1><p>일반 사용자는 학습 화면으로, 운영자는 관리 화면으로 연결됩니다.</p>
+    <h1>로그인</h1><p>DevOops를 시작해 보세요.</p>{new URLSearchParams(window.location.search).get('registered') === '1' && <p className="auth-success" role="status">회원가입이 완료됐습니다. 로그인해 주세요.</p>}
     <label htmlFor="operator-username">아이디</label><input id="operator-username" autoComplete="username" required maxLength={64} value={username} onChange={(e) => setUsername(e.target.value)} disabled={busy} />
     <label htmlFor="operator-password">비밀번호</label><input id="operator-password" type="password" autoComplete="current-password" required maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} />
     {error && <p role="alert" className="operator-login-error">{error}</p>}
     <button type="submit" disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button>
-    <a href="/trainings">학습 화면으로 돌아가기</a>
+    <div className="auth-secondary-links"><a href="/register">회원가입</a><span aria-hidden="true">·</span><span className="auth-contact-placeholder">문의하기</span></div>
   </form></main>);
 }
