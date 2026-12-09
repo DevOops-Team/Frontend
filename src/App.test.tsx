@@ -200,7 +200,7 @@ it('학습 화면 로그인 링크는 사이드바가 아닌 상단 사용자 �
 it('상단 로고는 홈으로 연결하고 테마 전환 시 제공된 다크·화이트 이미지를 선택한다', async () => {
  backend([]); render(<App />);
  const nav = screen.getByRole('navigation', { name: '사용자 메뉴' });
- const logo = screen.getByRole('img', { name: 'DevOoops!' });
+ const logo = screen.getByRole('img', { name: 'DevOops!' });
  expect(logo.closest('a')).toHaveAttribute('href', '/');
  const previous = logo.getAttribute('src');
  await userEvent.click(within(nav).getByRole('button', { name: /모드로 전환/ }));
