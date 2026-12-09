@@ -528,3 +528,8 @@
 @media(min-width:901px) { .landing-kafka-recovery { transform:translate(-50%,-85px); } }
 @media(max-width:900px) { .landing-kafka-recovery-orb { width:134px; height:134px; } }
 @media(max-width:480px) { .landing-kafka-recovery-orb { width:112px; height:112px; }.landing-kafka-recovery-orb>svg { width:45px; height:45px; } }
+
+@media(min-width:901px) and (max-width:1100px) {
+  .landing-kafka-data .landing-kafka-node-copy { left:100%; width:140px; }
+  .landing-kafka-recovery .landing-kafka-node-copy { right:calc(100% + 8px); width:160px; }
+}
