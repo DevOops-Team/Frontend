@@ -2,6 +2,10 @@ import { BrandLogo } from '@/shared/ui/BrandLogo';
 import '@/shared/ui/topBar.css';
 import './landing.css';
 
+function DataPacketIcon() {
+  return <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><ellipse cx="16" cy="8" rx="10" ry="4" /><path d="M6 8v16c0 5.3 20 5.3 20 0V8M6 16c0 5.3 20 5.3 20 0" /></svg>;
+}
+
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
@@ -105,23 +109,20 @@ export function LandingPage() {
 
       <section className="landing-overview landing-width" aria-labelledby="overview-title">
         <div className="landing-overview-heading"><div><p className="landing-eyebrow">THE DEVOOPS PLATFORM</p><h2 id="overview-title">학습부터 복구까지, 하나의 흐름으로</h2></div><span className="landing-overview-environment">ON-PREMISE × AWS EKS</span></div>
-        <div className="landing-overview-panel">
-          <ol className="landing-overview-pipeline" aria-label="GPU 학습 흐름">
-            <li><span className="landing-overview-step">01 / SUBMIT</span><h3>학습 요청</h3><p>모델 · 데이터 · 학습 코드</p><span className="landing-overview-tech">Web Console · API</span></li>
-            <li><span className="landing-overview-step">02 / SCHEDULE</span><h3>GPU 배치</h3><p>작업에 맞는 자원과 클러스터 선택</p><span className="landing-overview-tech">Kueue · MultiKueue · JobSet</span></li>
-            <li><span className="landing-overview-step">03 / TRAIN</span><h3>분산 학습</h3><p>온프레미스와 EKS에서 실행</p><span className="landing-overview-tech">Kubernetes · PyTorch</span></li>
-            <li><span className="landing-overview-step">04 / SAVE</span><h3>체크포인트 보관</h3><p>학습 상태 저장 · 승인본 관리</p><span className="landing-overview-tech">Amazon S3 · DynamoDB</span></li>
-          </ol>
-          <div className="landing-overview-recovery"><div className="landing-overview-recovery-heading"><span className="landing-signal" aria-hidden="true" /><strong>장애가 발생하면</strong><span>종료 확인 후, 승인 지점에서 재개</span></div>
-            <ol aria-label="장애복구 흐름">
-              <li><span>감지 · 원인 분류</span><small>GPU · 노드 · 학습 신호 → Kafka</small></li>
-              <li><span>이전 실행 종료 확인</span><small>복구 컨트롤러 · Relocator</small></li>
-              <li><span>승인본 복원 · 학습 재개</span><small>새 세대 실행 · 진행 확인</small></li>
-            </ol>
-            <p className="landing-overview-safety">종료 증거가 부족하면 복구를 보류해 이중 실행을 방지합니다</p>
-          </div>
-          <div className="landing-overview-foundation"><p><span>OBSERVABILITY</span> Prometheus · Grafana · Loki</p><p><span>SECURITY & OPERATIONS</span> Vault · 세대 펜싱 · GitOps</p></div>
+        <div className="landing-kafka-map" aria-label="Kafka를 중심으로 상태·장애·복구 이벤트를 연결하는 프로젝트 구성도">
+          <svg className="landing-kafka-connections" viewBox="0 0 1000 560" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <defs><linearGradient id="kafka-route-blue" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#8bb8ee" stopOpacity="0.65" /><stop offset="1" stopColor="#5984b4" stopOpacity="0.2" /></linearGradient></defs>
+            <path d="M170 90C170 235 370 92 500 225M830 90C830 235 630 92 500 225M170 400C170 265 370 360 500 225M830 400C830 265 630 360 500 225" stroke="url(#kafka-route-blue)" strokeWidth="2" />
+            <circle cx="170" cy="90" r="61" stroke="#92b6df" strokeOpacity="0.15" /><circle cx="830" cy="90" r="61" stroke="#92b6df" strokeOpacity="0.15" /><circle cx="170" cy="400" r="61" stroke="#92b6df" strokeOpacity="0.15" /><circle cx="830" cy="400" r="61" stroke="#92b6df" strokeOpacity="0.15" />
+          </svg>
+          <div className="landing-kafka-node landing-kafka-train"><div className="landing-kafka-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/images/stack-icons.svg#pytorch" /></svg></div><span>01 / WORKLOAD</span><h3>학습 · 실행 감시</h3><p>GPU에서 학습하고<br />작업의 실행 상태를 전달합니다</p><small>Kubernetes · PyTorch · JobSet</small></div>
+          <div className="landing-kafka-node landing-kafka-monitor"><div className="landing-kafka-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/images/stack-icons.svg#prometheus" /></svg></div><span>02 / CLASSIFY</span><h3>장애 감지 · 분류</h3><p>GPU·노드·학습 신호로<br />장애 원인을 구분합니다</p><small>DCGM · Prometheus · Classifier</small></div>
+          <div className="landing-kafka-hub"><div className="landing-kafka-hub-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/images/stack-icons.svg#apachekafka" /></svg><strong>Apache Kafka</strong><span>EVENT BUS</span></div><p>상태 · 장애 · 복구 이벤트</p><div className="landing-kafka-topics"><span>job.lifecycle · job.failed</span><span>gpu.fault · recovery.action</span></div></div>
+          <div className="landing-kafka-node landing-kafka-data"><div className="landing-kafka-orb landing-kafka-data-orb"><DataPacketIcon /></div><span>03 / DATA</span><h3>데이터 · 체크포인트</h3><p>이벤트를 수집하고<br />상태·증거·승인본을 관리합니다</p><small>S3 · DynamoDB · PostgreSQL</small></div>
+          <div className="landing-kafka-node landing-kafka-recovery"><div className="landing-kafka-orb landing-kafka-recovery-orb"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M26 14A10 10 0 0 0 8 8l-3 4m0-8v8h8M6 18a10 10 0 0 0 18 6l3-4m0 8v-8h-8" /></svg></div><span>04 / RECOVER</span><h3>안전한 장애복구</h3><p>종료 증거를 확인한 뒤<br />새 세대에서 학습을 이어갑니다</p><small>Recovery Controller · RR / ACK</small></div>
+          <span className="landing-kafka-packet landing-kafka-packet-1"><DataPacketIcon /></span><span className="landing-kafka-packet landing-kafka-packet-2"><DataPacketIcon /></span><span className="landing-kafka-packet landing-kafka-packet-3"><DataPacketIcon /></span><span className="landing-kafka-packet landing-kafka-packet-4"><DataPacketIcon /></span>
         </div>
+        <div className="landing-kafka-caption"><p><span>DATA STORAGE</span> 모델·데이터·체크포인트는 S3에 저장합니다</p><p><span>EVENT STREAM</span> Kafka는 상태·장애·복구 이벤트를 연결합니다</p><p><span>EXECUTION CONTROL</span> 스케줄링·Relocator는 RR·ACK로 안전하게 이어집니다</p></div>
       </section>
 
       <section id="platform" className="landing-platform landing-width landing-section" aria-labelledby="platform-title">
@@ -164,8 +165,8 @@ export function LandingPage() {
     <footer className="landing-footer"><div className="landing-footer-content landing-width">
       <div className="landing-footer-main">
         <div className="landing-footer-brand"><BrandLogo mode="dark" /><p>GPU 학습부터 장애 감지와 안전한 복구까지.<br />멈춘 학습을 다시 이어가는 DevOops</p></div>
-        <div className="landing-footer-links landing-footer-contact"><h3>문의 · 협업</h3><p>비즈니스 및 협업 문의</p><a href="tel:01011111111">010-1111-1111</a><a href="mailto:devoops@gmail.com">devoops@gmail.com</a></div>
-        <nav className="landing-footer-links" aria-label="프로젝트 문서"><h3>문서 · 협업</h3><a href="https://github.com/DevOops-Team" target="_blank" rel="noopener noreferrer">GitHub <Arrow diagonal /></a><a href="https://devoops-team.atlassian.net/wiki/spaces/GPUF" target="_blank" rel="noopener noreferrer">Confluence <Arrow diagonal /></a><a href="https://devoops-team.atlassian.net/jira/software/projects/GPU/boards/1" target="_blank" rel="noopener noreferrer">Jira <Arrow diagonal /></a></nav>
+        <div className="landing-footer-links landing-footer-contact"><h3>문의 · 제휴</h3><p>비즈니스 및 협업 문의</p><a href="tel:01011111111">010-1111-1111</a><a href="mailto:devoops@gmail.com">devoops@gmail.com</a></div>
+        <nav className="landing-footer-links" aria-label="프로젝트 문서"><h3>프로젝트 링크</h3><a href="https://github.com/DevOops-Team" target="_blank" rel="noopener noreferrer">GitHub <Arrow diagonal /></a><a href="https://devoops-team.atlassian.net/wiki/spaces/GPUF" target="_blank" rel="noopener noreferrer">Confluence <Arrow diagonal /></a><a href="https://devoops-team.atlassian.net/jira/software/projects/GPU/boards/1" target="_blank" rel="noopener noreferrer">Jira <Arrow diagonal /></a></nav>
         <div className="landing-footer-project"><h3>TEAM DEVOOPS</h3><p>멀티 클러스터 GPU 학습 · 장애복구 플랫폼</p><p>김현수 · 김성모 · 노찬경<br />박기현 · 이태림 · 한송이</p></div>
       </div>
       <div className="landing-footer-bottom"><p>© 2026 DevOops. All rights reserved.</p><span>GPU TRAINING. BUILT TO CONTINUE.</span><a href="https://github.com/DevOops-Team/Frontend/issues" target="_blank" rel="noopener noreferrer">사이트 문제 제보 <Arrow diagonal /></a></div>
