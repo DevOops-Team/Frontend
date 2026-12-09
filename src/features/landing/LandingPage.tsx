@@ -142,7 +142,7 @@ export function LandingPage() {
               <div className="landing-layer-callout"><div><span>{String(index + 1).padStart(2, '0')}</span><strong>{layer.title}</strong></div><p>{layer.text}</p></div>
             </li>)}
           </ol>
-          <p className="landing-layers-safety"><span>HOLD</span> 이전 실행의 종료를 확인할 수 없으면 새 실행을 보류합니다</p>
+          
         </div>
       </div></section>
 
