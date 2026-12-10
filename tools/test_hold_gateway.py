@@ -59,7 +59,13 @@ def main():
     except (urllib.error.URLError, TimeoutError): pass
     time.sleep(.2)
    status, _, headers = call('/admin')
-   assert status == 302 and headers['Location'].endswith('/login')
+   # 상대 경로로 나가야 브라우저가 지금 보고 있는 https 주소 기준으로 이동한다 (GPU-409).
+   # 절대 주소면 Pod 내부 포트가 붙어 http://<호스트>:8080/login 으로 나간다.
+   assert status == 302 and headers['Location'] == '/login', headers['Location']
+   status, _, headers = call('/admin/nested')
+   assert status == 302 and headers['Location'] == '/login', headers['Location']
+   status, _, headers = call('/api/admin/holds/login')
+   assert status == 302 and headers['Location'] == '/login', headers['Location']
    assert call('/admin', authorization='Basic YWRtaW46cGFzcw==')[0] == 302
    assert call('/api/admin/gpus')[0] == 401
    assert call('/api/admin/holds/original', authorization='Bearer old-gateway-token')[0] == 401
