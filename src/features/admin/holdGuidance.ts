@@ -45,3 +45,10 @@ export function externalHoldGuidance(reason: string): ExternalHoldGuidance | und
   default: return undefined;
  }
 }
+
+export const VPN_HOLD_GUIDANCE: ExternalHoldGuidance = {
+ title: 'VPN 연결 상태를 확인해 주세요',
+ repair: '담당자가 VPN 터널·라우팅·EKS API 연결을 복구해 주세요. 이 화면에서는 네트워크 설정을 변경하지 않습니다.',
+ resume: '자동 정상화 감지는 계속 동작합니다. 정상화 기록이 누락됐거나 분류기가 재시작했다면 아래 버튼으로 현재 상태를 다시 확인할 수 있습니다.',
+ submission: '버튼은 복구 완료 승인이 아닙니다. 실제 정상화와 기존 실행의 종료·재개 조건을 복구 컨트롤러가 확인합니다. 새 작업을 바로 제출하지 마세요.',
+};

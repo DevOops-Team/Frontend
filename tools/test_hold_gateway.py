@@ -70,8 +70,9 @@ def main():
    assert call('/api/admin/gpus')[0] == 401
    assert call('/api/admin/holds/original', authorization='Bearer old-gateway-token')[0] == 401
    assert call('/api/auth/session', cookie='devoops_operator=user-session')[0] == 200
-   assert call('/admin', cookie='devoops_operator=user-session')[0] == 403
-   assert call('/admin/nested', cookie='devoops_operator=user-session')[0] == 403
+   for path in ('/admin', '/admin/nested'):
+    status, _, headers = call(path, cookie='devoops_operator=user-session')
+    assert status == 302 and headers['Location'] == '/trainings'
    assert call('/api/admin/gpus', cookie='devoops_operator=user-session')[0] == 403
    assert call('/admin', cookie='devoops_operator=test-session')[0] == 200
    assert call('/api/admin/holds/original', cookie='devoops_operator=test-session')[0] == 200

@@ -28,15 +28,18 @@ server {
   location = /admin {
     auth_request /_operator_session;
     error_page 401 = @operator_login;
+    error_page 403 = @training_home;
     add_header Cache-Control "no-store" always;
     try_files /index.html =404;
   }
   location ^~ /admin/ {
     auth_request /_operator_session;
     error_page 401 = @operator_login;
+    error_page 403 = @training_home;
     add_header Cache-Control "no-store" always;
     try_files /index.html =404;
   }
+  location @training_home { return 302 /trainings; }
   location @operator_login { return 302 /login; }
   location = /api/admin/holds/login { return 302 /login; }
 

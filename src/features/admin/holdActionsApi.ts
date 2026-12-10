@@ -1,4 +1,8 @@
 export const HOLD_ACTIONS = {
+  recheck_vpn: {
+    label: 'VPN 상태 재확인',
+    description: '모니터링에 VPN과 EKS 연결 상태를 다시 조회해 달라고 요청합니다. 복구 완료 승인이나 강제 재개가 아닙니다.',
+  },
   recheck_fault: {
     label: '장애 증거 정정 요청',
     description: '분류기에 원본 장애 신호와 작업·세대·노드를 다시 대조해 달라고 요청합니다.',
@@ -18,13 +22,15 @@ export interface HoldRequestStatus {
   outcome?: string;
   state: 'accepted' | 'published' | 'consumed' | 'expired' | 'completed' | 'rejected';
   message?: string;
-  resultCode?: 'published' | 'no_evidence' | 'lookup_failed' | 'execution_inactive';
+  resultCode?: 'published' | 'no_evidence' | 'lookup_failed' | 'execution_inactive' | 'still_down' | 'cancelled' | 'superseded' | 'request_expired' | 'hold_changed' | 'execution_ended' | 'execution_changed' | 'execute_mode_required' | 'source_not_found' | 'request_already_pending';
   newEventId?: string;
   resultAt?: string;
   retryable?: boolean;
 }
 
 export interface CurrentHold {
+  serviceInterruption?: { kind: 'vpn'; blocked: boolean };
+  vpnRecheck?: { requestId: string; pending: boolean; expiresAt: number; resultCode?: string };
   stateVersion?: number;
   observedAt?: string;
   projectionFresh?: boolean;
@@ -84,7 +90,7 @@ function isRequestStatus(value: unknown): value is HoldRequestStatus {
   const request = value as Partial<HoldRequestStatus>;
   if (typeof request.requestId !== 'string' || !isKnownAction(request.action)) return false;
   if (request.newEventId !== undefined && typeof request.newEventId !== 'string') return false;
-  const handler = request.action === 'recheck_after_repair' ? 'controller' : 'classifier';
+  const handler = (request.action === 'recheck_after_repair' || request.action === 'recheck_vpn') ? 'controller' : 'classifier';
   if (request.handler !== handler) return false;
   if (request.state === 'published' && !request.outcome) return true;
   if (handler === 'controller') return ['accepted', 'consumed', 'rejected', 'expired'].includes(request.state ?? '') && request.outcome === request.state;
