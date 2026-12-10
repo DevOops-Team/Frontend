@@ -23,7 +23,7 @@ import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { useTheme } from '@/features/theme';
 import { CreatePipeline, JOB_LIST_POLL_MS, RestartJobButton, RunPage, STATUS_LABEL, StopJobButton, UPLOAD_LABEL, UploadPage, UploadToasts, deleteJob, deleteJobs, errorMessage, isDeletable, isUploadActive, listJobs, runProgress, uiState, uploadStats, uploadUiState, useUploads, type Job, type PendingUpload } from '@/features/training';
 import { formatBytes } from '@/features/training/lib/format';
-import { PATHS, navigate, parseRoute, usePathname } from '@/shared/lib/router';
+import { PATHS, navigate, parseRoute, usePathname, type Route } from '@/shared/lib/router';
 import { Icon } from '@/shared/ui/Icon';
 import { ChipIcon, DocIcon, GridIcon } from '@/shared/ui/navIcons';
 import { StateBadge } from '@/shared/ui/StateBadge';
@@ -168,6 +168,15 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
   </>;
 }
 
+// Operators keep the same training entry points as the regular workspace.
+function WorkspaceMenuItems({ route, goHome }: { route: Route; goHome: () => void }) {
+  return <>
+    <SideNavItem label="개요" icon={GridIcon} isSelected={route.name === 'list'} onClick={goHome} />
+    <SideNavItem label="학습 실행" icon={ChipIcon} isSelected={['create', 'run', 'upload'].includes(route.name)} onClick={() => navigate(PATHS.create)} />
+    <SideNavItem label="API 문서" icon={DocIcon} href="/swagger/" {...{ target: '_blank', rel: 'noreferrer' }} />
+  </>;
+}
+
 export function App() {
   const [adminView, setAdminView] = useState<'recovery' | 'users'>('recovery');
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -202,6 +211,7 @@ export function App() {
   if (route.name === 'admin') {
     const adminSideNav = <SideNav aria-label="운영자 메뉴" footer={<VStack gap={3} paddingInline={2}><ThemeToggle /></VStack>}>
       <div className="workspace-menu-items">
+        <WorkspaceMenuItems route={route} goHome={goHome} />
         <SideNavItem label="장애복구 관리" icon={GridIcon} isSelected={adminView === 'recovery'} onClick={() => setAdminView('recovery')} />
         <SideNavItem label="사용자 관리" icon={<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>} isSelected={adminView === 'users'} onClick={() => setAdminView('users')} />
       </div>
@@ -221,9 +231,7 @@ export function App() {
       
     </VStack>}>
     <div className="workspace-menu-items">
-      <SideNavItem label="개요" icon={GridIcon} isSelected={route.name === 'list'} onClick={goHome} />
-      <SideNavItem label="학습 실행" icon={ChipIcon} isSelected={['create', 'run', 'upload'].includes(route.name)} onClick={() => navigate(PATHS.create)} />
-      <SideNavItem label="API 문서" icon={DocIcon} href="/swagger/" {...{ target: '_blank', rel: 'noreferrer' }} />
+      <WorkspaceMenuItems route={route} goHome={goHome} />
     </div>
   </SideNav>;
 
