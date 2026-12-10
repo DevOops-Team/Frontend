@@ -4,6 +4,16 @@ Backend가 PostgreSQL 계정과 세션을 검증한다. `/api/admin/*` 조회·�
 Frontend `/login`에서 로그인하면 `/admin`으로 이동한다. nginx도 `/admin` 요청마다 Backend `/api/auth/session`을 확인한다.
 기존 Basic 인증·gateway Bearer·X-Hold-Operator로 로그인하지 않는다. HOLD의 HMAC 서명용 내부 토큰은 기존대로 서버에만 둔다.
 
+## 관리자 전체 페이지 탐색 (GPU-408)
+
+서버 세션의 `role=operator` 계정은 관리자 화면의 공통 메뉴에서 학습 개요,
+새 학습 만들기, API 문서로 이동할 수 있다. 학습 상세와 업로드는 기존 학습
+흐름에서 접근하며, 학습 화면 상단의 `운영자 관리` 링크로 관리 화면에 돌아온다.
+상단 로고로 랜딩 페이지에도 접근할 수 있다. 로그인 후 기본 이동은 `/admin`을 유지한다.
+
+권한은 아이디 문자열이나 프론트에 저장된 비밀번호로 판단하지 않는다.
+일반 사용자와 미인증 세션의 관리자 접근 차단, nginx와 Backend의 세션 검사는 유지한다.
+
 ## 계정·권한 준비
 
 기존 gpuf_data를 쓰되 `data` 스키마 및 `backend_ro`의 권한은 변경하지 않는다.

@@ -161,13 +161,16 @@ describe('job list restart (GPU-240)', () => {
   });
 });
 
-it('관리자는 인증 후 주 메뉴 없이 독립 페이지로 표시한다', async () => {
+it('관리자는 인증 후 운영자 메뉴에서 공통 페이지에도 접근할 수 있다', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ username: 'admin', role: 'operator' }), { status: 200 })));
   window.history.replaceState(null, '', '/admin');
   render(<App />);
   expect(await screen.findByRole('heading', { name: '장애·복구 관리' })).toBeInTheDocument();
   expect(screen.queryByRole('navigation', { name: '주 메뉴' })).not.toBeInTheDocument();
-  expect(screen.queryByText('API 문서')).not.toBeInTheDocument();
+  const nav = screen.getByRole('navigation', { name: '운영자 메뉴' });
+  expect(within(nav).getByText('개요')).toBeInTheDocument();
+  expect(within(nav).getByText('학습 실행')).toBeInTheDocument();
+  expect(within(nav).getByRole('link', { name: 'API 문서' })).toHaveAttribute('href', '/swagger/');
 });
 
 
@@ -243,7 +246,7 @@ describe('training list filters', () => {
 });
 
 describe('admin workspace',()=>{
- it('shares the workspace shell and exposes only the requested admin sections',async()=>{
+ it('shares the workspace shell and exposes training and admin sections',async()=>{
   window.history.replaceState(null,'','/admin');
   vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
    if(url.includes('/auth/session'))return Response.json({username:'admin',role:'operator'});
@@ -253,6 +256,8 @@ describe('admin workspace',()=>{
   render(<App/>);
   const nav=await screen.findByRole('navigation',{name:'운영자 메뉴'});
   expect(nav.closest('.training-workspace')).toBeInTheDocument();
+  expect(within(nav).getByText('개요')).toBeInTheDocument();
+  expect(within(nav).getByText('학습 실행')).toBeInTheDocument();
   await userEvent.click(within(nav).getByText('사용자 관리'));
   expect(await screen.findByRole('heading',{name:'사용자 관리'})).toBeInTheDocument();
   expect(screen.getByText('사용자 조회·권한 변경 기능은 준비 중입니다.')).toBeInTheDocument();
@@ -261,5 +266,32 @@ describe('admin workspace',()=>{
   Object.defineProperty(scroll,'scrollTop',{configurable:true,value:60});
   scroll.dispatchEvent(new Event('scroll',{bubbles:true}));
   await waitFor(()=>expect(banner).toHaveAttribute('data-scrolled','true'));
+ });
+ it('lets an operator move from admin to trainings and retain the route back to admin',async()=>{
+  window.history.replaceState(null,'','/admin');
+  vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+   if(url.endsWith('/options')) return Response.json({checkpoint:{bytesPerParam:2,writeBytesPerSecond:1e8,mtbfSeconds:3600,minIntervalSeconds:60},datasetFormat:'jsonl',strategies:[],defaultStrategy:'ddp',gpus:{min:1,max:4,default:1,options:[1,2,4]},hyperparameters:[],limits:{maxModelBytes:1024,maxDataBytes:1024,maxTrainBytes:1024,maxFiles:10}});
+   if(url.includes('/auth/session'))return Response.json({username:'admin',role:'operator'});
+   if(url.includes('/admin/gpus'))return Response.json({cluster:'eks-a',inventoryStatus:'no_data',observedAt:new Date().toISOString(),metricsStatus:'no_data',nodes:[],devices:[]});
+   return Response.json({items:[]});
+  }));
+  render(<App/>);
+  const nav=await screen.findByRole('navigation',{name:'운영자 메뉴'});
+  await userEvent.click(within(nav).getByText('개요'));
+  await waitFor(()=>expect(window.location.pathname).toBe('/trainings'));
+  const trainingNav=screen.getByRole('navigation',{name:'주 메뉴'});
+  expect(within(trainingNav).getByText('개요')).toBeInTheDocument();
+  expect(await screen.findByRole('button',{name:'admin 프로필'})).toBeInTheDocument();
+  expect(screen.getByRole('link',{name:'운영자 관리'})).toHaveAttribute('href','/admin');
+  await userEvent.click(within(trainingNav).getByText('학습 실행'));
+  await waitFor(()=>expect(window.location.pathname).toBe('/trainings/new'));
+  expect(await screen.findByRole('heading',{name:'새 학습 만들기'})).toBeInTheDocument();
+ });
+ it.each([['learner','user'],['admin','user'],['admin','root']] as const)('does not expose operator navigation to %s with role %s',async(username,role)=>{
+  window.history.replaceState(null,'','/admin');
+  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({username,role})));
+  render(<App/>);
+  await screen.findByRole('alert');
+  expect(screen.queryByRole('navigation',{name:'운영자 메뉴'})).not.toBeInTheDocument();
  });
 });

@@ -6,6 +6,11 @@ server {
   listen 8080;
   root /usr/share/nginx/html;
 
+  # 이동(302 · 301) Location을 /login처럼 상대 경로 그대로 보낸다 (GPU-409).
+  # 기본값 on이면 nginx가 http://<호스트>:8080/login 으로 바꿔 Pod 포트가 밖으로 새고,
+  # 브라우저가 https://devoops.site:8080 을 먼저 시도하다 실패할 때까지 기다린다.
+  absolute_redirect off;
+
   # 백엔드 주소를 시작할 때가 아니라 요청 때 조회한다. 백엔드 Service가 아직 없어도 nginx가 뜬다.
   resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
   set $backend ${BACKEND_URL};
