@@ -56,7 +56,6 @@ it('shows the pending controller snapshot and prevents a second request', async 
 it.each([
   ['still_down', '아직 VPN 연결이 복구되지 않았습니다. 연결을 복구한 뒤 다시 확인해 주세요.'],
   ['lookup_failed', 'VPN 상태를 조회하지 못했습니다. 연결·권한을 확인한 뒤 다시 요청할 수 있습니다.'],
-  ['no_evidence', '정상화를 확인할 근거가 부족합니다. HOLD를 유지합니다.'],
 ] as const)('shows %s and permits a new query UUID after authoritative completion', async (resultCode, message) => {
   const requests: HoldActionRequest[] = [];
   vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {
@@ -99,4 +98,14 @@ it.each(['IGNORED','RECOVERED','REJECTED'])('never offers a query on %s history'
   render(<HoldActions sourceEventId={id} />);
   await screen.findByText(`현재 상태 · ${currentState}`);
   expect(screen.queryByRole('button', {name:'VPN 상태 재확인'})).not.toBeInTheDocument();
+});
+
+it('shows execution_inactive as a finished query without implying resume', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({...state, availableActions:[],
+    latestRequest:{requestId:oldID,action:'recheck_vpn',handler:'controller',state:'consumed',outcome:'consumed',resultCode:'execution_inactive'},
+  })));
+  render(<HoldActions sourceEventId={id} />);
+  expect(await screen.findByText('이미 종료·취소되었거나 새 실행으로 바뀐 작업입니다.')).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'VPN 상태 재확인'})).toHaveAttribute('aria-disabled','true');
+  expect(screen.getByText('현재 HOLD')).toBeInTheDocument();
 });

@@ -31,10 +31,7 @@ const VPN_RESULTS: Record<string, string> = {
   published: '정상화 근거가 발행됐습니다. 종료·재개 조건은 복구 컨트롤러가 확인합니다.',
   still_down: '아직 VPN 연결이 복구되지 않았습니다. 연결을 복구한 뒤 다시 확인해 주세요.',
   lookup_failed: 'VPN 상태를 조회하지 못했습니다. 연결·권한을 확인한 뒤 다시 요청할 수 있습니다.',
-  no_evidence: '정상화를 확인할 근거가 부족합니다. HOLD를 유지합니다.',
   execution_inactive: '이미 종료·취소되었거나 새 실행으로 바뀐 작업입니다.',
-  cancelled: '취소된 작업이므로 재개하지 않습니다.',
-  superseded: '실행이 바뀌어 이 요청으로 재개하지 않습니다.',
 };
 
 const EVIDENCE: Record<string, string> = {
