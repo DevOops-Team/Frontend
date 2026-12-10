@@ -1,7 +1,7 @@
 import { UserBadge } from '@/shared/ui/UserBadge';
 import { PasswordInput } from './PasswordInput';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { goBack, navigate } from '../../shared/lib/router';
+import { goBack, navigate, returnFromLogin } from '../../shared/lib/router';
 import { TopBar } from '@/shared/ui/TopBar';
 import { useTheme } from '@/features/theme';
 import './auth.css';
@@ -33,7 +33,8 @@ export function OperatorGate({ login = false, workspace = false, children }: { l
       if (!live) return;
       setUser(value); setError(''); setChecked(true);
       if (!value && !login) navigate('/login', { replace: true });
-      if (value && login) navigate(value.role === 'operator' ? '/admin' : '/trainings', { replace: true });
+      if (value && login) returnFromLogin(value.role === 'operator');
+      if (value?.role === 'user' && !login) navigate('/trainings', { replace: true });
     }).catch((e: unknown) => { if (live) { setError(e instanceof Error ? e.message : '인증 확인 실패'); setUser(null); setChecked(true); } });
     void check();
     const timer = setInterval(() => { void check(); }, 30_000);
@@ -69,7 +70,7 @@ export function OperatorGate({ login = false, workspace = false, children }: { l
   const wrap = (content: ReactNode) => <div className={workspace ? "auth-workspace training-workspace" : "auth-workspace"} data-theme={theme}><TopBar showThemeToggle={false}>{user ? <><UserBadge username={user.username} busy={busy} onLogout={() => { void logout(); }} /></> : <></>}</TopBar><div className={workspace ? "training-workspace-content" : "auth-workspace-content"}>{content}</div></div>;
   if (!checked) return wrap( <main className="operator-login"><p role="status">계정 권한 확인 중…</p></main>);
   if (!login && user?.role === 'operator') return wrap(<>{error && <p role="alert">{error}</p>}{children}</>);
-  if (!login && user?.role === 'user') return wrap(<main className="operator-login"><div className="operator-login-card"><h1>접근 권한이 없습니다</h1><p role="alert">운영자만 접근할 수 있는 페이지입니다.</p><button type="button" onClick={() => goBack()}>이전 화면으로 돌아가기</button></div></main>);
+  if (user && (login || user.role === 'user')) return wrap(<main className="operator-login"><p role="status">이전 화면으로 이동 중…</p></main>);
   if (!login) return wrap(<main className="operator-login"><p role="alert">{error || '로그인이 필요합니다.'}</p><a href="/login">운영자 로그인</a><button type="button" onClick={() => goBack()}>이전 화면으로 돌아가기</button></main>);
   return wrap(<main className="operator-login"><form noValidate onSubmit={(event) => { void submit(event); }} className="operator-login-card">
     

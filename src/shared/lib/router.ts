@@ -67,3 +67,24 @@ export function usePathname() {
 }
 
 
+
+// Replace the login entry so browser Back cannot bounce between it and the source page.
+export function returnFromLogin(operator: boolean) {
+  const fallback = operator ? PATHS.admin : PATHS.list;
+  const candidates: unknown[] = [window.history.state?.devoopsPreviousPath, document.referrer];
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string' || !candidate) continue;
+    try {
+      const url = new URL(candidate, window.location.origin);
+      if (url.origin !== window.location.origin) continue;
+      const route = parseRoute(url.pathname);
+      if (route.name === 'login' || route.name === 'register'
+          || (!operator && route.name === 'admin')
+          || !(url.pathname === '/' || /^\/(trainings|uploads)(\/|$)/.test(url.pathname)
+               || (operator && url.pathname.replace(/\/+$/, '') === PATHS.admin))) continue;
+      navigate(url.pathname + url.search + url.hash, { replace: true });
+      return;
+    } catch { /* Ignore invalid/external referrers. */ }
+  }
+  navigate(fallback, { replace: true });
+}

@@ -27,7 +27,7 @@ it('logs in through Backend and navigates to admin without saving a token in bro
   await waitFor(() => expect(window.location.pathname).toBe('/admin'));
   expect(JSON.parse(requests[0].body as string)).toEqual({ username: 'admin', password: 'test-password' });
   expect(requests[0].credentials).toBe('same-origin');
-  expect(screen.getByLabelText('비밀번호')).toHaveValue('');
+  expect(screen.queryByLabelText('비밀번호')).not.toBeInTheDocument();
 });
 it('renders an error and keeps admin hidden when the session store fails', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503 })));
@@ -61,8 +61,7 @@ it('regular sessions and unknown roles never mount admin content', async () => {
  window.history.replaceState(null,'','/admin');
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({username:'learner',role:'user'})));
  const view=render(<OperatorGate><p>private admin content</p></OperatorGate>);
- expect(await screen.findByRole('button',{name:'이전 화면으로 돌아가기'})).toBeInTheDocument();
- await userEvent.click(screen.getByRole('button',{name:'이전 화면으로 돌아가기'}));
+ expect(screen.queryByText('접근 권한이 없습니다')).not.toBeInTheDocument();
  await waitFor(()=>expect(window.location.pathname).toBe('/trainings'));
  expect(screen.queryByText('private admin content')).not.toBeInTheDocument();
  view.unmount();
@@ -88,4 +87,14 @@ it('가입 완료 안내를 로그인 폼 위에 표시한다', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
   render(<OperatorGate login />);
   expect(await screen.findByText('회원가입이 완료됐습니다. 로그인해 주세요.')).toBeInTheDocument();
+});
+
+it('already logged-in users return to the previous screen from login', async () => {
+ window.history.replaceState({devoopsPreviousPath:'/trainings/job-42?tab=logs#latest'}, '', '/login');
+ vi.stubGlobal('fetch', vi.fn(async()=>Response.json({username:'learner',role:'user'})));
+ render(<OperatorGate login />);
+ await waitFor(()=>expect(window.location.pathname).toBe('/trainings/job-42'));
+ expect(window.location.search).toBe('?tab=logs');
+ expect(window.location.hash).toBe('#latest');
+ expect(screen.queryByRole('button',{name:'로그인'})).not.toBeInTheDocument();
 });
