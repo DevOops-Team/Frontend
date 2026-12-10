@@ -19,3 +19,13 @@ it.each([
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({...snapshot,latestRequest:{requestId:'r',...receipt}})));
  await expect(getCurrentHold('source',new AbortController().signal)).rejects.toThrow('계약');
 });
+
+it('accepts VPN controller receipts but rejects classifier receipts for the same action',async()=>{
+ const receipt={requestId:'vpn-request',action:'recheck_vpn',handler:'controller',state:'consumed',outcome:'consumed',resultCode:'still_down'};
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({...snapshot,availableActions:['recheck_vpn'],latestRequest:receipt})));
+ const status=await getCurrentHold('source',new AbortController().signal);
+ expect(status.latestRequest?.action).toBe('recheck_vpn');
+ expect(status.latestRequest?.resultCode).toBe('still_down');
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({...snapshot,latestRequest:{...receipt,handler:'classifier'}})));
+ await expect(getCurrentHold('source',new AbortController().signal)).rejects.toThrow('계약');
+});

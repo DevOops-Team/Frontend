@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { externalHoldGuidance } from './holdGuidance';
+import { externalHoldGuidance, VPN_HOLD_GUIDANCE } from './holdGuidance';
 import { holdReasonLabel } from '../incidents/hold';
 import { formatDateTime } from '../training/lib/format';
 import { Badge } from '@astryxdesign/core/Badge';
@@ -26,6 +26,16 @@ const RESULT_MESSAGES = {
   lookup_failed: '증거 조회에 실패했습니다. 연결 상태를 확인한 뒤 다시 요청할 수 있습니다.',
   execution_inactive: '이미 종료·취소되었거나 세대가 바뀐 실행입니다.',
 } as const;
+
+const VPN_RESULTS: Record<string, string> = {
+  published: '정상화 근거가 발행됐습니다. 종료·재개 조건은 복구 컨트롤러가 확인합니다.',
+  still_down: '아직 VPN 연결이 복구되지 않았습니다. 연결을 복구한 뒤 다시 확인해 주세요.',
+  lookup_failed: 'VPN 상태를 조회하지 못했습니다. 연결·권한을 확인한 뒤 다시 요청할 수 있습니다.',
+  no_evidence: '정상화를 확인할 근거가 부족합니다. HOLD를 유지합니다.',
+  execution_inactive: '이미 종료·취소되었거나 새 실행으로 바뀐 작업입니다.',
+  cancelled: '취소된 작업이므로 재개하지 않습니다.',
+  superseded: '실행이 바뀌어 이 요청으로 재개하지 않습니다.',
+};
 
 const EVIDENCE: Record<string, string> = {
   old_execution_stop: '옛 실행 종료',
@@ -67,6 +77,10 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
   const post = useRef<AbortController | null>(null);
   const retry = useRef<HoldActionRequest | null>(null);
 
+  const vpnPublished = useRef<{ source: string; status: HoldRequestStatus; generation: number; recordedAt: number; reason: string } | null>(null);
+
+  const vpnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
     if (!sourceEventId) return;
     const id = sourceEventId;
@@ -76,7 +90,17 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
       try {
         const next = await getCurrentHold(id, abort.signal);
         if (abort.signal.aborted) return;
-        setStatus(next);
+        const pending = vpnPublished.current;
+        if (pending && pending.source === id && next.state === 'HOLD'
+          && next.generation === pending.generation && next.holdRecordedAt === pending.recordedAt && next.reasonCode === pending.reason
+          && next.vpnRecheck?.requestId !== pending.status.requestId) {
+          // PostgreSQL snapshots arrive periodically. Do not unlock a new UUID
+          // during the gap after Kafka delivery and before controller intake.
+          setStatus({ ...next, latestRequest: pending.status, availableActions: [] });
+        } else {
+          vpnPublished.current = null;
+          setStatus(next);
+        }
         setLoadError('');
         if (next.state === 'HOLD' || next.latestRequest?.state === 'accepted' || next.latestRequest?.state === 'published') timer = setTimeout(() => void load(), 10_000);
       } catch (error) {
@@ -91,20 +115,21 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
     return () => { abort.abort(); clearTimeout(timer); };
   }, [sourceEventId, refresh]);
 
-  useEffect(() => () => post.current?.abort(), []);
+  useEffect(() => () => { post.current?.abort(); if (vpnTimer.current) clearTimeout(vpnTimer.current); }, []);
 
   const latest = status?.latestRequest;
   const version = status ? `${status.stateVersion}/${status.generation}/${status.reasonCode}/${status.holdRecordedAt}` : '';
   const note = noteDraft?.version === version ? noteDraft.text : '';
   const confirmed = loadError ? null : status;
-  const external = (!confirmed || confirmed.state === 'HOLD') ? externalHoldGuidance(confirmed?.reasonCode || historyReason) : undefined;
+  const vpn = confirmed?.serviceInterruption?.kind === 'vpn';
+  const external = (!confirmed || confirmed.state === 'HOLD') ? (vpn ? VPN_HOLD_GUIDANCE : externalHoldGuidance(confirmed?.reasonCode || historyReason)) : undefined;
   const repairControl = external?.recheck;
   const confirmations = confirmationDraft?.version === version ? confirmationDraft.values : [];
   const verified = !repairControl || repairControl.confirmations.every(value => confirmations.includes(value));
   const actions = confirmed?.state === 'HOLD'
-    ? confirmed.availableActions.filter(action => !external || (repairControl && action === 'recheck_after_repair')) : [];
+    ? confirmed.availableActions.filter(action => !external || (vpn && action === 'recheck_vpn') || (repairControl && action === 'recheck_after_repair')) : [];
   const suggestedAction = previewAction(confirmed?.reasonCode || historyReason);
-  const visibleActions: HoldAction[] = external ? (repairControl ? ['recheck_after_repair'] : []) : actions.length ? actions : suggestedAction ? [suggestedAction] : [];
+  const visibleActions: HoldAction[] = vpn && confirmed?.state === 'HOLD' ? ['recheck_vpn'] : external ? (repairControl ? ['recheck_after_repair'] : []) : actions.length ? actions : suggestedAction ? [suggestedAction] : [];
   const unavailableReason = !sourceEventId ? '복구 ID가 없어 현재 상태를 조회할 수 없습니다.'
     : loadError ? `현재 HOLD 여부 미확인 · ${loadError}`
     : !confirmed ? '현재 복구 상태를 확인하는 중입니다.'
@@ -114,7 +139,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
   function actionLocked(action: HoldAction) {
     return latest?.state === 'published' ||
       (latest?.state === 'completed' && !latest.retryable) ||
-      (latest?.state === 'accepted' && action === 'recheck_after_repair');
+      (latest?.state === 'accepted' && (action === 'recheck_after_repair' || action === 'recheck_vpn'));
   }
 
   function reload() {
@@ -128,7 +153,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
     const previous = retry.current;
     const canRetry = (latest?.state !== 'completed' && latest?.state !== 'expired') && previous?.action === action && previous.generation === status.generation &&
       previous.stateVersion === status.stateVersion && previous.holdRecordedAt === status.holdRecordedAt && previous.reasonCode === status.reasonCode;
-    const pendingPublish = action !== 'recheck_after_repair' && latest?.action === action && latest.state === 'accepted';
+    const pendingPublish = action === 'recheck_fault' && latest?.action === action && latest.state === 'accepted';
     const abort = new AbortController();
     post.current = abort;
     setSending(true);
@@ -142,11 +167,19 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
         generation: status.generation,
         reasonCode: status.reasonCode,
         holdRecordedAt: status.holdRecordedAt,
-        ...(action === 'recheck_after_repair' ? { note: repairControl ? `[운영자 확인] ${confirmations.join(' / ')}\n[검증 내용] ${note.trim()}` : note.trim() } : {}),
+        ...(action === 'recheck_vpn' ? { note: '관리자 화면에서 VPN 현재 상태 재확인 요청' } : action === 'recheck_after_repair' ? { note: repairControl ? `[운영자 확인] ${confirmations.join(' / ')}\n[검증 내용] ${note.trim()}` : note.trim() } : {}),
       };
       retry.current = request;
       const response = await postHoldRequest(sourceEventId, request, abort.signal);
       if (abort.signal.aborted) return;
+      if (action === 'recheck_vpn') {
+        vpnPublished.current = {
+          source: sourceEventId, status: response,
+          generation: status.generation, recordedAt: status.holdRecordedAt, reason: status.reasonCode,
+        };
+        if (vpnTimer.current) clearTimeout(vpnTimer.current);
+        vpnTimer.current = setTimeout(() => { vpnPublished.current = null; reload(); }, 900_000);
+      }
       setStatus(current => current && { ...current, latestRequest: response });
       retry.current = null;
       setNoteDraft(null);
@@ -204,7 +237,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
           const allowed = actions.includes(action);
           const repair = action === 'recheck_after_repair';
           const locked = actionLocked(action);
-          const pendingPublish = allowed && !repair && latest?.action === action && latest.state === 'accepted';
+          const pendingPublish = allowed && action === 'recheck_fault' && latest?.action === action && latest.state === 'accepted';
           return <div className="admin-hold-action" key={action}>
             <Text>{currentAction.description}</Text>
             {repair && allowed && repairControl && <fieldset className="admin-hold-repair-confirmations">
@@ -233,11 +266,12 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
       <VStack gap={3}>
         <Heading level={3}>최근 요청 결과</Heading>
         <div className="admin-hold-request-status" role="status">
-          <div><strong>{latest.state === 'published' && latest.action === 'recheck_after_repair' ? 'Kafka 전송 확인 · 복구 컨트롤러 검토 대기' : REQUEST_STATUS[latest.state]}</strong> · {HOLD_ACTIONS[latest.action].label}</div>
+          <div><strong>{latest.state === 'published' && (latest.action === 'recheck_after_repair' || latest.action === 'recheck_vpn') ? 'Kafka 전송 확인 · 복구 컨트롤러 검토 대기' : REQUEST_STATUS[latest.state]}</strong> · {HOLD_ACTIONS[latest.action].label}</div>
           <div>요청 ID <code>{latest.requestId}</code></div>
           {latest.message && <Text>{latest.message}</Text>}
-          {latest.handler === 'classifier' && latest.state === 'completed' && latest.resultCode && <Text>{RESULT_MESSAGES[latest.resultCode]}</Text>}
-          {latest.handler === 'controller' && latest.state === 'consumed' && <Text>재검토 요청이 처리되었습니다. 실제 복구 진행·완료는 현재 복구 상태에서 확인해 주세요.</Text>}
+          {latest.handler === 'classifier' && latest.state === 'completed' && latest.resultCode && <Text>{RESULT_MESSAGES[latest.resultCode as keyof typeof RESULT_MESSAGES]}</Text>}
+          {latest.action === 'recheck_vpn' && latest.resultCode && VPN_RESULTS[latest.resultCode] && <Text>{VPN_RESULTS[latest.resultCode]}</Text>}
+          {latest.handler === 'controller' && latest.action !== 'recheck_vpn' && latest.state === 'consumed' && <Text>재검토 요청이 처리되었습니다. 실제 복구 진행·완료는 현재 복구 상태에서 확인해 주세요.</Text>}
           {latest.state === 'completed' && latest.resultCode === 'published' && latest.newEventId && <div>새 장애 사건 ID <code>{latest.newEventId}</code></div>}
           {latest.resultAt && <Text type="supporting">결과 발생 시각 · {formatDateTime(latest.resultAt)}</Text>}
         </div>
