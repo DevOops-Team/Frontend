@@ -149,15 +149,18 @@ it.each([
  ['site_heartbeat_alive','연결 상태를 직접 복구해 주세요'],
  ['site_heartbeat_unknown','연결 상태를 직접 복구해 주세요'],
  ['api_attempts_exhausted','연결 상태를 직접 복구해 주세요'],
-])('shows external instructions without repair controls for %s',async(reasonCode,title)=>{
- const fetchMock=vi.fn(async()=>receipt({...snapshot,reasonCode,availableActions:['recheck_after_repair','recheck_fault']}));
+])('shows external instructions and the authorized recheck for %s',async(reasonCode,title)=>{
+ const action=reasonCode==='api_attempts_exhausted'?'recheck_after_repair':'recheck_fault';
+ const fetchMock=vi.fn(async()=>receipt({...snapshot,reasonCode,availableActions:[action]}));
  vi.stubGlobal('fetch',fetchMock);
  render(<HoldActions sourceEventId={eventId} historyReason={reasonCode}/>);
  await screen.findByText(title);
  await within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).findByText('HOLD');
- expect(screen.queryByRole('button',{name:'수정 후 재검토 요청'})).not.toBeInTheDocument();
- expect(screen.queryByRole('button',{name:'장애 증거 정정 요청'})).not.toBeInTheDocument();
- expect(screen.queryByRole('textbox',{name:'수정·검증 내용'})).not.toBeInTheDocument();
+ const button=screen.getByRole('button',{name:action==='recheck_after_repair'?'수정 후 재검토 요청':'장애 증거 정정 요청'});
+ if(action==='recheck_after_repair'){
+  expect(button).toBeDisabled();
+  expect(screen.getByRole('textbox',{name:'수정·검증 내용'})).toBeInTheDocument();
+ }else expect(button).not.toBeDisabled();
  expect(screen.getByRole('button',{name:'최신 상태 조회'})).toBeInTheDocument();
  expect(fetchMock).toHaveBeenCalledTimes(1);
 });
@@ -225,3 +228,27 @@ it('sends the projected state version and shows controller rejection without cla
  expect(await screen.findByText('상태가 변경되어 요청을 거절했습니다.')).toBeInTheDocument();
 });
 
+
+it.each(['ambiguous_job_failure','classifier_hold','new_hold_reason'])('offers read-only evidence recheck for %s without a repair approval',async(reasonCode)=>{
+ const requests:HoldActionRequest[]=[];
+ vi.stubGlobal('fetch',vi.fn(async(_url:string,init?:RequestInit)=>{
+  if(init?.method==='POST'){
+   requests.push(JSON.parse(String(init.body)));
+   return receipt({requestId:requests[0].requestId,action:'recheck_fault',state:'published'});
+  }
+  return receipt({...snapshot,reasonCode,availableActions:['recheck_fault']});
+ }));
+ render(<HoldActions sourceEventId={eventId} historyReason={reasonCode}/>);
+ const button=await screen.findByRole('button',{name:'장애 증거 정정 요청'});
+ await waitFor(()=>expect(button).not.toBeDisabled());
+ await userEvent.click(button);
+ expect(requests).toHaveLength(1);
+ expect(requests[0]).toMatchObject({action:'recheck_fault',generation:snapshot.generation,reasonCode});
+ expect(screen.queryByRole('textbox',{name:'수정·검증 내용'})).not.toBeInTheDocument();
+});
+it('keeps a visible recheck disabled until the controller snapshot authorizes it',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>receipt({...snapshot,reasonCode:'ambiguous_job_failure',availableActions:[]})));
+ render(<HoldActions sourceEventId={eventId} historyReason="ambiguous_job_failure"/>);
+ const button=await screen.findByRole('button',{name:'장애 증거 정정 요청'});
+ expect(button).toBeDisabled();
+});

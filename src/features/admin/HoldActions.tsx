@@ -55,9 +55,10 @@ function previewAction(reason: string): HoldAction | undefined {
     case 'registration_missing':
     case 'api_attempts_exhausted':
     case 'operation_error':
+    case 'stage_timeout':
       return 'recheck_after_repair';
     default:
-      return undefined;
+      return 'recheck_fault';
   }
 }
 
@@ -123,14 +124,14 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
   const confirmations = confirmationDraft?.version === version ? confirmationDraft.values : [];
   const verified = !repairControl || repairControl.confirmations.every(value => confirmations.includes(value));
   const actions = confirmed?.state === 'HOLD'
-    ? confirmed.availableActions.filter(action => !external || (vpn && action === 'recheck_vpn') || (repairControl && action === 'recheck_after_repair')) : [];
+    ? confirmed.availableActions : [];
   const suggestedAction = previewAction(confirmed?.reasonCode || historyReason);
-  const visibleActions: HoldAction[] = vpn && confirmed?.state === 'HOLD' ? ['recheck_vpn'] : external ? (repairControl ? ['recheck_after_repair'] : []) : actions.length ? actions : suggestedAction ? [suggestedAction] : [];
+  const visibleActions: HoldAction[] = vpn && confirmed?.state === 'HOLD' ? ['recheck_vpn'] : repairControl && actions.includes('recheck_after_repair') ? ['recheck_after_repair'] : actions.length ? actions : repairControl ? ['recheck_after_repair'] : suggestedAction ? [suggestedAction] : [];
   const unavailableReason = !sourceEventId ? '복구 ID가 없어 현재 상태를 조회할 수 없습니다.'
     : loadError ? `현재 HOLD 여부 미확인 · ${loadError}`
     : !confirmed ? '현재 복구 상태를 확인하는 중입니다.'
     : confirmed.state !== 'HOLD' ? '현재 보류 중인 사건에만 조치를 요청할 수 있습니다.'
-    : '이 HOLD에서 Backend가 허용한 실행 조치가 없습니다.';
+    : '최신 상태 반영 또는 재조회 허용 조건을 기다리고 있습니다. 최신 상태를 다시 조회해 주세요.';
 
   function actionLocked(action: HoldAction) {
     return latest?.state === 'published' ||
