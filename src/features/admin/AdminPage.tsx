@@ -1,3 +1,4 @@
+import { IncidentRawDetails } from './IncidentRawDetails';
 import { useEffect, useId, useRef, useState } from 'react';
 import { GPUOverview, type GPUJobSelection } from './GPUOverview';
 import { Card } from '@astryxdesign/core/Card';
@@ -75,7 +76,7 @@ export function AdminPage(){
    <Card padding={4}><VStack gap={2}>
     <Heading level={2}>{selectedDisplay.type}{selectedDisplay.phase&&` · ${selectedDisplay.phase.label}`}</Heading>
     <Text>{selectedDisplay.reason}</Text>
-    <details className="admin-incident-raw"><summary>원본 기록</summary>
+    <IncidentRawDetails event={selected}/><details className="admin-incident-raw"><summary>원본 기록</summary>
      <dl className="admin-hold-facts">
       <dt>사건 ID</dt><dd><code>{selected.id}</code></dd>
       <dt>이벤트 유형</dt><dd><code>{selected.type}</code></dd>

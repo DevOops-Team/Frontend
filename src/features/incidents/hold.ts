@@ -103,6 +103,20 @@ export function initFailurePresentation(reason: string, code?: string) {
   return INIT_CAUSE_REASONS.has(reason.toLowerCase()) && typeof code === 'string' && Object.hasOwn(INIT_FAILURES, code) ? INIT_FAILURES[code] : undefined;
 }
 
+export function heldReasonText(cause: string) {
+  const last=cause.match(/[가-힣](?=[^가-힣]*$)/)?.[0];
+  const ending=last ? (last.charCodeAt(0)-0xac00)%28 : 0;
+  return `${cause}${ending && ending!==8 ? '으로' : '로'} 인해 복구 작업 보류`;
+}
+export function rawHoldCause(event: IncidentEvent) {
+  if (!INIT_CAUSE_REASONS.has(event.reason.toLowerCase()) || (event.initFailureCode !== 'init_nontransient_unknown' && initFailurePresentation(event.reason, event.initFailureCode))) return undefined;
+  const detail=event.initDetail;
+  const raw=event.raw;
+  const value=detail && typeof detail==='object' && 'error' in detail ? detail.error
+    : raw && typeof raw==='object' && 'log_line' in raw ? raw.log_line : undefined;
+  return typeof value==='string' && value.trim() ? value.trim().replace(/\s+/g,' ').slice(0,240) : undefined;
+}
+
 export function holdStageLabel(stage?: string) {
   if (!stage || ['HOLD', 'REVIEW'].includes(stage)) return '단계 미기록';
   return Object.hasOwn(STAGES, stage) ? STAGES[stage] : stage;
@@ -123,10 +137,11 @@ export function describeHold(event: IncidentEvent) {
   const code = event.vpnIncident && event.reason === 'collector_unhealthy' ? 'vpn_management_path_down' : event.reason.toLowerCase();
   const reason = Object.hasOwn(REASONS, code) ? REASONS[code] : undefined;
   const init = initFailurePresentation(code, event.initFailureCode);
+  const rawCause = rawHoldCause(event);
   return {
     stage: holdStageLabel(event.phase),
-    label: holdReasonLabel(code, event.phase, event.initFailureCode) ?? (event.message === event.type ? '복구 보류' : event.message || '복구 보류'),
-    description: init?.description ?? (code === 'stage_timeout'
+    label: heldReasonText(rawHoldCause(event) || holdReasonLabel(code, event.phase, event.initFailureCode) || event.reason || (event.message === event.type ? '보류 사유 미기록' : event.message || '보류 사유 미기록')),
+    description: rawCause ? '원본 오류로 인해 복구 작업을 보류했습니다. 아래 원본 raw·init 상세를 확인하고 해당 오류의 해결 근거를 검증해 주세요.' : init?.description ?? (code === 'stage_timeout'
       ? `${holdStageLabel(event.phase) === '단계 미기록' ? '해당 복구' : holdStageLabel(event.phase)} 단계에서 정해진 시간 안에 필요한 결과나 증거를 확인하지 못해 진행을 보류했습니다. 이 기록만으로 기존 실행의 종료나 새 학습의 시작을 확정할 수 없습니다.`
       : Object.hasOwn(REASON_DESCRIPTIONS, code) ? REASON_DESCRIPTIONS[code]
       : '이 사유에 대한 상세 설명이 아직 등록되지 않았습니다. 원본 사유·메시지와 아래 확인할 증거를 확인해 주세요.'),

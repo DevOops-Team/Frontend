@@ -1,4 +1,4 @@
-import { holdReasonLabel } from './hold';
+import { holdReasonLabel, heldReasonText, rawHoldCause } from './hold';
 import { ORIGINS, type IncidentEvent } from './types';
 
 const EVENTS: Record<string, string> = {
@@ -198,7 +198,7 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
   const held = resultPhase === 'HOLD';
   // A missing translation must not hide the evidence explaining a HOLD.
   const rawReason = event.reason?.trim();
-  const reasonText = reason || (held
+  const reasonText = (held ? rawHoldCause(event) : undefined) || reason || (held
     ? rawReason || (message && message !== event.type ? message : '보류 사유 미기록')
     : message && message !== event.type && !/^[a-z0-9_.-]+$/i.test(message) ? message : '—');
 
@@ -210,7 +210,7 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
     phase: vpnClosed ? { label: '완료', tone: 'success' as const } : normalized ? { label: '정상화', tone: 'success' as const } : linked ? { label: '기존 복구에 연결됨', tone: 'neutral' as const } : userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
     origin: vpnClosed ? 'VPN 복구' : normalized ? '사이트 정상화' : userStop ? '사용자 요청' : decision ? decision.action : cancelledBeforePlacement || event.type === 'job.cancelled'
       ? '사용자 요청' : held && (!event.origin || event.origin === 'unknown') ? '복구 보류' : ORIGINS[event.origin] || '미확정',
-    reason: vpnClosed ? 'VPN 복구(재시작 없이 해제)' : normalized ? '사이트 연결 정상화 신호 수신 · HOLD 해제 여부는 복구 컨트롤러 결과를 확인해 주세요.' : userStop ? userStop.reason || userStop.result : decision ? decision.execution : reasonText,
+    reason: vpnClosed ? 'VPN 복구(재시작 없이 해제)' : normalized ? '사이트 연결 정상화 신호 수신 · HOLD 해제 여부는 복구 컨트롤러 결과를 확인해 주세요.' : userStop ? userStop.reason || userStop.result : decision ? decision.execution : held ? heldReasonText(reasonText) : reasonText,
     location: event.cluster || event.node || (cancelledBeforePlacement ? '배치 전' : '위치 미기록'),
   };
 }

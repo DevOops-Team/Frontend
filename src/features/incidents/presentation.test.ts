@@ -1,4 +1,4 @@
-import { describeHold } from './hold';
+import { describeHold, heldReasonText } from './hold';
 import { expect, it } from 'vitest';
 import { describeIncident, matchesIncident, incidentRangeError, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from './presentation';
 import type { IncidentEvent } from './types';
@@ -128,11 +128,11 @@ it.each(['recovery.held','fault.held','recovery.decided'])('keeps unrecognized H
  const value={...event,type,phase:'HOLD',recoveryState:'HOLD',reason:'unmapped_hold_reason',message:'',origin:'unknown' as const};
  for(const display of [summarize(value),describeIncident(value)]) {
   expect(display.phase?.label).toBe('보류');
-  expect(display.reason).toBe('unmapped_hold_reason');
+  expect(display.reason).toBe(heldReasonText('unmapped_hold_reason'));
   expect(display.origin).toBe('복구 보류');
  }
- expect(summarize({...value,reason:'',message:'fallback_hold_message'}).reason).toBe('fallback_hold_message');
- expect(summarize({...value,reason:'',message:type}).reason).toBe('보류 사유 미기록');
+ expect(summarize({...value,reason:'',message:'fallback_hold_message'}).reason).toBe(heldReasonText('fallback_hold_message'));
+ expect(summarize({...value,reason:'',message:type}).reason).toBe(heldReasonText('보류 사유 미기록'));
 });
 
 it.each([
@@ -159,14 +159,14 @@ it('displays a new linked terminal decision separately from generic ignored',()=
 
 it('labels explicit controller VPN incidents in both list and HOLD summary',()=>{
  const value={...event,type:'recovery.held',phase:'HOLD',recoveryState:'HOLD',reason:'collector_unhealthy',vpnIncident:true};
- expect(describeIncident(value).reason).toBe('VPN 연결 단절');
- expect(describeHold(value).label).toBe('VPN 연결 단절');
+ expect(describeIncident(value).reason).toBe(heldReasonText('VPN 연결 단절'));
+ expect(describeHold(value).label).toBe(heldReasonText('VPN 연결 단절'));
  expect(describeHold(value).description).toContain('이 기록만으로 학습 종료를 확정하지 않습니다');
 });
 it('never infers VPN from collector_unhealthy alone',()=>{
  const value={...event,type:'recovery.held',phase:'HOLD',reason:'collector_unhealthy'};
- expect(describeIncident(value).reason).toBe('모니터링 수집 상태 확인 불가');
- expect(describeHold(value).label).toBe('모니터링 수집 상태 확인 불가');
+ expect(describeIncident(value).reason).toBe(heldReasonText('모니터링 수집 상태 확인 불가'));
+ expect(describeHold(value).label).toBe(heldReasonText('모니터링 수집 상태 확인 불가'));
  expect(describeHold(value).description).toContain('이 사유만으로 VPN 단절이나 학습 종료를 뜻하지 않습니다');
 });
 
@@ -218,8 +218,8 @@ it.each([
 ])('includes the stopped stage in timeout list and detail labels: %s', (stage,label)=>{
  const value={...event,type:'recovery.held',recoveryState:'HOLD',phase:stage,reason:'stage_timeout'};
  const expected=label === '단계 미기록' ? '복구 확인 정보 부족 (단계 미기록)' : `${label} 단계의 복구 확인 정보 부족`;
- expect(describeIncident(value,{recoverySummary:true}).reason).toBe(expected);
- expect(describeHold(value).label).toBe(expected);
+ expect(describeIncident(value,{recoverySummary:true}).reason).toBe(heldReasonText(expected));
+ expect(describeHold(value).label).toBe(heldReasonText(expected));
  expect(matchesIncident(value,'','보류')).toBe(true);
 });
 
@@ -230,9 +230,9 @@ it.each([
  ['init_nontransient_unknown','학습 초기화 실패 · 재시도 불가 (상세 원인 미확인)'],
 ])('shows verified init cause %s in list and detail', (code,label)=>{
  const value={...event,type:'recovery.held',phase:'CKPT_INIT',recoveryState:'HOLD',reason:'init_non_transient_failure',initFailureCode:code};
- expect(describeIncident(value).reason).toBe(label);
- expect(describeHold(value).label).toBe(label);
- expect(describeHold({...value,reason:'classifier_hold'}).label).toBe(label);
+ expect(describeIncident(value).reason).toBe(heldReasonText(label));
+ expect(describeHold(value).label).toBe(heldReasonText(label));
+ expect(describeHold({...value,reason:'classifier_hold'}).label).toBe(heldReasonText(label));
 });
 it('does not turn missing init evidence or timeout into an S3 permission claim',()=>{
  const value={...event,type:'recovery.held',phase:'CKPT_INIT',reason:'init_non_transient_failure'};
@@ -242,6 +242,16 @@ it('does not turn missing init evidence or timeout into an S3 permission claim',
 });
 it('uses a noun phrase for unresolved recovery locks',()=>{
  const value={...event,type:'recovery.held',phase:'HOLD',reason:'another recovery holds job lock'};
- expect(describeIncident(value).reason).toBe('기존 복구의 작업 권한 보유 · 사건 관계 확인 필요');
- expect(describeHold(value).label).toBe('기존 복구의 작업 권한 보유 · 사건 관계 확인 필요');
+ expect(describeIncident(value).reason).toBe(heldReasonText('기존 복구의 작업 권한 보유 · 사건 관계 확인 필요'));
+ expect(describeHold(value).label).toBe(heldReasonText('기존 복구의 작업 권한 보유 · 사건 관계 확인 필요'));
+});
+
+it('includes actual raw init error when no precise classification survived',()=>{
+ const value={...event,type:'recovery.held',phase:'CKPT_INIT',reason:'init_non_transient_failure',initFailureCode:'init_nontransient_unknown',initDetail:{error:'403 Forbidden'},rawStatus:'available'};
+ expect(describeIncident(value).reason).toBe('403 Forbidden로 인해 복구 작업 보류');
+ expect(describeHold(value).label).toBe('403 Forbidden로 인해 복구 작업 보류');
+});
+it('keeps Korean reason endings readable',()=>{
+ expect(heldReasonText('복구 확인 정보 부족')).toBe('복구 확인 정보 부족으로 인해 복구 작업 보류');
+ expect(heldReasonText('VPN 연결 단절')).toBe('VPN 연결 단절로 인해 복구 작업 보류');
 });

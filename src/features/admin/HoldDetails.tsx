@@ -1,3 +1,4 @@
+import { IncidentRawDetails } from './IncidentRawDetails';
 import { useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
@@ -51,7 +52,7 @@ export function HoldDetails({ event, onClose }: { event: IncidentEvent; onClose:
          <dt>이벤트 ID</dt><dd className="admin-hold-copy"><code>{event.id}</code><Button label="이벤트 ID 복사" size="sm" variant="secondary" onClick={()=>void copy('이벤트 ID',event.id)}/></dd>
          {event.recoveryId&&<><dt>복구 ID</dt><dd><code>{event.recoveryId}</code></dd></>}
         </dl>
-        <details className="admin-hold-raw"><summary>원본 사유·메시지</summary>
+        <IncidentRawDetails event={event}/><details className="admin-hold-raw"><summary>원본 사유·메시지</summary>
          <div className="admin-hold-raw-content">
           {event.reason&&<div><Text type="supporting">원본 사유</Text><div className="admin-hold-copy"><code>{event.reason}</code><Button label="사유 복사" size="sm" variant="secondary" onClick={()=>void copy('사유',event.reason)}/></div></div>}
           {event.message&&event.message!==event.reason&&<div><Text type="supporting">원본 메시지</Text><p>{event.message}</p></div>}

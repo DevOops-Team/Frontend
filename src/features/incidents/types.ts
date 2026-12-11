@@ -1,4 +1,5 @@
 export interface IncidentEvent {
+ raw?: unknown; initDetail?: unknown; initReason?: string; rawStatus?: string; rawSourceEventId?: string;
  initFailureCode?: string;
  vpnIncident?: boolean;
  topic:string; suggestedAction:string;
