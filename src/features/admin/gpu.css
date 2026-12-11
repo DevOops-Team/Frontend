@@ -540,9 +540,13 @@
   border-color: #000;
 }
 .gpu-history-action:hover { background: #f3f3f3; }
-.admin-incident-table tr > :first-child { min-inline-size: 10rem; }
+.admin-incident-table tr > :first-child { inline-size: 10rem; min-inline-size: 10rem; }
 .admin-incident-table tbody th[scope="row"] code { white-space: nowrap; }
-.admin-incident-table tr > :nth-child(2) { min-inline-size: 9rem; }
+.admin-incident-table tr > :nth-child(2) { inline-size: 9rem; min-inline-size: 9rem; }
 .admin-incident-table tr > :nth-child(6) { inline-size: 7rem; min-inline-size: 7rem; }
 
 .gpu-table td.gpu-detail-cell { min-inline-size: 10rem; white-space: nowrap; }
+
+.admin-incident-table tr > :nth-child(3) { inline-size: 8rem; min-inline-size: 8rem; }
+.admin-incident-table tr > :nth-child(5) { inline-size: 6rem; min-inline-size: 6rem; white-space: nowrap; }
+.admin-incident-table .admin-incident-reason { inline-size: auto; min-inline-size: 16rem; }

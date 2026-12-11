@@ -81,8 +81,7 @@ export function IncidentTable({ events, title, includeLifecycle, eventFilter, re
             <td className="admin-incident-reason">{!display.hideListReason && <>
               <strong>{display.origin}</strong><div className="admin-table-secondary">{display.reason}</div>
             </>}</td>
-            <td>{display.location}{event.cluster && event.node &&
-              <div className="admin-table-secondary">{event.node}</div>}</td>
+            <td>{display.location}</td>
             <td className="admin-numeric"><EventTime value={event.time} /></td>
             {onSelect && <td className="admin-table-action"><EventAction event={event} onSelect={onSelect} /></td>}
           </tr>
