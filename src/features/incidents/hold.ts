@@ -31,6 +31,7 @@ const STAGE_EVIDENCE: Record<string, string> = {
 };
 
 const REASONS: Record<string, { label: string; action: string; evidence?: string }> = {
+  classifier_hold: { label: '분류기 보류 권고', action: '원본 장애 근거 확인', evidence: '분류기가 전달한 실패 원인과 실행 정보를 확인합니다. 이 사유 코드만으로 S3 권한 오류를 확정할 수 없습니다.' },
   recovery_lock_unresolved: { label: '기존 복구의 작업 권한 보유 · 사건 관계 확인 필요', action: '기존 복구와 사건 관계 확인' },
   'another recovery holds job lock': { label: '기존 복구의 작업 권한 보유 · 사건 관계 확인 필요', action: '기존 복구와 사건 관계 확인' },
   collector_unhealthy: { label: '모니터링 수집 상태 확인 불가', action: '수집 경로·원본 장애 근거 확인', evidence: '수집기 상태와 원본 사건의 cause·VPN 터널 상태를 대조합니다. 수집 상태 오류만으로 VPN 단절을 확정하지 않습니다.' },
@@ -58,6 +59,7 @@ const REASONS: Record<string, { label: string; action: string; evidence?: string
 
 
 const REASON_DESCRIPTIONS: Record<string, string> = {
+  classifier_hold: '분류기가 자동 재시작 대신 보류를 권고했습니다. 원본 장애 근거에서 구체적인 원인을 확인해야 합니다.',
   collector_unhealthy: '모니터링 수집 상태가 정상이 아니어서 복구를 보류했습니다. 이 사유만으로 VPN 단절이나 학습 종료를 뜻하지 않습니다.',
   vpn_management_path_down: '복구 컨트롤러가 원본 사건을 VPN 관리 경로 단절로 구분해 복구를 보류했습니다. VPN 정상화와 실행 상태를 확인해야 하며, 이 기록만으로 학습 종료를 확정하지 않습니다.',
   job_identity_unresolved: '이 장애가 어떤 학습 작업과 실행 세대에 해당하는지 확인하지 못해 복구를 보류했습니다.',

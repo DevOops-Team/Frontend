@@ -54,19 +54,20 @@ it.each([
   expect(await screen.findByText('Kafka 전송 확인 · 증거 결과 대기')).toBeInTheDocument();
   expect(within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).getByText('HOLD')).toBeInTheDocument();
   const lockedButton = screen.getByRole('button', { name: button });
-  expect(lockedButton).toHaveAttribute('aria-disabled', 'true');
+  expect(lockedButton).not.toBeDisabled();
   await user.click(lockedButton);
-  expect(requests).toHaveLength(1);
+  expect(requests).toHaveLength(2);
+  expect(requests[1].requestId).toBe(requests[0].requestId);
 });
 
-it('requires a verification note for an after-repair request', async () => {
+it('accepts a verification note for an after-repair request', async () => {
   let latest: HoldRequestStatus | undefined;
   const fetchMock = vi.fn(async (_path: string, init?: RequestInit) => {
     if (init?.method !== 'POST') {
       return receipt({ ...snapshot, reasonCode: 'config_mismatch', availableActions: ['recheck_after_repair'], latestRequest: latest });
     }
     const body = JSON.parse(String(init.body)) as HoldActionRequest;
-    expect(body.note).toBe('권한 수정 후 같은 학습 역할로 다운로드 확인');
+    expect(body.note).toContain('권한 수정 후 같은 학습 역할로 다운로드 확인');
     latest = { requestId: body.requestId, action: 'recheck_after_repair', state: 'accepted' };
     return receipt(latest, { status: 202 });
   });
@@ -75,11 +76,11 @@ it('requires a verification note for an after-repair request', async () => {
   render(<HoldActions sourceEventId={eventId} />);
 
   const submit = await screen.findByRole('button', { name: '수정 후 재검토 요청' });
-  expect(submit).toHaveAttribute('aria-disabled', 'true');
+  expect(submit).not.toBeDisabled();
   await user.type(screen.getByRole('textbox', { name: '수정·검증 내용' }), '권한 수정 후 같은 학습 역할로 다운로드 확인');
   await user.click(submit);
   expect(await screen.findByText('요청 접수')).toBeInTheDocument();
-  expect(submit).toHaveAttribute('aria-disabled', 'true');
+  expect(submit).not.toBeDisabled();
 });
 
 it('reuses the request ID after an ambiguous network failure', async () => {
@@ -141,7 +142,7 @@ it.each([
    ...(resultCode==='published'?{newEventId:'new-fault'}:{})}})));
  render(<HoldActions sourceEventId={eventId}/>);
  expect(await screen.findByText(message)).toBeInTheDocument();
- expect(screen.getByRole('button',{name:'장애 증거 정정 요청'})).toHaveAttribute('aria-disabled','true');
+ expect(screen.getByRole('button',{name:'장애 증거 정정 요청'})).not.toBeDisabled();
  if(resultCode==='published')expect(screen.getByText('new-fault')).toBeInTheDocument();
 });
 
@@ -158,7 +159,7 @@ it.each([
  await within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).findByText('HOLD');
  const button=screen.getByRole('button',{name:action==='recheck_after_repair'?'수정 후 재검토 요청':'장애 증거 정정 요청'});
  if(action==='recheck_after_repair'){
-  expect(button).toBeDisabled();
+  expect(button).not.toBeDisabled();
   expect(screen.getByRole('textbox',{name:'수정·검증 내용'})).toBeInTheDocument();
  }else expect(button).not.toBeDisabled();
  expect(screen.getByRole('button',{name:'최신 상태 조회'})).toBeInTheDocument();
@@ -169,7 +170,7 @@ it.each([
  ['init_non_transient_failure','수정 후 재검토 요청',1],
  ['straggler_capacity_insufficient','용량 확보 후 이전 재검토',2],
  ['straggler_capacity_unknown','용량 확보 후 이전 재검토',2],
-] as const)('submits a scoped operator recheck for %s only after verification and notes',async(reasonCode,label,checks)=>{
+] as const)('submits a scoped operator recheck for %s without blocking on optional verification inputs',async(reasonCode,label,checks)=>{
  const requests: HoldActionRequest[]=[];
  let latest: HoldRequestStatus | undefined;
  vi.stubGlobal('fetch',vi.fn(async(_path:string,init?:RequestInit)=>{
@@ -184,31 +185,32 @@ it.each([
  render(<HoldActions sourceEventId={eventId} historyReason={reasonCode}/>);
  const button=await screen.findByRole('button',{name:label});
  await screen.findByRole('textbox',{name:'수정·검증 내용'});
- expect(button).toHaveAttribute('aria-disabled','true');
+ expect(button).not.toBeDisabled();
  await user.type(screen.getByRole('textbox',{name:'수정·검증 내용'}),'담당자 확인: 수정 및 현재 상태 검증 완료');
  await user.click(button);
- expect(requests).toHaveLength(0);
+ expect(requests).toHaveLength(1);
  const confirmations=screen.getAllByRole('checkbox');
  expect(confirmations).toHaveLength(checks);
  for(const box of confirmations)await user.click(box);
  await user.click(button);
- expect(requests).toHaveLength(1);
+ expect(requests).toHaveLength(2);
  expect(requests[0]).toMatchObject({action:'recheck_after_repair',generation:2,reasonCode,holdRecordedAt:snapshot.holdRecordedAt});
  expect(requests[0].note).toContain('[운영자 확인]');
  expect(requests[0].note).toContain('수정 및 현재 상태 검증 완료');
  expect(await screen.findByText('요청 접수')).toBeInTheDocument();
- expect(button).toHaveAttribute('aria-disabled','true');
+ expect(button).not.toBeDisabled();
  await user.click(button);
- expect(requests).toHaveLength(1);
+ expect(requests).toHaveLength(3);
+ expect(requests[2].requestId).toBe(requests[0].requestId);
 });
 
-it('does not enable a straggler recheck without live backend authorization',async()=>{
+it('enables a straggler recheck without live backend authorization',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>receipt({...snapshot,reasonCode:'straggler_capacity_insufficient',availableActions:[]})));
  render(<HoldActions sourceEventId={eventId} historyReason="straggler_capacity_insufficient"/>);
  const button=await screen.findByRole('button',{name:'용량 확보 후 이전 재검토'});
  await within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).findByText('HOLD');
- expect(button).toHaveAttribute('aria-disabled','true');
- expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+ expect(button).not.toBeDisabled();
+ expect(screen.getAllByRole('checkbox')).toHaveLength(2);
 });
 
 it('sends the projected state version and shows controller rejection without claiming recovery',async()=>{
@@ -246,9 +248,53 @@ it.each(['ambiguous_job_failure','classifier_hold','new_hold_reason'])('offers r
  expect(requests[0]).toMatchObject({action:'recheck_fault',generation:snapshot.generation,reasonCode});
  expect(screen.queryByRole('textbox',{name:'수정·검증 내용'})).not.toBeInTheDocument();
 });
-it('keeps a visible recheck disabled until the controller snapshot authorizes it',async()=>{
+it('keeps a visible recheck enabled while the server validates the request',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>receipt({...snapshot,reasonCode:'ambiguous_job_failure',availableActions:[]})));
  render(<HoldActions sourceEventId={eventId} historyReason="ambiguous_job_failure"/>);
  const button=await screen.findByRole('button',{name:'장애 증거 정정 요청'});
- expect(button).toBeDisabled();
+ expect(button).not.toBeDisabled();
+});
+
+it('submits a repair review without notes without claiming repairs were verified', async () => {
+  const requests: HoldActionRequest[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+    if (init?.method !== 'POST') return receipt({...snapshot, reasonCode:'init_non_transient_failure',availableActions:[]});
+    requests.push(JSON.parse(String(init.body)));
+    return receipt({requestId:requests[0].requestId,action:'recheck_after_repair',state:'accepted'},{status:202});
+  }));
+  render(<HoldActions sourceEventId={eventId} historyReason="init_non_transient_failure"/>);
+  await within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).findByText('HOLD');
+  await userEvent.click(screen.getByRole('button',{name:'수정 후 재검토 요청'}));
+  expect(requests).toHaveLength(1);
+  expect(requests[0].note).toBe('운영자 화면에서 현재 상태 재검토 요청. 수정·검증 내용 미입력.');
+});
+
+it('keeps controls enabled but sends only one HTTP request while a submission is in flight', async () => {
+  let finish: ((response: Response)=>void) | undefined;
+  let count=0;
+  let sent: HoldActionRequest | undefined;
+  vi.stubGlobal('fetch',vi.fn(async (_url:string,init?:RequestInit)=>{
+    if(init?.method!=='POST')return receipt(snapshot);
+    count++;
+    sent=JSON.parse(String(init.body));
+    return new Promise<Response>(resolve=>{finish=resolve;});
+  }));
+  render(<HoldActions sourceEventId={eventId}/>);
+  const button=await screen.findByRole('button',{name:'장애 증거 정정 요청'});
+  await userEvent.click(button);
+  await userEvent.click(button);
+  expect(button).not.toBeDisabled();
+  expect(count).toBe(1);
+  finish!(receipt({requestId:sent!.requestId,action:'recheck_fault',state:'published'},{status:202}));
+  await waitFor(()=>expect(button).toHaveAttribute('aria-busy','false'));
+});
+
+it('shows the server rejection for an enabled request without claiming success', async () => {
+  vi.stubGlobal('fetch',vi.fn(async (_url:string,init?:RequestInit)=>init?.method==='POST'
+    ? Response.json({error:'현재 실행은 재검토 대상이 아닙니다.'},{status:409})
+    : receipt({...snapshot,availableActions:[]})));
+  render(<HoldActions sourceEventId={eventId}/>);
+  await userEvent.click(await screen.findByRole('button',{name:'장애 증거 정정 요청'}));
+  expect(await screen.findByRole('alert')).toHaveTextContent('HOLD 상태가 바뀌었거나 이미 요청이 진행 중입니다.');
+  expect(screen.queryByText('요청 접수')).not.toBeInTheDocument();
 });

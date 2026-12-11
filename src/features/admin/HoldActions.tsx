@@ -45,7 +45,7 @@ const EVIDENCE: Record<string, string> = {
   fault_classification: '장애 분류',
 };
 
-// Historical reasons determine which control to preview. Only the live API can enable it.
+// History chooses the control; the server validates every submitted request.
 function previewAction(reason: string): HoldAction | undefined {
   switch (reason) {
     case 'old_placement_mismatch':
@@ -123,7 +123,6 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
   const external = (!confirmed || confirmed.state === 'HOLD') ? (vpn ? VPN_HOLD_GUIDANCE : externalHoldGuidance(confirmed?.reasonCode || historyReason)) : undefined;
   const repairControl = external?.recheck;
   const confirmations = confirmationDraft?.version === version ? confirmationDraft.values : [];
-  const verified = !repairControl || repairControl.confirmations.every(value => confirmations.includes(value));
   const actions = confirmed?.state === 'HOLD'
     ? confirmed.availableActions : [];
   const suggestedAction = previewAction(confirmed?.reasonCode || historyReason);
@@ -132,13 +131,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
     : loadError ? `현재 HOLD 여부 미확인 · ${loadError}`
     : !confirmed ? '현재 복구 상태를 확인하는 중입니다.'
     : confirmed.state !== 'HOLD' ? '현재 보류 중인 사건에만 조치를 요청할 수 있습니다.'
-    : '최신 상태 반영 또는 재조회 허용 조건을 기다리고 있습니다. 최신 상태를 다시 조회해 주세요.';
-
-  function actionLocked(action: HoldAction) {
-    return latest?.state === 'published' ||
-      (latest?.state === 'completed' && !latest.retryable) ||
-      (latest?.state === 'accepted' && (action === 'recheck_after_repair' || action === 'recheck_vpn'));
-  }
+    : '요청하면 서버가 현재 상태와 요청 가능 여부를 검증합니다.';
 
   function reload() {
     setChecking(true);
@@ -146,26 +139,26 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
   }
 
   async function submit(action: HoldAction) {
-    if (!sourceEventId || !status || checking || post.current || !actions.includes(action) || actionLocked(action) ||
-      (action === 'recheck_after_repair' && (!note.trim() || !verified))) return;
-    const previous = retry.current;
-    const canRetry = (latest?.state !== 'completed' && latest?.state !== 'expired') && previous?.action === action && previous.generation === status.generation &&
-      previous.stateVersion === status.stateVersion && previous.holdRecordedAt === status.holdRecordedAt && previous.reasonCode === status.reasonCode;
-    const pendingPublish = action === 'recheck_fault' && latest?.action === action && latest.state === 'accepted';
+    if (post.current) return;
+    if (!sourceEventId) { setSendError('복구 ID가 없어 요청할 수 없습니다.'); return; }
     const abort = new AbortController();
     post.current = abort;
     setSending(true);
     setSendError('');
-
     try {
+    const current = confirmed ?? await getCurrentHold(sourceEventId, abort.signal);
+    const previous = retry.current;
+    const canRetry = (!latest || latest.state === 'accepted' || latest.state === 'published') && previous?.action === action && previous.generation === current.generation &&
+      previous.stateVersion === current.stateVersion && previous.holdRecordedAt === current.holdRecordedAt && previous.reasonCode === current.reasonCode;
+    const pendingPublish = action === 'recheck_fault' && latest?.action === action && latest.state === 'accepted';
       const request: HoldActionRequest = canRetry ? previous : {
         requestId: pendingPublish ? latest.requestId : crypto.randomUUID(),
         action,
-        ...(status.stateVersion ? { stateVersion: status.stateVersion } : {}),
-        generation: status.generation,
-        reasonCode: status.reasonCode,
-        holdRecordedAt: status.holdRecordedAt,
-        ...(action === 'recheck_vpn' ? { note: '관리자 화면에서 VPN 현재 상태 재확인 요청' } : action === 'recheck_after_repair' ? { note: repairControl ? `[운영자 확인] ${confirmations.join(' / ')}\n[검증 내용] ${note.trim()}` : note.trim() } : {}),
+        ...(current.stateVersion ? { stateVersion: current.stateVersion } : {}),
+        generation: current.generation,
+        reasonCode: current.reasonCode,
+        holdRecordedAt: current.holdRecordedAt,
+        ...(action === 'recheck_vpn' ? { note: '관리자 화면에서 VPN 현재 상태 재확인 요청' } : action === 'recheck_after_repair' ? { note: note.trim() ? `[운영자 확인] ${confirmations.join(' / ') || '확인 항목 미선택'}\n[검증 내용] ${note.trim()}` : '운영자 화면에서 현재 상태 재검토 요청. 수정·검증 내용 미입력.' } : {}),
       };
       retry.current = request;
       const response = await postHoldRequest(sourceEventId, request, abort.signal);
@@ -173,13 +166,12 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
       if (action === 'recheck_vpn') {
         vpnPublished.current = {
           source: sourceEventId, status: response,
-          generation: status.generation, recordedAt: status.holdRecordedAt, reason: status.reasonCode,
+          generation: current.generation, recordedAt: current.holdRecordedAt, reason: current.reasonCode,
         };
         if (vpnTimer.current) clearTimeout(vpnTimer.current);
         vpnTimer.current = setTimeout(() => { vpnPublished.current = null; reload(); }, 900_000);
       }
-      setStatus(current => current && { ...current, latestRequest: response });
-      retry.current = null;
+      setStatus({ ...current, latestRequest: response });
       setNoteDraft(null);
       setConfirmationDraft(null);
       reload();
@@ -201,7 +193,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
       <VStack gap={3}>
         <div className="admin-hold-controls-header">
           <div className="admin-hold-title"><Heading level={3}>현재 복구 상태</Heading>{confirmed&&<Badge variant={confirmed.state === 'HOLD' ? 'warning' : 'neutral'} label={confirmed.state === 'HOLD' ? 'HOLD' : `현재 상태 · ${confirmed.state}`} />}</div>
-          <button type="button" className="admin-hold-query-button" aria-label="최신 상태 조회" title="최신 상태 조회" aria-disabled={!sourceEventId || checking || sending} disabled={!sourceEventId || checking || sending} onClick={reload}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" /></svg></button>
+          <button type="button" className="incident-refresh" aria-label="최신 상태 조회" title="최신 상태 조회" aria-disabled={!sourceEventId || checking || sending} disabled={!sourceEventId || checking || sending} onClick={reload}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" /></svg></button>
         </div>
         {confirmed ? <>
           <dl className="admin-hold-live-facts">
@@ -214,7 +206,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
           </dl>
           {['operation_error', 'api_attempts_exhausted'].includes(confirmed.reasonCode) && <OperationErrorDetails error={confirmed.operationError}/>}
           {!external && actions.length === 0 && visibleActions.length === 0 && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}
-        </> : <Text color="secondary">{visibleActions.length ? '최신 상태를 확인한 후 요청 가능 여부를 표시합니다.' : unavailableReason}</Text>}
+        </> : <Text color="secondary">{visibleActions.length ? '요청 시 최신 상태를 확인합니다.' : unavailableReason}</Text>}
       </VStack>
       {!confirmed && loadError && <a href="/login">운영자 로그인</a>}
     </section>
@@ -232,24 +224,23 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
           const currentAction = action === 'recheck_after_repair' && repairControl ? repairControl : HOLD_ACTIONS[action];
           const allowed = actions.includes(action);
           const repair = action === 'recheck_after_repair';
-          const locked = actionLocked(action);
           const pendingPublish = allowed && action === 'recheck_fault' && latest?.action === action && latest.state === 'accepted';
           return <div className="admin-hold-action" key={action}>
             <Text>{currentAction.description}</Text>
-            {repair && allowed && repairControl && <fieldset className="admin-hold-repair-confirmations">
+            {repair && repairControl && <fieldset className="admin-hold-repair-confirmations">
               <legend>운영자 확인</legend>
               {repairControl.confirmations.map(value => <label key={value}>
-                <input type="checkbox" checked={confirmations.includes(value)} disabled={sending || locked}
+                <input type="checkbox" checked={confirmations.includes(value)}
                   onChange={event => setConfirmationDraft({ version, values: event.target.checked ? [...confirmations, value] : confirmations.filter(item => item !== value) })} />
                 <span>{value}</span>
               </label>)}
             </fieldset>}
-            {repair && allowed && <label className="admin-hold-note">
+            {repair && <label className="admin-hold-note">
               <span className="admin-visually-hidden">수정·검증 내용</span>
               <textarea value={note} onChange={event => setNoteDraft({ version, text: event.target.value })}
-                maxLength={250} rows={3} disabled={sending || locked} placeholder={repairControl?.placeholder || '수정·검증 결과를 입력해 주세요'} />
+                maxLength={250} rows={3} placeholder={repairControl?.placeholder || '수정·검증 결과를 입력해 주세요'} />
             </label>}
-            <div className="admin-hold-action-footer"><button type="button" className="admin-hold-request-button" aria-disabled={!allowed || checking || sending || locked || (repair && (!note.trim() || !verified))} disabled={!allowed || checking || sending || locked || (repair && (!note.trim() || !verified))} onClick={() => void submit(action)}>{pendingPublish ? '같은 요청 다시 전송' : latest?.state === 'completed' && latest.retryable && latest.action === action ? '증거 재조회 다시 요청' : currentAction.label}</button></div>
+            <div className="admin-hold-action-footer"><button type="button" className="admin-hold-request-button" aria-busy={sending} onClick={() => void submit(action)}>{pendingPublish ? '같은 요청 다시 전송' : latest?.state === 'completed' && latest.retryable && latest.action === action ? '증거 재조회 다시 요청' : currentAction.label}</button></div>
             {!allowed && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}
           </div>;
         })}
