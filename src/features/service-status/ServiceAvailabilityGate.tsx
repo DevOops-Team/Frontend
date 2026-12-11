@@ -78,7 +78,6 @@ function ProtectedScreen({ children }: { children: ReactNode }) {
         <div className="vpn-service-actions">
           <button type="button" onClick={() => navigate(PATHS.home)}>메인으로</button>
           <button type="button" disabled={loading} onClick={() => { void check(); }}>{loading ? '확인 중…' : '상태 다시 확인'}</button>
-          <button type="button" onClick={() => navigate(PATHS.login)}>관리자 로그인</button>
         </div>
       </section>
     </dialog>
