@@ -17,7 +17,7 @@
 .vpn-service-toast .vpn-service-note { color: #b9c1ce; font-size: 12px; }
 .vpn-service-indicator { position: absolute; right: 24px; top: 29px; width: 8px; height: 8px; border-radius: 50%; background: #fbbf24; }
 .vpn-service-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.vpn-service-actions button { border: 1px solid #64748b; border-radius: 8px; padding: 9px 12px; background: #252c38; color: #f8fafc; font: inherit; font-size: 13px; cursor: pointer; }
+.vpn-service-actions button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #64748b; border-radius: 8px; padding: 9px 12px; background: #252c38; color: #f8fafc; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .vpn-service-actions button:first-child { background: #f8fafc; color: #181c25; border-color: #f8fafc; }
 .vpn-service-actions button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
 .vpn-service-actions button:disabled { opacity: .55; cursor: wait; }

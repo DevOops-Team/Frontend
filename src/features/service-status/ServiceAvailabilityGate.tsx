@@ -23,7 +23,6 @@ function ProtectedScreen({ children }: { children: ReactNode }) {
   const { account } = useLandingSession();
   const [status, setStatus] = useState<ServiceStatus | null>(null);
   const [error, setError] = useState(false);
-  const [loading, setLoading] = useState(true);
   const request = useRef<AbortController | null>(null);
   const live = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -32,7 +31,6 @@ function ProtectedScreen({ children }: { children: ReactNode }) {
     request.current?.abort();
     const abort = new AbortController();
     request.current = abort;
-    setLoading(true);
     try {
       const response = await fetch('/api/service-status', { cache: 'no-store', credentials: 'same-origin', signal: abort.signal });
       if (!response.ok) throw new Error('unavailable');
@@ -40,8 +38,6 @@ function ProtectedScreen({ children }: { children: ReactNode }) {
       if (live.current && !abort.signal.aborted) { setStatus(next); setError(false); }
     } catch {
       if (live.current && !abort.signal.aborted) setError(true);
-    } finally {
-      if (live.current && !abort.signal.aborted) setLoading(false);
     }
   }, []);
   useEffect(() => {
@@ -76,8 +72,7 @@ function ProtectedScreen({ children }: { children: ReactNode }) {
         {status?.blocked && (error || !status.projectionFresh) && <p className="vpn-service-note">상태 갱신이 지연되고 있어 차단을 유지합니다.</p>}
         <p className="vpn-service-note">메인 페이지는 이용할 수 있습니다. 복구가 확인되면 이 화면은 자동으로 열립니다.</p>
         <div className="vpn-service-actions">
-          <button type="button" onClick={() => navigate(PATHS.home)}>메인으로</button>
-          <button type="button" disabled={loading} onClick={() => { void check(); }}>{loading ? '확인 중…' : '상태 다시 확인'}</button>
+          <button type="button" onClick={() => navigate(PATHS.home)}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7M5 12h14" /></svg>메인으로</button>
         </div>
       </section>
     </dialog>
