@@ -134,7 +134,7 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
     <Heading level={3}>노드별 GPU와 작업</Heading>
     {snapshot.nodes.length===0?<Text>등록된 GPU 노드가 없습니다.</Text>:<div className="incident-table-wrap admin-table-wrap" role="region" aria-label="EKS 노드 GPU 현황" tabIndex={0}>
      <table className="incident-table admin-table gpu-table"><caption>요청량과 미할당 수는 참고 값이며, GPU init·sidecar 예약을 확인할 수 없으면 미확인으로 표시합니다.</caption>
-      <thead><tr>{['노드','상태','GPU 모델','총량 / 할당 가능','요청 / 미할당','GPU 요청 Pod·작업'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+      <thead><tr>{['노드','상태','GPU 모델','총량 / 할당 가능','요청 / 미할당','GPU 요청 Pod·작업','상세'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
       <tbody>{snapshot.nodes.map(node=><tr key={node.name}>
        <th scope="row">{node.name}</th>
        <td><div className="admin-node-badges">
@@ -146,7 +146,9 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
        <td>{node.pods.length===0?'없음':<ul>{node.pods.map(pod=><li key={`${pod.namespace}/${pod.name}`}>
         <code>{pod.namespace}/{pod.name}{pod.jobId&&` · ${pod.jobId}`}</code>
         <div className="admin-table-secondary">컨테이너 요청 {pod.requested}개 · {pod.phase||'상태 미확인'}{pod.generation&&` · 세대 ${pod.generation}`}{!pod.jobId&&' · 작업 ID 미확인'}</div>
-        {pod.jobId&&<button type="button" className="incident-event-action gpu-history-action" onClick={()=>onOpenJob?.({...pod,cluster:snapshot.cluster})}>학습·복구 이력 보기</button>}
+       </li>)}</ul>}</td>
+       <td className="gpu-detail-cell">{node.pods.length===0?'—':<ul>{node.pods.map(pod=><li key={`${pod.namespace}/${pod.name}`}>
+        {pod.jobId?<button type="button" className="incident-event-action gpu-history-action" onClick={()=>onOpenJob?.({...pod,cluster:snapshot.cluster})}>학습·복구 이력 보기</button>:<span className="admin-table-secondary">작업 ID 미확인</span>}
        </li>)}</ul>}</td>
       </tr>)}</tbody>
      </table>
