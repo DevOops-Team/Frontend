@@ -1,6 +1,7 @@
 import type { IncidentEvent } from '../incidents/types';
 
 export function IncidentRawDetails({event}:{event:IncidentEvent}) {
+ if (['operation_error', 'api_attempts_exhausted'].includes((event.reason || '').toLowerCase())) return null;
  if(event.rawStatus==='unavailable')return null;
  if(event.raw===undefined && event.initDetail===undefined && !event.initReason)return null;
  return <details className="admin-hold-raw"><summary>원본 raw · init 오류 상세</summary>

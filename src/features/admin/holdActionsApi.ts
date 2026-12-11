@@ -28,7 +28,15 @@ export interface HoldRequestStatus {
   retryable?: boolean;
 }
 
+export interface OperationError {
+  schemaVersion: number; recordedAt: number; stage: string; stageLabel: string;
+  exceptionType: string; message: string; httpStatus?: number; serviceErrorCode?: string;
+  callPath?: ErrorLocation[]; failureLocation?: ErrorLocation;
+}
+export interface ErrorLocation { file: string; function: string; line: number }
+
 export interface CurrentHold {
+ operationError?: OperationError;
   initFailureCode?: string;
   serviceInterruption?: { kind: 'vpn'; blocked: boolean };
   vpnRecheck?: { requestId: string; pending: boolean; expiresAt: number; resultCode?: string };

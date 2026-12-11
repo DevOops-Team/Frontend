@@ -1,3 +1,4 @@
+import { OperationErrorDetails } from './OperationErrorDetails';
 import { useEffect, useRef, useState } from 'react';
 import { externalHoldGuidance, VPN_HOLD_GUIDANCE } from './holdGuidance';
 import { holdReasonLabel, heldReasonText } from '../incidents/hold';
@@ -211,6 +212,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
             {confirmed.observedAt && <div className="admin-hold-full"><dt>상태 확인 시각</dt><dd>{formatDateTime(confirmed.observedAt)}{confirmed.projectionFresh === false && ' · 갱신 대기'}</dd></div>}
             {confirmed.lastCheck && <div className="admin-hold-full"><dt>마지막 확인</dt><dd>{confirmed.lastCheck}</dd></div>}
           </dl>
+          {['operation_error', 'api_attempts_exhausted'].includes(confirmed.reasonCode) && <OperationErrorDetails error={confirmed.operationError}/>}
           {!external && actions.length === 0 && visibleActions.length === 0 && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}
         </> : <Text color="secondary">{visibleActions.length ? '최신 상태를 확인한 후 요청 가능 여부를 표시합니다.' : unavailableReason}</Text>}
       </VStack>
