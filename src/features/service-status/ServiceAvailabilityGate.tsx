@@ -70,7 +70,7 @@ function ProtectedScreen({ children }: { children: ReactNode }) {
         <h2 id="vpn-service-title">{status?.blocked ? '학습 서비스 복구 중' : '서비스 상태 확인'}</h2>
         <p id="vpn-service-message" role="status">{message}</p>
         {status?.blocked && (error || !status.projectionFresh) && <p className="vpn-service-note">상태 갱신이 지연되고 있어 차단을 유지합니다.</p>}
-        <p className="vpn-service-note">메인 페이지는 이용할 수 있습니다. 복구가 확인되면 이 화면은 자동으로 열립니다.</p>
+        <p className="vpn-service-note">메인 페이지는 이용할 수 있습니다.</p>
         <div className="vpn-service-actions">
           <button type="button" onClick={() => navigate(PATHS.home)}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7M5 12h14" /></svg>메인으로</button>
         </div>
