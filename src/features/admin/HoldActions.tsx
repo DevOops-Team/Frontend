@@ -202,12 +202,10 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
           <button type="button" className="admin-hold-query-button" aria-label="최신 상태 조회" title="최신 상태 조회" aria-disabled={!sourceEventId || checking || sending} disabled={!sourceEventId || checking || sending} onClick={reload}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" /></svg></button>
         </div>
         {confirmed ? <>
-          <div className="admin-hold-controls-header">
-            <Text type="supporting">원래 세대 {confirmed.generation || '미확인'}</Text>
-          </div>
           <dl className="admin-hold-live-facts">
             <div><dt>현재 단계</dt><dd>{confirmed.stage || '단계 미기록'}</dd></div>
-            {confirmed.reasonCode && <div><dt>현재 사유</dt><dd>{confirmed.state === 'HOLD' ? heldReasonText(holdReasonLabel(vpn && confirmed.reasonCode === 'collector_unhealthy' ? 'vpn_management_path_down' : confirmed.reasonCode, confirmed.stage, confirmed.initFailureCode) || confirmed.reasonCode) : holdReasonLabel(confirmed.reasonCode, confirmed.stage, confirmed.initFailureCode) || confirmed.reasonCode}</dd></div>}
+            <div><dt>이전 세대</dt><dd>{confirmed.generation ? `세대 ${confirmed.generation}` : '세대 미확인'}</dd></div>
+            {confirmed.reasonCode && <div className="admin-hold-full"><dt>현재 사유</dt><dd>{confirmed.state === 'HOLD' ? heldReasonText(holdReasonLabel(vpn && confirmed.reasonCode === 'collector_unhealthy' ? 'vpn_management_path_down' : confirmed.reasonCode, confirmed.stage, confirmed.initFailureCode) || confirmed.reasonCode) : holdReasonLabel(confirmed.reasonCode, confirmed.stage, confirmed.initFailureCode) || confirmed.reasonCode}</dd></div>}
             {confirmed.blockingEvidence && <div className="admin-hold-full"><dt>확인할 증거</dt><dd>{Object.hasOwn(EVIDENCE, confirmed.blockingEvidence) ? EVIDENCE[confirmed.blockingEvidence] : confirmed.blockingEvidence}</dd></div>}
             {confirmed.observedAt && <div className="admin-hold-full"><dt>상태 확인 시각</dt><dd>{formatDateTime(confirmed.observedAt)}{confirmed.projectionFresh === false && ' · 갱신 대기'}</dd></div>}
             {confirmed.lastCheck && <div className="admin-hold-full"><dt>마지막 확인</dt><dd>{confirmed.lastCheck}</dd></div>}
