@@ -109,3 +109,16 @@ it('shows execution_inactive as a finished query without implying resume', async
   expect(screen.getByRole('button',{name:'VPN 상태 재확인'})).toHaveAttribute('aria-disabled','true');
   expect(screen.getByText('현재 HOLD')).toBeInTheDocument();
 });
+
+it('shows VPN outage as the current reason only for an explicit VPN snapshot', async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json(state)));
+ render(<HoldActions sourceEventId={id} />);
+ expect(await screen.findByText('VPN 연결 단절로 인해 복구 작업 보류')).toBeInTheDocument();
+ expect(screen.queryByText('모니터링 수집 상태 확인 불가로 인해 복구 작업 보류')).not.toBeInTheDocument();
+});
+it('keeps a collector-only snapshot generic', async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({...state,serviceInterruption:undefined,availableActions:[]})));
+ render(<HoldActions sourceEventId={id} />);
+ expect(await screen.findByText('모니터링 수집 상태 확인 불가로 인해 복구 작업 보류')).toBeInTheDocument();
+ expect(screen.queryByText('VPN 연결 단절로 인해 복구 작업 보류')).not.toBeInTheDocument();
+});

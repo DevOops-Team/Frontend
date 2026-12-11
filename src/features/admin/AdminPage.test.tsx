@@ -35,10 +35,20 @@ it('opens the current EKS GPU Pod job flow inside Admin without going to Trainin
  const gpu={cluster:'eks-a',clusters:['eks-a','eks-b'],inventoryStatus:'ok',observedAt:new Date().toISOString(),metricsStatus:'no_data',nodes:[{name:'gpu-node',ready:true,readyKnown:true,unschedulable:false,registered:true,product:'T4',capacity:2,allocatable:2,requested:1,unallocated:1,requestsKnown:true,pods:[{namespace:'training',name:'trainer-0',jobId:'abc123',generation:'2',phase:'Running',requested:1}]}],devices:[]};
  const mock=vi.fn(async(url:string)=>new Response(JSON.stringify(url.startsWith('/api/admin/gpus')?gpu:{items:url.includes('jobId=abc123')?[{id:'flow',type:'recovery.completed',origin:'platform',time:'2026-12-04T00:00:00Z',jobId:'abc123',generation:2,message:'actual recovery flow'}]:[],nextCursor:null})));
  vi.stubGlobal('fetch',mock);render(<AdminPage />);
- await userEvent.click(await screen.findByRole('button',{name:'training/trainer-0 · abc123 흐름 보기'}));
- expect(await screen.findByRole('heading',{name:'abc123 작업 전체 흐름'})).toBeInTheDocument();
+ await userEvent.click(await screen.findByRole('button',{name:'학습·복구 이력 보기'}));
+ expect(await screen.findByRole('heading',{name:'abc123 작업 흐름 상세'})).toBeInTheDocument();
+ expect(screen.queryByRole('heading',{name:'abc123 작업 전체 흐름'})).not.toBeInTheDocument();
  expect(await screen.findByText('복구 완료')).toBeInTheDocument();
  expect(screen.getByRole('dialog')).toBeInTheDocument();
+ const flow=within(screen.getByRole('dialog'));
+ expect(flow.getByRole('combobox',{name:'사건'})).toBeInTheDocument();
+ expect(flow.getByRole('combobox',{name:'결과'})).toBeInTheDocument();
+ expect(flow.getByRole('combobox',{name:'위치'})).toBeInTheDocument();
+ expect(flow.getByRole('textbox',{name:'작업 ID 필터'})).toBeInTheDocument();
+ await userEvent.selectOptions(flow.getByRole('combobox',{name:'결과'}),'보류');
+ expect(flow.queryByText('복구 완료')).not.toBeInTheDocument();
+ await userEvent.selectOptions(flow.getByRole('combobox',{name:'결과'}),'');
+ expect(flow.getByText('복구 완료')).toBeInTheDocument();
  expect(screen.getByText(/eks-a.*세대 2/)).toBeInTheDocument();
  expect(mock.mock.calls.some(([url])=>url.includes('/api/admin/incidents?jobId=abc123&includeLifecycle=true'))).toBe(true);
  expect(screen.queryByRole('link',{name:'abc123'})).not.toBeInTheDocument();
@@ -77,7 +87,7 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
  expect(within(screen.getByRole('table',{name:'전체 장애·복구 사건'})).queryByText('장애 감지')).not.toBeInTheDocument();
  expect(screen.getByText(/불러온 범위에 선택한 조건과 일치하는 사건이 없습니다/)).toBeInTheDocument();
  await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
- expect(await screen.findByText('단계 마감 초과')).toBeInTheDocument();
+ expect(await screen.findByText('새 JobSet 제출 단계의 복구 확인 정보 부족으로 인해 복구 작업 보류')).toBeInTheDocument();
  await user.click(screen.getByRole('button',{name:'abc123 상세 조치'}));
 
  expect(await screen.findByText(/현재 HOLD 여부 미확인/)).toBeInTheDocument();

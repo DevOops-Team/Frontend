@@ -11,7 +11,7 @@ import { IncidentTable } from './IncidentTable';
 import type { IncidentEvent } from './types';
 
 interface Page { items: IncidentEvent[]; nextCursor: string | null }
-interface Props extends IncidentRangeFilter { admin?: boolean; eventFilter?: string; resultFilter?: string; jobId?: string; origin?: string; recoveryId?: string; includeLifecycle?: boolean; timeline?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
+interface Props extends IncidentRangeFilter { admin?: boolean; eventFilter?: string; resultFilter?: string; jobId?: string; origin?: string; recoveryId?: string; jobFilter?: string; includeLifecycle?: boolean; timeline?: boolean; hideTitle?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
 
 
 async function readPage(url: string, signal: AbortSignal): Promise<Page> {
@@ -33,13 +33,13 @@ export function IncidentFeed(props: Props) {
  const feed = <Feed key={url} {...props} url={url} />;
  if (!props.filters) return feed;
  return <div className="incident-feed"><VStack gap={3}>
-  <Heading level={2}>{props.title}</Heading>
+  {!props.hideTitle&&<Heading level={2}>{props.title}</Heading>}
   {props.filters}
   {feed}
  </VStack></div>;
 }
 
-function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,jobId,includeLifecycle,timeline,title,filters,onSelect,url}: Props & {url:string}) {
+function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,jobId,jobFilter,includeLifecycle,timeline,hideTitle,title,filters,onSelect,url}: Props & {url:string}) {
  const [page,setPage] = useState<Page | null>(null);
  const [error,setError] = useState('');
  const [busy,setBusy] = useState(true);
@@ -70,12 +70,12 @@ function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,job
  }
  // Defence against stale/misconfigured servers: training renders only the classifier's explicit app/refuse contract.
  const items=(page?.items??[]).filter(e=>admin ? true : (e.jobId===jobId&&e.origin==='user'&&e.topic==='gpu.fault'&&e.type==='fault.detected'&&e.category==='app'&&e.suggestedAction==='refuse'));
- const range={locationFilter,timeFrom,timeTo};
+ const range={locationFilter,timeFrom,timeTo,jobFilter};
  const rangeError=incidentRangeError(range);
  const matchingItems=items.filter(event=>matchesIncident(event,eventFilter,resultFilter,range));
  const ordered=(includeLifecycle||timeline)?[...items].reverse():items;
  const content = <VStack gap={3}>
-  <HStack vAlign="center" gap={3}><StackItem size="fill">{!filters&&<Heading level={2}>{title}</Heading>}</StackItem>
+  <HStack vAlign="center" gap={3}><StackItem size="fill">{!filters&&!hideTitle&&<Heading level={2}>{title}</Heading>}</StackItem>
    <button type="button" className="incident-refresh" aria-label={`${title} 새로고침`} title="새로고침"
     onClick={()=>{controller.current?.abort();expanded.current=false;setViewingHistory(false);setBusy(true);setRefresh(n=>n+1);}}>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -87,7 +87,7 @@ function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,job
   {!page&&busy&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
   {rangeError&&<p role="alert">{rangeError}</p>}
   {admin&&!rangeError&&ordered.length>0&&<IncidentTable events={ordered} title={title}
-    includeLifecycle={includeLifecycle} eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} onSelect={onSelect} />}
+    includeLifecycle={includeLifecycle} eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} jobFilter={jobFilter} onSelect={onSelect} />}
   {page&&!rangeError&&matchingItems.length===0&&<Text color="secondary">{admin
     ? page.nextCursor ? '불러온 범위에 선택한 조건과 일치하는 사건이 없습니다. 이전 기록을 더 볼 수 있습니다.'
       : eventFilter||resultFilter||locationFilter||timeFrom||timeTo ? '선택한 조건과 일치하는 사건이 없습니다.' : '해당하는 장애·복구 기록이 없습니다.'
@@ -96,5 +96,5 @@ function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,job
   {page?.nextCursor&&<Button label="이전 기록 더 보기" variant="secondary" isDisabled={busy} onClick={()=>{void more();}} />}
   {viewingHistory&&<Text type="supporting">이전 기록을 보는 동안 자동 갱신을 멈춥니다. 새로고침하면 최신 기록으로 돌아갑니다.</Text>}
  </VStack>;
- return filters ? content : admin ? <div className="incident-feed">{content}</div> : <Card padding={5}>{content}</Card>;
+ return filters || hideTitle ? content : admin ? <div className="incident-feed">{content}</div> : <Card padding={5}>{content}</Card>;
 }

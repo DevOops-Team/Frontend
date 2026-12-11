@@ -1,4 +1,7 @@
 export interface IncidentEvent {
+ raw?: unknown; initDetail?: unknown; initReason?: string; rawStatus?: string; rawSourceEventId?: string;
+ initFailureCode?: string;
+ vpnIncident?: boolean;
  topic:string; suggestedAction:string;
  id: string; type: string; time: string; jobId?: string; generation: number | null;
  cluster: string; node: string; source: string; class: string;

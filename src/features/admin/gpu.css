@@ -4,7 +4,7 @@
   min-inline-size: 0;
 }
 
-.admin-dashboard { gap: 1.5rem; }
+.admin-dashboard { gap: 1.5rem; padding-block: 2rem; }
 .admin-section { gap: 1rem; }
 .admin-details:empty { display: none; }
 
@@ -154,7 +154,7 @@
 
 .admin-gpu-ring {
   --gpu-ring-width: clamp(.875rem, 1.4vw, 1.125rem);
-  --gpu-ring-color: var(--color-accent, #355ecb);
+  --gpu-ring-color: light-dark(#ea580c, #fb923c);
   position: relative;
   display: grid;
   place-items: center;
@@ -164,15 +164,15 @@
 }
 
 .admin-gpu-ring[data-tone="allocatable"] {
-  --gpu-ring-color: color-mix(in srgb, var(--color-accent, #355ecb) 65%, light-dark(#8039bd, #c48af1));
+  --gpu-ring-color: light-dark(#16a34a, #4ade80);
 }
 
 .admin-gpu-ring[data-tone="requested"] {
-  --gpu-ring-color: light-dark(#087e87, #48bfc6);
+  --gpu-ring-color: light-dark(#db2777, #f472b6);
 }
 
 .admin-gpu-ring[data-tone="unallocated"] {
-  --gpu-ring-color: light-dark(#317768, #6ac6aa);
+  --gpu-ring-color: light-dark(#eab308, #facc15);
 }
 
 .admin-gpu-ring::before {
@@ -251,7 +251,7 @@
 }
 
 @media (max-width: 40rem) {
-  .admin-dashboard { gap: 1rem; }
+  .admin-dashboard { gap: 1rem; padding-block: 1.5rem; }
   .admin-section-header { align-items: start; }
   .admin-gpu-controls { inline-size: 100%; justify-content: space-between; }
 }
@@ -531,3 +531,17 @@
 .admin-incident-job-search svg { position: absolute; inset-inline-end: .75rem; inset-block-start: 50%; transform: translateY(-50%); pointer-events: none; }
 
 .admin-incident-filter-layout label { cursor: default; }
+
+.gpu-table td.gpu-count-cell { text-align: center; }
+.gpu-history-action {
+  margin-block-start: .75rem;
+  inline-size: auto;
+  background: #fff;
+  color: #000;
+  border-color: #000;
+}
+.gpu-history-action:hover { background: #f3f3f3; }
+.admin-incident-table tr > :first-child { min-inline-size: 10rem; }
+.admin-incident-table tbody th[scope="row"] code { white-space: nowrap; }
+.admin-incident-table tr > :nth-child(2) { min-inline-size: 9rem; }
+.admin-incident-table tr > :nth-child(6) { inline-size: 7rem; min-inline-size: 7rem; }
