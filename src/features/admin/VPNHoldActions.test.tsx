@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HoldActions } from './HoldActions';
@@ -37,7 +37,7 @@ it('uses the existing HOLD API with the original generation and audit note', asy
   await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
   await user.click(button);
   expect(requests).toHaveLength(1);
-  expect(screen.getByText('현재 HOLD')).toBeInTheDocument();
+  expect(within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).getByText('HOLD')).toBeInTheDocument();
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
 });
 
@@ -82,14 +82,14 @@ it('describes published normalization as evidence, keeping current HOLD visible'
   })));
   render(<HoldActions sourceEventId={id} />);
   expect(await screen.findByText('정상화 근거가 발행됐습니다. 종료·재개 조건은 복구 컨트롤러가 확인합니다.')).toBeInTheDocument();
-  expect(screen.getByText('현재 HOLD')).toBeInTheDocument();
+  expect(within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).getByText('HOLD')).toBeInTheDocument();
   expect(screen.getByRole('button', {name:'VPN 상태 재확인'})).toHaveAttribute('aria-disabled','true');
 });
 
 it('does not enable a VPN button from historical reason text alone', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({...state, serviceInterruption:undefined, availableActions:[]})));
   render(<HoldActions sourceEventId={id} historyReason="collector_unhealthy" />);
-  await screen.findByText('현재 HOLD');
+  await within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).findByText('HOLD');
   expect(screen.queryByRole('button', {name:'VPN 상태 재확인'})).not.toBeInTheDocument();
 });
 
@@ -107,7 +107,7 @@ it('shows execution_inactive as a finished query without implying resume', async
   render(<HoldActions sourceEventId={id} />);
   expect(await screen.findByText('이미 종료·취소되었거나 새 실행으로 바뀐 작업입니다.')).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'VPN 상태 재확인'})).toHaveAttribute('aria-disabled','true');
-  expect(screen.getByText('현재 HOLD')).toBeInTheDocument();
+  expect(within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).getByText('HOLD')).toBeInTheDocument();
 });
 
 it('shows VPN outage as the current reason only for an explicit VPN snapshot', async()=>{

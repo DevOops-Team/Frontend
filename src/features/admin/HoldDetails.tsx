@@ -1,7 +1,5 @@
 import { IncidentRawDetails } from './IncidentRawDetails';
-import { useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
-import { Button } from '@astryxdesign/core/Button';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { Layout, LayoutContent, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
@@ -13,12 +11,7 @@ import { formatDateTime } from '../training/lib/format';
 
 export function HoldDetails({ event, onClose }: { event: IncidentEvent; onClose: () => void }) {
  const hold=describeHold(event);
- const [copyStatus,setCopyStatus]=useState('');
  const setOpen=(open:boolean)=>{if(!open)onClose();};
- async function copy(label:string,value:string) {
-  try { await navigator.clipboard.writeText(value);setCopyStatus(label+' 복사 완료'); }
-  catch { setCopyStatus('복사할 수 없습니다. 표시된 값을 선택해 복사해 주세요.'); }
- }
  return <Dialog purpose="info" isOpen onOpenChange={setOpen} width={1120}>
   <Layout header={<DialogHeader title="HOLD 사건 상세" onOpenChange={setOpen}/>}
    content={<LayoutContent><div className="admin-hold-detail">
@@ -49,16 +42,15 @@ export function HoldDetails({ event, onClose }: { event: IncidentEvent; onClose:
        <VStack gap={3}>
         <Heading level={3}>사건 식별자·원본 기록</Heading>
         <dl className="admin-hold-identifiers">
-         <dt>이벤트 ID</dt><dd className="admin-hold-copy"><code>{event.id}</code><Button label="이벤트 ID 복사" size="sm" variant="secondary" onClick={()=>void copy('이벤트 ID',event.id)}/></dd>
+         <dt>이벤트 ID</dt><dd className="admin-hold-copy"><code>{event.id}</code></dd>
          {event.recoveryId&&<><dt>복구 ID</dt><dd><code>{event.recoveryId}</code></dd></>}
         </dl>
-        <IncidentRawDetails event={event}/><details className="admin-hold-raw"><summary>원본 사유·메시지</summary>
+        <IncidentRawDetails event={event}/><section className="admin-hold-raw"><Heading level={4}>원본 사유·메시지</Heading>
          <div className="admin-hold-raw-content">
-          {event.reason&&<div><Text type="supporting">원본 사유</Text><div className="admin-hold-copy"><code>{event.reason}</code><Button label="사유 복사" size="sm" variant="secondary" onClick={()=>void copy('사유',event.reason)}/></div></div>}
+          {event.reason&&<div><Text type="supporting">원본 사유</Text><div className="admin-hold-copy"><code>{event.reason}</code></div></div>}
           {event.message&&event.message!==event.reason&&<div><Text type="supporting">원본 메시지</Text><p>{event.message}</p></div>}
          </div>
-        </details>
-        <span role="status">{copyStatus}</span>
+        </section>
        </VStack>
       </section>
      </div>

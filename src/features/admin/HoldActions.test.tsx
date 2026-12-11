@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HoldActions } from './HoldActions';
@@ -52,7 +52,7 @@ it.each([
     action, generation: snapshot.generation, reasonCode: snapshot.reasonCode, holdRecordedAt: snapshot.holdRecordedAt,
   }]);
   expect(await screen.findByText('Kafka 전송 확인 · 증거 결과 대기')).toBeInTheDocument();
-  expect(screen.getByText('현재 HOLD')).toBeInTheDocument();
+  expect(within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).getByText('HOLD')).toBeInTheDocument();
   const lockedButton = screen.getByRole('button', { name: button });
   expect(lockedButton).toHaveAttribute('aria-disabled', 'true');
   await user.click(lockedButton);
@@ -154,7 +154,7 @@ it.each([
  vi.stubGlobal('fetch',fetchMock);
  render(<HoldActions sourceEventId={eventId} historyReason={reasonCode}/>);
  await screen.findByText(title);
- await screen.findByText('현재 HOLD');
+ await within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).findByText('HOLD');
  expect(screen.queryByRole('button',{name:'수정 후 재검토 요청'})).not.toBeInTheDocument();
  expect(screen.queryByRole('button',{name:'장애 증거 정정 요청'})).not.toBeInTheDocument();
  expect(screen.queryByRole('textbox',{name:'수정·검증 내용'})).not.toBeInTheDocument();
@@ -203,7 +203,7 @@ it('does not enable a straggler recheck without live backend authorization',asyn
  vi.stubGlobal('fetch',vi.fn(async()=>receipt({...snapshot,reasonCode:'straggler_capacity_insufficient',availableActions:[]})));
  render(<HoldActions sourceEventId={eventId} historyReason="straggler_capacity_insufficient"/>);
  const button=await screen.findByRole('button',{name:'용량 확보 후 이전 재검토'});
- await screen.findByText('현재 HOLD');
+ await within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).findByText('HOLD');
  expect(button).toHaveAttribute('aria-disabled','true');
  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
 });
