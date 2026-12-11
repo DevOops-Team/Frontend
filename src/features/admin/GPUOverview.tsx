@@ -71,21 +71,21 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
  return <section className="admin-section" aria-label="EKS GPU 현황">
   <Card padding={5}><VStack gap={4}>
    <div className="admin-section-header">
-    <VStack gap={1}>
-     <Heading level={2}>EKS GPU 현황</Heading>
-     {snapshot&&<Text type="supporting">
-      조회 시각 <time dateTime={snapshot.observedAt}>{formatDateTime(snapshot.observedAt)}</time> · 15초마다 갱신
-     </Text>}
-    </VStack>
-    <div className="admin-gpu-controls">
-     {snapshot&&<Selector label="EKS 클러스터" width={160} value={snapshot.cluster} onChange={onCluster} options={(snapshot.clusters??[snapshot.cluster]).map(value=>({value,label:value}))} />}
-     <button type="button" className="incident-refresh" aria-label="GPU 현황 새로고침" title="새로고침" onClick={()=>setRefresh(n=>n+1)}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-       <path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" />
-      </svg>
-     </button>
-    </div>
+    <Heading level={2}>EKS GPU 현황</Heading>
+    <button type="button" className="incident-refresh" aria-label="GPU 현황 새로고침" title="새로고침" onClick={()=>setRefresh(n=>n+1)}>
+     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" />
+     </svg>
+    </button>
    </div>
+   {snapshot&&<VStack gap={3}>
+    <Text type="supporting">
+     조회 시각 <time dateTime={snapshot.observedAt}>{formatDateTime(snapshot.observedAt)}</time> · 15초마다 갱신
+    </Text>
+    <div className="admin-gpu-controls">
+     <Selector label="EKS 클러스터" width={160} value={snapshot.cluster} onChange={onCluster} options={(snapshot.clusters??[snapshot.cluster]).map(value=>({value,label:value}))} />
+    </div>
+   </VStack>}
    {error&&<Banner status="error" role="alert" title="GPU 현황 조회 실패" description={snapshot?`${error} 아래는 마지막으로 확인한 값입니다.`:error} />}
    {!snapshot&&!error&&<Text color="secondary">GPU 현황을 불러오는 중입니다.</Text>}
    {snapshot&&inventoryMessages[snapshot.inventoryStatus??'']&&<Text color="secondary">{inventoryMessages[snapshot.inventoryStatus??'']}</Text>}
