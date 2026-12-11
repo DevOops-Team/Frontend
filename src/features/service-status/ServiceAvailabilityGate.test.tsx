@@ -55,9 +55,8 @@ describe('VPN service screen gate', () => {
   it('automatically removes the gate once a verified healthy status is returned', async () => {
     const api = backend(); page();
     await screen.findByText(active.message);
-    await waitFor(() => expect(screen.getByRole('button', { name: '상태 다시 확인' })).toBeEnabled());
     api.status(healthy);
-    fireEvent.click(screen.getByRole('button', { name: '상태 다시 확인' }));
+    fireEvent.focus(window);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(document.querySelector('.service-gate-content')).not.toHaveAttribute('inert');
   });
@@ -66,7 +65,7 @@ describe('VPN service screen gate', () => {
     const api = backend('user', { ...active, projectionFresh: false }); page();
     await screen.findByText(/상태 갱신이 지연/);
     api.fail();
-    fireEvent.click(screen.getByRole('button', { name: '상태 다시 확인' }));
+    fireEvent.focus(window);
     await waitFor(() => expect(screen.getByRole('alertdialog')).toHaveAttribute('open'));
     expect(document.querySelector('.service-gate-content')).toHaveAttribute('inert');
   });

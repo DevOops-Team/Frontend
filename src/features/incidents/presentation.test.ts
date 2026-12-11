@@ -133,3 +133,25 @@ it.each(['recovery.held','fault.held','recovery.decided'])('keeps unrecognized H
  expect(summarize({...value,reason:'',message:'fallback_hold_message'}).reason).toBe('fallback_hold_message');
  expect(summarize({...value,reason:'',message:type}).reason).toBe('보류 사유 미기록');
 });
+
+it.each([
+ ['IGNORED','existing_recovery_linked','기존 복구에 연결됨'],
+ ['STALE','execution_generation_superseded','이전 세대 사건'],
+])('excludes resolved HOLD history from pending filter: %s', (state,reason,label) => {
+ const value={...event,type:'recovery.held',phase:'HOLD',recoveryState:'HOLD',reason:'another recovery holds job lock',
+   currentRecoveryState:state,currentRecoveryReason:reason};
+ expect(describeIncident(value).phase?.label).toBe(label);
+ expect(matchesIncident(value,'','보류')).toBe(false);
+ expect(matchesIncident(value,'',label)).toBe(true);
+ expect(RESULT_FILTER_OPTIONS.some(option=>option.value===label)).toBe(true);
+});
+it('keeps unverified lock conflicts pending',()=>{
+ const value={...event,type:'recovery.held',phase:'HOLD',recoveryState:'HOLD',reason:'another recovery holds job lock'};
+ expect(matchesIncident(value,'','보류')).toBe(true);
+ expect(describeIncident(value).reason).toContain('사건 관계 확인');
+});
+it('displays a new linked terminal decision separately from generic ignored',()=>{
+ const value={...event,phase:'IGNORED',recoveryState:'IGNORED',reason:'existing_recovery_linked'};
+ expect(matchesIncident(value,'','기존 복구에 연결됨')).toBe(true);
+ expect(matchesIncident(value,'','미실행')).toBe(false);
+});
