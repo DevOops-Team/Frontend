@@ -131,7 +131,7 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
   </VStack></Card>
   {available&&<div className="admin-section">
    <Card padding={5}><VStack gap={3}>
-    <Heading level={3}>노드별 GPU와 작업</Heading>
+    <Heading level={2}>노드별 GPU와 작업</Heading>
     {snapshot.nodes.length===0?<Text>등록된 GPU 노드가 없습니다.</Text>:<div className="incident-table-wrap admin-table-wrap" role="region" aria-label="EKS 노드 GPU 현황" tabIndex={0}>
      <table className="incident-table admin-table gpu-table"><caption>요청량과 미할당 수는 참고 값이며, GPU init·sidecar 예약을 확인할 수 없으면 미확인으로 표시합니다.</caption>
       <thead><tr>{['노드','상태','GPU 모델','총량 / 할당 가능','요청 / 미할당','GPU 요청 Pod·작업','상세'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
@@ -155,7 +155,7 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
     </div>}
    </VStack></Card>
    <Card padding={5}><VStack gap={3}>
-    <Heading level={3}>GPU 센서 현황</Heading>
+    <Heading level={2}>GPU 센서 현황</Heading>
     {telemetry[snapshot.metricsStatus]&&<Text color="secondary">{telemetry[snapshot.metricsStatus]}</Text>}
     {snapshot.devices.length>0&&<div className="incident-table-wrap admin-table-wrap" role="region" aria-label="GPU 센서 현황" tabIndex={0}>
      <table className="incident-table admin-table gpu-table"><caption>최근 120초 이내 수집한 센서 값</caption>
