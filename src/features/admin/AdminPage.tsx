@@ -68,7 +68,7 @@ export function AdminPage(){
   {gpuJob&&<Dialog purpose="info" isOpen onOpenChange={open=>{if(!open)setGPUJob(null);}} width={1200}>
    <Layout header={<DialogHeader title={`${gpuJob.jobId} 작업 흐름 상세`} onOpenChange={open=>{if(!open)setGPUJob(null);}} />} content={<LayoutContent><VStack gap={3}>
     <Text>선택한 GPU 작업: {gpuJob.cluster} · {gpuJob.namespace}/{gpuJob.name} · 세대 {gpuJob.generation||'미확인'}</Text>
-    <IncidentFeed key={`${gpuJob.cluster}/${gpuJob.jobId}`} admin jobId={gpuJob.jobId} includeLifecycle title={`${gpuJob.jobId} 작업 전체 흐름`} />
+    <IncidentFeed key={`${gpuJob.cluster}/${gpuJob.jobId}`} admin jobId={gpuJob.jobId} includeLifecycle hideTitle title={`${gpuJob.jobId} 작업 전체 흐름`} />
    </VStack></LayoutContent>} />
   </Dialog>}
   {selected?.type==='recovery.held'&&<HoldDetails key={selected.id} event={selected} onClose={()=>setSelected(null)} />}

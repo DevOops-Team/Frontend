@@ -139,10 +139,11 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
         {node.unschedulable&&<Badge variant="warning" label="배치 중지" />}
        </div></td>
        <td>{node.registered?(node.product||'모델 미확인'):'GPU 미등록'}</td>
-       <td className="admin-numeric">{node.capacity} / {node.allocatable}</td><td className="admin-numeric">{node.requestsKnown===false?'미확인':`${node.requested} / ${node.unallocated}`}</td>
+       <td className="admin-numeric gpu-count-cell">{node.capacity} / {node.allocatable}</td><td className="admin-numeric gpu-count-cell">{node.requestsKnown===false?'미확인':`${node.requested} / ${node.unallocated}`}</td>
        <td>{node.pods.length===0?'없음':<ul>{node.pods.map(pod=><li key={`${pod.namespace}/${pod.name}`}>
-        {pod.jobId?<Button label={`${pod.namespace}/${pod.name} · ${pod.jobId} 흐름 보기`} variant="ghost" size="sm" onClick={()=>onOpenJob?.({...pod,cluster:snapshot.cluster})} />:<code>{pod.namespace}/{pod.name}</code>}
+        <code>{pod.namespace}/{pod.name}{pod.jobId&&` · ${pod.jobId}`}</code>
         <div className="admin-table-secondary">컨테이너 요청 {pod.requested}개 · {pod.phase||'상태 미확인'}{pod.generation&&` · 세대 ${pod.generation}`}{!pod.jobId&&' · 작업 ID 미확인'}</div>
+        {pod.jobId&&<button type="button" className="incident-event-action gpu-history-action" onClick={()=>onOpenJob?.({...pod,cluster:snapshot.cluster})}>학습·복구 이력 보기</button>}
        </li>)}</ul>}</td>
       </tr>)}</tbody>
      </table>

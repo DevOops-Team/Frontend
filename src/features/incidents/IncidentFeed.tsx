@@ -11,7 +11,7 @@ import { IncidentTable } from './IncidentTable';
 import type { IncidentEvent } from './types';
 
 interface Page { items: IncidentEvent[]; nextCursor: string | null }
-interface Props extends IncidentRangeFilter { admin?: boolean; eventFilter?: string; resultFilter?: string; jobId?: string; origin?: string; recoveryId?: string; includeLifecycle?: boolean; timeline?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
+interface Props extends IncidentRangeFilter { admin?: boolean; eventFilter?: string; resultFilter?: string; jobId?: string; origin?: string; recoveryId?: string; includeLifecycle?: boolean; timeline?: boolean; hideTitle?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
 
 
 async function readPage(url: string, signal: AbortSignal): Promise<Page> {
@@ -39,7 +39,7 @@ export function IncidentFeed(props: Props) {
  </VStack></div>;
 }
 
-function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,jobId,includeLifecycle,timeline,title,filters,onSelect,url}: Props & {url:string}) {
+function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,jobId,includeLifecycle,timeline,hideTitle,title,filters,onSelect,url}: Props & {url:string}) {
  const [page,setPage] = useState<Page | null>(null);
  const [error,setError] = useState('');
  const [busy,setBusy] = useState(true);
@@ -75,7 +75,7 @@ function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,job
  const matchingItems=items.filter(event=>matchesIncident(event,eventFilter,resultFilter,range));
  const ordered=(includeLifecycle||timeline)?[...items].reverse():items;
  const content = <VStack gap={3}>
-  <HStack vAlign="center" gap={3}><StackItem size="fill">{!filters&&<Heading level={2}>{title}</Heading>}</StackItem>
+  <HStack vAlign="center" gap={3}><StackItem size="fill">{!filters&&!hideTitle&&<Heading level={2}>{title}</Heading>}</StackItem>
    <button type="button" className="incident-refresh" aria-label={`${title} 새로고침`} title="새로고침"
     onClick={()=>{controller.current?.abort();expanded.current=false;setViewingHistory(false);setBusy(true);setRefresh(n=>n+1);}}>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -96,5 +96,5 @@ function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,job
   {page?.nextCursor&&<Button label="이전 기록 더 보기" variant="secondary" isDisabled={busy} onClick={()=>{void more();}} />}
   {viewingHistory&&<Text type="supporting">이전 기록을 보는 동안 자동 갱신을 멈춥니다. 새로고침하면 최신 기록으로 돌아갑니다.</Text>}
  </VStack>;
- return filters ? content : admin ? <div className="incident-feed">{content}</div> : <Card padding={5}>{content}</Card>;
+ return filters || hideTitle ? content : admin ? <div className="incident-feed">{content}</div> : <Card padding={5}>{content}</Card>;
 }
