@@ -23,6 +23,7 @@ async function readPage(url: string, signal: AbortSignal): Promise<Page> {
 }
 
 export function IncidentFeed(props: Props) {
+ const [reload,setReload]=useState(0);
  const params = new URLSearchParams();
  if (props.admin && props.jobId) params.set('jobId',props.jobId);
  if (props.origin) params.set('origin',props.origin);
@@ -30,10 +31,16 @@ export function IncidentFeed(props: Props) {
  if (props.includeLifecycle) params.set('includeLifecycle','true');
  const base = props.admin ? '/api/admin/incidents' : `/api/jobs/${encodeURIComponent(props.jobId ?? '')}/incidents`;
  const url = `${base}${params.size ? `?${params}` : ''}`;
- const feed = <Feed key={url} {...props} url={url} />;
+ const feed = <Feed key={`${url}/${reload}`} {...props} url={url} />;
  if (!props.filters) return feed;
  return <div className="incident-feed"><VStack gap={3}>
-  {!props.hideTitle&&<Heading level={2}>{props.title}</Heading>}
+  <HStack vAlign="center" gap={3}><StackItem size="fill">{!props.hideTitle&&<Heading level={2}>{props.title}</Heading>}</StackItem>
+   <button type="button" className="incident-refresh" aria-label={`${props.title} 새로고침`} title="새로고침" onClick={()=>setReload(n=>n+1)}>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+     <path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" />
+    </svg>
+   </button>
+  </HStack>
   {props.filters}
   {feed}
  </VStack></div>;
@@ -75,14 +82,14 @@ function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,job
  const matchingItems=items.filter(event=>matchesIncident(event,eventFilter,resultFilter,range));
  const ordered=(includeLifecycle||timeline)?[...items].reverse():items;
  const content = <VStack gap={3}>
-  <HStack vAlign="center" gap={3}><StackItem size="fill">{!filters&&!hideTitle&&<Heading level={2}>{title}</Heading>}</StackItem>
+  {!filters&&<HStack vAlign="center" gap={3}><StackItem size="fill">{!hideTitle&&<Heading level={2}>{title}</Heading>}</StackItem>
    <button type="button" className="incident-refresh" aria-label={`${title} 새로고침`} title="새로고침"
     onClick={()=>{controller.current?.abort();expanded.current=false;setViewingHistory(false);setBusy(true);setRefresh(n=>n+1);}}>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
      <path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" />
     </svg>
    </button>
-  </HStack>
+  </HStack>}
   {error&&<Banner status="error" role="alert" title="기록을 불러오지 못했습니다" description={error} />}
   {!page&&busy&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
   {rangeError&&<p role="alert">{rangeError}</p>}
