@@ -154,7 +154,7 @@
 
 .admin-gpu-ring {
   --gpu-ring-width: clamp(.875rem, 1.4vw, 1.125rem);
-  --gpu-ring-color: var(--color-accent, #355ecb);
+  --gpu-ring-color: light-dark(#ea580c, #fb923c);
   position: relative;
   display: grid;
   place-items: center;
@@ -164,15 +164,15 @@
 }
 
 .admin-gpu-ring[data-tone="allocatable"] {
-  --gpu-ring-color: color-mix(in srgb, var(--color-accent, #355ecb) 65%, light-dark(#8039bd, #c48af1));
+  --gpu-ring-color: light-dark(#16a34a, #4ade80);
 }
 
 .admin-gpu-ring[data-tone="requested"] {
-  --gpu-ring-color: light-dark(#087e87, #48bfc6);
+  --gpu-ring-color: light-dark(#db2777, #f472b6);
 }
 
 .admin-gpu-ring[data-tone="unallocated"] {
-  --gpu-ring-color: light-dark(#317768, #6ac6aa);
+  --gpu-ring-color: light-dark(#eab308, #facc15);
 }
 
 .admin-gpu-ring::before {
