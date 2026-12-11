@@ -22,14 +22,14 @@ function IncidentFilter({label,value,onChange,options}: {label:string;value:stri
  </div>;
 }
 
-function JobFlow({job}: {job:GPUJobSelection}) {
+function JobFlow({job,refreshKey}: {job:GPUJobSelection;refreshKey:number}) {
  const [eventFilter,setEventFilter]=useState('');
  const [resultFilter,setResultFilter]=useState('');
  const [locationFilter,setLocationFilter]=useState('');
  const [timeFrom,setTimeFrom]=useState('');
  const [timeTo,setTimeTo]=useState('');
  const [jobFilter,setJobFilter]=useState('');
- return <IncidentFeed admin jobId={job.jobId} includeLifecycle hideTitle title={`${job.jobId} 작업 전체 흐름`}
+ return <IncidentFeed admin refreshKey={refreshKey} hideRefresh jobId={job.jobId} includeLifecycle hideTitle title={`${job.jobId} 작업 전체 흐름`}
   eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} jobFilter={jobFilter}
   filters={<div className="admin-incident-filter-layout" role="group" aria-label="작업 흐름 필터">
    <div className="admin-incident-filters">
@@ -46,6 +46,7 @@ function JobFlow({job}: {job:GPUJobSelection}) {
 }
 
 export function AdminPage(){
+ const [flowRefresh,setFlowRefresh]=useState(0);
  const [origin,setOrigin]=useState('');
  const [eventFilter,setEventFilter]=useState('');
  const [resultFilter,setResultFilter]=useState('');
@@ -89,9 +90,11 @@ export function AdminPage(){
   </section>
   <div ref={detail} className="admin-details">
   {gpuJob&&<Dialog purpose="info" isOpen onOpenChange={open=>{if(!open)setGPUJob(null);}} width={1200}>
-   <Layout header={<DialogHeader title={`${gpuJob.jobId} 작업 흐름 상세`} onOpenChange={open=>{if(!open)setGPUJob(null);}} />} content={<LayoutContent><VStack gap={3}>
+   <Layout header={<DialogHeader title={`${gpuJob.jobId} 작업 흐름 상세`} endContent={<button type="button" className="incident-refresh" aria-label={`${gpuJob.jobId} 작업 전체 흐름 새로고침`} title="새로고침" onClick={()=>setFlowRefresh(n=>n+1)}>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" /></svg>
+   </button>} onOpenChange={open=>{if(!open)setGPUJob(null);}} />} content={<LayoutContent><VStack gap={3}>
     <Text>선택한 GPU 작업: {gpuJob.cluster} · {gpuJob.namespace}/{gpuJob.name} · 세대 {gpuJob.generation||'미확인'}</Text>
-    <JobFlow key={`${gpuJob.cluster}/${gpuJob.jobId}`} job={gpuJob} />
+    <JobFlow key={`${gpuJob.cluster}/${gpuJob.jobId}`} job={gpuJob} refreshKey={flowRefresh} />
    </VStack></LayoutContent>} />
   </Dialog>}
   {selected?.type==='recovery.held'&&<HoldDetails key={selected.id} event={selected} onClose={()=>setSelected(null)} />}

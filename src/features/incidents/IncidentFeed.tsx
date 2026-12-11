@@ -11,7 +11,7 @@ import { IncidentTable } from './IncidentTable';
 import type { IncidentEvent } from './types';
 
 interface Page { items: IncidentEvent[]; nextCursor: string | null }
-interface Props extends IncidentRangeFilter { admin?: boolean; eventFilter?: string; resultFilter?: string; jobId?: string; origin?: string; recoveryId?: string; jobFilter?: string; includeLifecycle?: boolean; timeline?: boolean; hideTitle?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
+interface Props extends IncidentRangeFilter { refreshKey?: number; hideRefresh?: boolean; admin?: boolean; eventFilter?: string; resultFilter?: string; jobId?: string; origin?: string; recoveryId?: string; jobFilter?: string; includeLifecycle?: boolean; timeline?: boolean; hideTitle?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
 
 
 async function readPage(url: string, signal: AbortSignal): Promise<Page> {
@@ -31,16 +31,16 @@ export function IncidentFeed(props: Props) {
  if (props.includeLifecycle) params.set('includeLifecycle','true');
  const base = props.admin ? '/api/admin/incidents' : `/api/jobs/${encodeURIComponent(props.jobId ?? '')}/incidents`;
  const url = `${base}${params.size ? `?${params}` : ''}`;
- const feed = <Feed key={`${url}/${reload}`} {...props} url={url} />;
+ const feed = <Feed key={`${url}/${reload}/${props.refreshKey??0}`} {...props} url={url} />;
  if (!props.filters) return feed;
  return <div className="incident-feed"><VStack gap={3}>
-  <HStack vAlign="center" gap={3}><StackItem size="fill">{!props.hideTitle&&<Heading level={2}>{props.title}</Heading>}</StackItem>
+  {!(props.hideTitle&&props.hideRefresh)&&<HStack vAlign="center" gap={3}><StackItem size="fill">{!props.hideTitle&&<Heading level={2}>{props.title}</Heading>}</StackItem>
    <button type="button" className="incident-refresh" aria-label={`${props.title} 새로고침`} title="새로고침" onClick={()=>setReload(n=>n+1)}>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
      <path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" />
     </svg>
    </button>
-  </HStack>
+  </HStack>}
   {props.filters}
   {feed}
  </VStack></div>;
