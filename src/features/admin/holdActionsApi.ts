@@ -29,6 +29,7 @@ export interface HoldRequestStatus {
 }
 
 export interface CurrentHold {
+  initFailureCode?: string;
   serviceInterruption?: { kind: 'vpn'; blocked: boolean };
   vpnRecheck?: { requestId: string; pending: boolean; expiresAt: number; resultCode?: string };
   stateVersion?: number;

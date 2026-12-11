@@ -222,3 +222,26 @@ it.each([
  expect(describeHold(value).label).toBe(expected);
  expect(matchesIncident(value,'','보류')).toBe(true);
 });
+
+it.each([
+ ['init_s3_access_denied','S3 접근 권한 오류 (403/AccessDenied)'],
+ ['init_world_size_mismatch','학습 프로세스 수 설정 불일치'],
+ ['init_s3_connection_failed','S3 연결 실패·시간 초과'],
+ ['init_nontransient_unknown','학습 초기화 실패 · 재시도 불가 (상세 원인 미확인)'],
+])('shows verified init cause %s in list and detail', (code,label)=>{
+ const value={...event,type:'recovery.held',phase:'CKPT_INIT',recoveryState:'HOLD',reason:'init_non_transient_failure',initFailureCode:code};
+ expect(describeIncident(value).reason).toBe(label);
+ expect(describeHold(value).label).toBe(label);
+ expect(describeHold({...value,reason:'classifier_hold'}).label).toBe(label);
+});
+it('does not turn missing init evidence or timeout into an S3 permission claim',()=>{
+ const value={...event,type:'recovery.held',phase:'CKPT_INIT',reason:'init_non_transient_failure'};
+ expect(describeHold(value).label).toContain('상세 원인 미확인');
+ expect(describeHold({...value,initFailureCode:'unknown'}).label).toContain('상세 원인 미확인');
+ expect(describeHold({...value,reason:'stage_timeout',initFailureCode:'init_s3_access_denied'}).label).toContain('복구 확인 정보 부족');
+});
+it('uses a noun phrase for unresolved recovery locks',()=>{
+ const value={...event,type:'recovery.held',phase:'HOLD',reason:'another recovery holds job lock'};
+ expect(describeIncident(value).reason).toBe('기존 복구의 작업 권한 보유 · 사건 관계 확인 필요');
+ expect(describeHold(value).label).toBe('기존 복구의 작업 권한 보유 · 사건 관계 확인 필요');
+});

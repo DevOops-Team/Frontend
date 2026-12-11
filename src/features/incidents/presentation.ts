@@ -101,7 +101,7 @@ export function matchesIncident(event: IncidentEvent, eventFilter = '', resultFi
 const REASONS: Record<string, string> = {
   existing_recovery_linked: '동일 실행의 사건을 기존 복구에서 처리 중입니다.',
   execution_generation_superseded: '현재 실행보다 이전 세대에서 발생한 사건입니다.',
-  'another recovery holds job lock': '다른 복구가 작업 권한을 보유 중이며 사건 관계 확인이 필요합니다.',
+  'another recovery holds job lock': '기존 복구의 작업 권한 보유 · 사건 관계 확인 필요',
   user_cancelled_before_placement: '배치 전 사용자 취소',
   'verified placement, restore and first completed step': '배치·체크포인트 복원·첫 완료 step 확인',
   classifier_refuse: '분류기가 자동 복구를 거절함',
@@ -192,7 +192,7 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
       : event.type === 'recovery.completed' ? PHASES.COMPLETED : undefined;
   const cancelledBeforePlacement = event.reason === 'user_cancelled_before_placement' || event.message === 'user_cancelled_before_placement';
   const reason = [event.reason, event.message].map(code => code?.trim()).filter(Boolean).map(code =>
-    code && Object.hasOwn(REASONS, code) ? REASONS[code] : holdReasonLabel(code || '', event.phase),
+    code && Object.hasOwn(REASONS, code) ? REASONS[code] : holdReasonLabel(code || '', event.phase, event.initFailureCode),
   ).find(Boolean);
   const message = event.message?.trim();
   const held = resultPhase === 'HOLD';

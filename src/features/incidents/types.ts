@@ -1,4 +1,5 @@
 export interface IncidentEvent {
+ initFailureCode?: string;
  vpnIncident?: boolean;
  topic:string; suggestedAction:string;
  id: string; type: string; time: string; jobId?: string; generation: number | null;
