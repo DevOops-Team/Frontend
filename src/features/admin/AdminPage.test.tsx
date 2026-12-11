@@ -40,6 +40,15 @@ it('opens the current EKS GPU Pod job flow inside Admin without going to Trainin
  expect(screen.queryByRole('heading',{name:'abc123 작업 전체 흐름'})).not.toBeInTheDocument();
  expect(await screen.findByText('복구 완료')).toBeInTheDocument();
  expect(screen.getByRole('dialog')).toBeInTheDocument();
+ const flow=within(screen.getByRole('dialog'));
+ expect(flow.getByRole('combobox',{name:'사건'})).toBeInTheDocument();
+ expect(flow.getByRole('combobox',{name:'결과'})).toBeInTheDocument();
+ expect(flow.getByRole('combobox',{name:'위치'})).toBeInTheDocument();
+ expect(flow.getByRole('textbox',{name:'작업 ID 필터'})).toBeInTheDocument();
+ await userEvent.selectOptions(flow.getByRole('combobox',{name:'결과'}),'보류');
+ expect(flow.queryByText('복구 완료')).not.toBeInTheDocument();
+ await userEvent.selectOptions(flow.getByRole('combobox',{name:'결과'}),'');
+ expect(flow.getByText('복구 완료')).toBeInTheDocument();
  expect(screen.getByText(/eks-a.*세대 2/)).toBeInTheDocument();
  expect(mock.mock.calls.some(([url])=>url.includes('/api/admin/incidents?jobId=abc123&includeLifecycle=true'))).toBe(true);
  expect(screen.queryByRole('link',{name:'abc123'})).not.toBeInTheDocument();

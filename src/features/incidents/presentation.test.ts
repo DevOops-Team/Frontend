@@ -255,3 +255,13 @@ it('keeps Korean reason endings readable',()=>{
  expect(heldReasonText('복구 확인 정보 부족')).toBe('복구 확인 정보 부족으로 인해 복구 작업 보류');
  expect(heldReasonText('VPN 연결 단절')).toBe('VPN 연결 단절로 인해 복구 작업 보류');
 });
+
+it('shows lifecycle results and descriptions using the same presentation as the admin list',()=>{
+ const started={...event,type:'job.started',phase:'job.started'};
+ expect(summarize(started)).toMatchObject({origin:'학습 실행',phase:{label:'시작됨'}});
+ expect(EVENT_FILTER_OPTIONS.some(option=>option.value==='학습 시작')).toBe(true);
+ expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='시작됨')).toBe(true);
+ expect(matchesIncident(started,'학습 시작','시작됨',{jobFilter:'job',locationFilter:'eks-a',timeFrom:'2026-12-07T09:00',timeTo:'2026-12-07T09:01'})).toBe(true);
+ expect(matchesIncident(started,'','',{jobFilter:'other'})).toBe(false);
+ expect(matchesIncident(started,'','완료')).toBe(false);
+});

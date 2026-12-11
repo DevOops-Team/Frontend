@@ -22,6 +22,29 @@ function IncidentFilter({label,value,onChange,options}: {label:string;value:stri
  </div>;
 }
 
+function JobFlow({job}: {job:GPUJobSelection}) {
+ const [eventFilter,setEventFilter]=useState('');
+ const [resultFilter,setResultFilter]=useState('');
+ const [locationFilter,setLocationFilter]=useState('');
+ const [timeFrom,setTimeFrom]=useState('');
+ const [timeTo,setTimeTo]=useState('');
+ const [jobFilter,setJobFilter]=useState('');
+ return <IncidentFeed admin jobId={job.jobId} includeLifecycle hideTitle title={`${job.jobId} 작업 전체 흐름`}
+  eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} jobFilter={jobFilter}
+  filters={<div className="admin-incident-filter-layout" role="group" aria-label="작업 흐름 필터">
+   <div className="admin-incident-filters">
+    <IncidentFilter label="사건" value={eventFilter} onChange={setEventFilter} options={EVENT_FILTER_OPTIONS} />
+    <IncidentFilter label="결과" value={resultFilter} onChange={setResultFilter} options={RESULT_FILTER_OPTIONS} />
+    <IncidentFilter label="위치" value={locationFilter} onChange={setLocationFilter} options={[{value:'',label:'전체'},...['eks-a','eks-b','eks-c','onprem'].map(value=>({value,label:value})),{value:'__unrecorded__',label:'클러스터 미기록'}]} />
+    <IncidentDateTimeFilter label="발생 시각 시작" value={timeFrom} max={timeTo} onChange={setTimeFrom} />
+    <IncidentDateTimeFilter label="발생 시각 종료" value={timeTo} min={timeFrom} onChange={setTimeTo} />
+   </div>
+   <div className="admin-incident-filter-bottom"><div className="admin-incident-job-filter admin-incident-job-search">
+    <input type="text" aria-label="작업 ID 필터" placeholder="작업 ID 필터" value={jobFilter} onChange={event=>setJobFilter(event.target.value)} />
+   </div></div>
+  </div>} />;
+}
+
 export function AdminPage(){
  const [origin,setOrigin]=useState('');
  const [eventFilter,setEventFilter]=useState('');
@@ -68,7 +91,7 @@ export function AdminPage(){
   {gpuJob&&<Dialog purpose="info" isOpen onOpenChange={open=>{if(!open)setGPUJob(null);}} width={1200}>
    <Layout header={<DialogHeader title={`${gpuJob.jobId} 작업 흐름 상세`} onOpenChange={open=>{if(!open)setGPUJob(null);}} />} content={<LayoutContent><VStack gap={3}>
     <Text>선택한 GPU 작업: {gpuJob.cluster} · {gpuJob.namespace}/{gpuJob.name} · 세대 {gpuJob.generation||'미확인'}</Text>
-    <IncidentFeed key={`${gpuJob.cluster}/${gpuJob.jobId}`} admin jobId={gpuJob.jobId} includeLifecycle hideTitle title={`${gpuJob.jobId} 작업 전체 흐름`} />
+    <JobFlow key={`${gpuJob.cluster}/${gpuJob.jobId}`} job={gpuJob} />
    </VStack></LayoutContent>} />
   </Dialog>}
   {selected?.type==='recovery.held'&&<HoldDetails key={selected.id} event={selected} onClose={()=>setSelected(null)} />}

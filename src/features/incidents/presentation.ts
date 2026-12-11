@@ -52,20 +52,36 @@ const PHASES: Record<string, { label: string; tone: Tone }> = {
   refuse: { label: '자동 복구 거절', tone: 'error' },
 };
 
+const LIFECYCLE: Record<string,{result:string;origin:string;tone:Tone}> = {
+ 'job.submitted':{result:'제출됨',origin:'학습 작업 제출',tone:'info'},
+ 'job.placed':{result:'배치됨',origin:'클러스터 배치',tone:'info'},
+ 'job.placement':{result:'배치 확인',origin:'워커 배치',tone:'info'},
+ 'job.admitted':{result:'승인됨',origin:'실행 승인',tone:'info'},
+ 'job.started':{result:'시작됨',origin:'학습 실행',tone:'info'},
+ 'job.resumed':{result:'재개됨',origin:'학습 재개',tone:'success'},
+ 'job.progress':{result:'진행 중',origin:'학습 진행',tone:'info'},
+ 'job.fenced':{result:'차단됨',origin:'이전 실행 권한 차단',tone:'warning'},
+ 'job.stopped':{result:'중단됨',origin:'학습 중단',tone:'neutral'},
+ 'job.cancelled':{result:'취소됨',origin:'사용자 요청',tone:'neutral'},
+ 'job.completed':{result:'완료',origin:'학습 완료',tone:'success'},
+ 'job.failed':{result:'실패',origin:'학습 실패',tone:'error'},
+ 'job.init_failed':{result:'실패',origin:'학습 초기화 오류',tone:'error'},
+ 'checkpoint.approved':{result:'승인됨',origin:'체크포인트 승인',tone:'success'},
+};
+
 export const EVENT_FILTER_OPTIONS = [
   { value: '', label: '전체' },
   ...[...new Set([...Object.entries(EVENTS)
-    .filter(([type]) => type.startsWith('fault.') || type.startsWith('recovery.') || ['job.failed', 'job.init_failed', 'job.progress'].includes(type))
     .map(([, label]) => label), '사용자 취소', '사용자 중단', '사용자 중단 요청 확인', '사건 기록', '정상화'])]
     .map(label => ({ value: label, label })),
 ];
 export const RESULT_FILTER_OPTIONS = [
   { value: '', label: '전체' },
-  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료', '중단 요청 연결', '실행 정보 불일치', '기존 복구에 연결됨', '정상화'])]
+  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), ...Object.values(LIFECYCLE).map(entry=>entry.result), '배치 전 취소', '중단 기록 완료', '중단 요청 연결', '실행 정보 불일치', '기존 복구에 연결됨', '정상화'])]
     .map(label => ({ value: label, label })),
 ];
 
-export interface IncidentRangeFilter { locationFilter?: string; timeFrom?: string; timeTo?: string }
+export interface IncidentRangeFilter { jobFilter?: string; locationFilter?: string; timeFrom?: string; timeTo?: string }
 
 export function incidentRangeError({ timeFrom = '', timeTo = '' }: IncidentRangeFilter) {
   for (const value of [timeFrom, timeTo].filter(Boolean)) {
@@ -85,6 +101,7 @@ export function incidentRangeError({ timeFrom = '', timeTo = '' }: IncidentRange
 
 export function matchesIncident(event: IncidentEvent, eventFilter = '', resultFilter = '', range: IncidentRangeFilter = {}) {
   if (incidentRangeError(range)) return false;
+  if (range.jobFilter?.trim() && !event.jobId?.includes(range.jobFilter.trim())) return false;
   if (range.locationFilter === '__unrecorded__' ? Boolean(event.cluster) :
       Boolean(range.locationFilter && event.cluster !== range.locationFilter)) return false;
   if (range.timeFrom || range.timeTo) {
@@ -187,9 +204,10 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
   const type = normalized ? '정상화' : userStop?.type || (Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록');
   const resultPhase = event.type === 'recovery.held' || event.type === 'fault.held' ? 'HOLD' : (event.type === 'recovery.decided' || event.type === 'recovery.completed')
     ? event.recoveryState || event.phase : event.phase;
+  const lifecycle = LIFECYCLE[event.type];
   const phase = Object.hasOwn(PHASES, resultPhase) ? PHASES[resultPhase]
     : event.type === 'recovery.held' ? PHASES.HOLD
-      : event.type === 'recovery.completed' ? PHASES.COMPLETED : undefined;
+      : event.type === 'recovery.completed' ? PHASES.COMPLETED : lifecycle ? {label:lifecycle.result,tone:lifecycle.tone} : undefined;
   const cancelledBeforePlacement = event.reason === 'user_cancelled_before_placement' || event.message === 'user_cancelled_before_placement';
   const reason = [event.reason, event.message].map(code => code?.trim()).filter(Boolean).map(code =>
     code && Object.hasOwn(REASONS, code) ? REASONS[code] : holdReasonLabel(code || '', event.phase, event.initFailureCode),
@@ -209,7 +227,7 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
     hideListReason: false,
     phase: vpnClosed ? { label: '완료', tone: 'success' as const } : normalized ? { label: '정상화', tone: 'success' as const } : linked ? { label: '기존 복구에 연결됨', tone: 'neutral' as const } : userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
     origin: vpnClosed ? 'VPN 복구' : normalized ? '사이트 정상화' : userStop ? '사용자 요청' : decision ? decision.action : cancelledBeforePlacement || event.type === 'job.cancelled'
-      ? '사용자 요청' : held && (!event.origin || event.origin === 'unknown') ? '복구 보류' : ORIGINS[event.origin] || '미확정',
+      ? '사용자 요청' : held && (!event.origin || event.origin === 'unknown') ? '복구 보류' : lifecycle?.origin || ORIGINS[event.origin] || '미확정',
     reason: vpnClosed ? 'VPN 복구(재시작 없이 해제)' : normalized ? '사이트 연결 정상화 신호 수신 · HOLD 해제 여부는 복구 컨트롤러 결과를 확인해 주세요.' : userStop ? userStop.reason || userStop.result : decision ? decision.execution : held ? heldReasonText(reasonText) : reasonText,
     location: event.cluster || event.node || (cancelledBeforePlacement ? '배치 전' : '위치 미기록'),
   };
