@@ -61,7 +61,7 @@ export const EVENT_FILTER_OPTIONS = [
 ];
 export const RESULT_FILTER_OPTIONS = [
   { value: '', label: '전체' },
-  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료', '중단 요청 연결', '실행 정보 불일치'])]
+  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료', '중단 요청 연결', '실행 정보 불일치', '기존 복구에 연결됨'])]
     .map(label => ({ value: label, label })),
 ];
 
@@ -99,6 +99,9 @@ export function matchesIncident(event: IncidentEvent, eventFilter = '', resultFi
 }
 
 const REASONS: Record<string, string> = {
+  existing_recovery_linked: '동일 실행의 사건을 기존 복구에서 처리 중입니다.',
+  execution_generation_superseded: '현재 실행보다 이전 세대에서 발생한 사건입니다.',
+  'another recovery holds job lock': '다른 복구가 작업 권한을 보유 중이며 사건 관계 확인이 필요합니다.',
   user_cancelled_before_placement: '배치 전 사용자 취소',
   'verified placement, restore and first completed step': '배치·체크포인트 복원·첫 완료 step 확인',
   classifier_refuse: '분류기가 자동 복구를 거절함',
@@ -165,6 +168,13 @@ function userStopPresentation(event: IncidentEvent) {
 }
 
 export function describeIncident(event: IncidentEvent, { recoverySummary = false } = {}) {
+  const historicalHold = event.type === 'recovery.held';
+  const projectedLinked = historicalHold && event.currentRecoveryState === 'IGNORED' && event.currentRecoveryReason === 'existing_recovery_linked';
+  const projectedStale = historicalHold && event.currentRecoveryState === 'STALE' && event.currentRecoveryReason === 'execution_generation_superseded';
+  const resolved = projectedLinked || projectedStale;
+  if (resolved) event = { ...event, type: 'recovery.decided', phase: event.currentRecoveryState!,
+    recoveryState: event.currentRecoveryState, reason: event.currentRecoveryReason!, message: '' };
+  const linked = (event.recoveryState || event.phase) === 'IGNORED' && event.reason === 'existing_recovery_linked';
   const userStop = userStopPresentation(event);
   const type = userStop?.type || (Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록');
   const resultPhase = event.type === 'recovery.held' || event.type === 'fault.held' ? 'HOLD' : (event.type === 'recovery.decided' || event.type === 'recovery.completed')
@@ -184,12 +194,12 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
     ? rawReason || (message && message !== event.type ? message : '보류 사유 미기록')
     : message && message !== event.type && !/^[a-z0-9_.-]+$/i.test(message) ? message : '—');
 
-  const decision = recoverySummary && !cancelledBeforePlacement && !held ? recoveryDecision(event) : undefined;
+  const decision = recoverySummary && !linked && !resolved && !cancelledBeforePlacement && !held ? recoveryDecision(event) : undefined;
 
   return {
     type,
     hideListReason: false,
-    phase: userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
+    phase: linked ? { label: '기존 복구에 연결됨', tone: 'neutral' as const } : userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
     origin: userStop ? '사용자 요청' : decision ? decision.action : cancelledBeforePlacement || event.type === 'job.cancelled'
       ? '사용자 요청' : held && (!event.origin || event.origin === 'unknown') ? '복구 보류' : ORIGINS[event.origin] || '미확정',
     reason: userStop ? userStop.reason || userStop.result : decision ? decision.execution : reasonText,

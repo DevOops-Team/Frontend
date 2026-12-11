@@ -5,6 +5,7 @@ export interface IncidentEvent {
  origin: 'user' | 'platform' | 'injected' | 'unknown'; category: string;
  sourceEventId?: string; faultEventId?: string; dedupKey?: string;
  recoveryAction?: string; recoveryState?: string;
+ currentRecoveryState?: string; currentRecoveryReason?: string; relatedRecoveryId?: string;
  recoveryId: string; phase: string; reason: string; message: string;
 }
 
