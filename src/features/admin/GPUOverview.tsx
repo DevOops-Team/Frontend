@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
-import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { VStack } from '@astryxdesign/core/Layout';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
@@ -80,7 +79,11 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
     </VStack>
     <div className="admin-gpu-controls">
      {snapshot&&<Selector label="EKS 클러스터" width={160} value={snapshot.cluster} onChange={onCluster} options={(snapshot.clusters??[snapshot.cluster]).map(value=>({value,label:value}))} />}
-     <Button label="새로고침" aria-label="GPU 현황 새로고침" variant="secondary" size="sm" onClick={()=>setRefresh(n=>n+1)} />
+     <button type="button" className="incident-refresh" aria-label="GPU 현황 새로고침" title="새로고침" onClick={()=>setRefresh(n=>n+1)}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+       <path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" />
+      </svg>
+     </button>
     </div>
    </div>
    {error&&<Banner status="error" role="alert" title="GPU 현황 조회 실패" description={snapshot?`${error} 아래는 마지막으로 확인한 값입니다.`:error} />}
