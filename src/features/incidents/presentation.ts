@@ -229,6 +229,6 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
     origin: vpnClosed ? 'VPN 복구' : normalized ? '사이트 정상화' : userStop ? '사용자 요청' : decision ? decision.action : cancelledBeforePlacement || event.type === 'job.cancelled'
       ? '사용자 요청' : held && (!event.origin || event.origin === 'unknown') ? '복구 보류' : lifecycle?.origin || ORIGINS[event.origin] || '미확정',
     reason: vpnClosed ? 'VPN 복구(재시작 없이 해제)' : normalized ? '사이트 연결 정상화 신호 수신 · HOLD 해제 여부는 복구 컨트롤러 결과를 확인해 주세요.' : userStop ? userStop.reason || userStop.result : decision ? decision.execution : held ? heldReasonText(reasonText) : reasonText,
-    location: event.cluster || event.node || (cancelledBeforePlacement ? '배치 전' : '위치 미기록'),
+    location: event.cluster || (cancelledBeforePlacement ? '배치 전' : '위치 미기록'),
   };
 }

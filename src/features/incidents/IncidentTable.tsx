@@ -1,3 +1,4 @@
+import { IncidentLocation } from './IncidentLocation';
 import { Fragment, useId, useState } from 'react';
 import { formatDateTime } from '../training/lib/format';
 import { groupIncidents } from './grouping';
@@ -81,8 +82,7 @@ export function IncidentTable({ events, title, includeLifecycle, eventFilter, re
             <td className="admin-incident-reason">{!display.hideListReason && <>
               <strong>{display.origin}</strong><div className="admin-table-secondary">{display.reason}</div>
             </>}</td>
-            <td>{display.location}{event.cluster && event.node &&
-              <div className="admin-table-secondary">{event.node}</div>}</td>
+            <td><IncidentLocation event={event} /></td>
             <td className="admin-numeric"><EventTime value={event.time} /></td>
             {onSelect && <td className="admin-table-action"><EventAction event={event} onSelect={onSelect} /></td>}
           </tr>
@@ -101,7 +101,7 @@ export function IncidentTable({ events, title, includeLifecycle, eventFilter, re
                       {!detail.hideListReason && detail.reason !== '—' && <div className="incident-timeline-reason">{detail.reason}</div>}
                     </div>
                     <div className="incident-timeline-context">
-                      <span>{detail.location}</span>
+                      <IncidentLocation event={entry} />
                       <EventTime value={entry.time} />
                     </div>
                     <EventAction event={entry} onSelect={onSelect} />

@@ -1,4 +1,10 @@
+export interface IncidentPlacement {
+ cluster:string; generation:number; sourceEventId:string;
+ previousCluster?:string; previousNodes?:string[]; previousSourceEventId?:string;
+ evidence:'node_name'; nodes:{name:string;relation:'same_node_name'|'different_node'|'unknown'}[];
+}
 export interface IncidentEvent {
+ placement?:IncidentPlacement;
  raw?: unknown; initDetail?: unknown; initReason?: string; rawStatus?: string; rawSourceEventId?: string;
  initFailureCode?: string;
  vpnIncident?: boolean;
