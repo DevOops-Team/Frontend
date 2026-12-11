@@ -1,3 +1,4 @@
+import { describeHold } from './hold';
 import { expect, it } from 'vitest';
 import { describeIncident, matchesIncident, incidentRangeError, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from './presentation';
 import type { IncidentEvent } from './types';
@@ -154,4 +155,17 @@ it('displays a new linked terminal decision separately from generic ignored',()=
  const value={...event,phase:'IGNORED',recoveryState:'IGNORED',reason:'existing_recovery_linked'};
  expect(matchesIncident(value,'','기존 복구에 연결됨')).toBe(true);
  expect(matchesIncident(value,'','미실행')).toBe(false);
+});
+
+it('labels explicit controller VPN incidents in both list and HOLD summary',()=>{
+ const value={...event,type:'recovery.held',phase:'HOLD',recoveryState:'HOLD',reason:'collector_unhealthy',vpnIncident:true};
+ expect(describeIncident(value).reason).toBe('VPN 연결 단절');
+ expect(describeHold(value).label).toBe('VPN 연결 단절');
+ expect(describeHold(value).description).toContain('이 기록만으로 학습 종료를 확정하지 않습니다');
+});
+it('never infers VPN from collector_unhealthy alone',()=>{
+ const value={...event,type:'recovery.held',phase:'HOLD',reason:'collector_unhealthy'};
+ expect(describeIncident(value).reason).toBe('모니터링 수집 상태 확인 불가');
+ expect(describeHold(value).label).toBe('모니터링 수집 상태 확인 불가');
+ expect(describeHold(value).description).toContain('이 사유만으로 VPN 단절이나 학습 종료를 뜻하지 않습니다');
 });

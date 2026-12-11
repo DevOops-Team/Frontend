@@ -25,6 +25,8 @@ const STAGE_EVIDENCE: Record<string, string> = {
 };
 
 const REASONS: Record<string, { label: string; action: string; evidence?: string }> = {
+  collector_unhealthy: { label: '모니터링 수집 상태 확인 불가', action: '수집 경로·원본 장애 근거 확인', evidence: '수집기 상태와 원본 사건의 cause·VPN 터널 상태를 대조합니다. 수집 상태 오류만으로 VPN 단절을 확정하지 않습니다.' },
+  vpn_management_path_down: { label: 'VPN 연결 단절', action: 'VPN 관리 경로 복구 확인', evidence: '원본 사건의 management_path 판정·VPN 터널 상태와 현재 정상화 사건을 대조합니다. 학습 종료 여부는 별도 실행·종료 증거로 확인합니다.' },
   job_identity_unresolved: { label: '학습 작업 식별 불가', action: '작업 연결 확인', evidence: '장애 사건의 작업 ID·세대를 실제 실행과 연결할 수 있는지 확인합니다.' },
   straggler_capacity_insufficient: { label: '스트래글러 이전 용량 부족', action: '현재 이전 용량 확인', evidence: '문제 노드를 제외한 가용 GPU와 전체 요청 GPU 수를 대조합니다.' },
   straggler_auto_migration_disabled: { label: '스트래글러 자동 이전 비활성화', action: '자동 이전 정책 확인' },
@@ -48,6 +50,8 @@ const REASONS: Record<string, { label: string; action: string; evidence?: string
 
 
 const REASON_DESCRIPTIONS: Record<string, string> = {
+  collector_unhealthy: '모니터링 수집 상태가 정상이 아니어서 복구를 보류했습니다. 이 사유만으로 VPN 단절이나 학습 종료를 뜻하지 않습니다.',
+  vpn_management_path_down: '복구 컨트롤러가 원본 사건을 VPN 관리 경로 단절로 구분해 복구를 보류했습니다. VPN 정상화와 실행 상태를 확인해야 하며, 이 기록만으로 학습 종료를 확정하지 않습니다.',
   job_identity_unresolved: '이 장애가 어떤 학습 작업과 실행 세대에 해당하는지 확인하지 못해 복구를 보류했습니다.',
   old_placement_incomplete: '기존 학습이 어느 클러스터·노드에서 실행됐는지 확인할 배치 기록이 부족해 복구를 보류했습니다.',
   old_placement_mismatch: '장애 사건의 작업·노드 정보가 실제 배치 기록과 맞지 않아 복구를 보류했습니다.',
@@ -75,7 +79,7 @@ export function holdReasonLabel(code: string) {
 }
 
 export function describeHold(event: IncidentEvent) {
-  const code = event.reason.toLowerCase();
+  const code = event.vpnIncident && event.reason === 'collector_unhealthy' ? 'vpn_management_path_down' : event.reason.toLowerCase();
   const reason = Object.hasOwn(REASONS, code) ? REASONS[code] : undefined;
   return {
     stage: Object.hasOwn(STAGES, event.phase) ? STAGES[event.phase] : event.phase || '단계 미기록',

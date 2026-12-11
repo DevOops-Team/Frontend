@@ -1,4 +1,5 @@
 export interface IncidentEvent {
+ vpnIncident?: boolean;
  topic:string; suggestedAction:string;
  id: string; type: string; time: string; jobId?: string; generation: number | null;
  cluster: string; node: string; source: string; class: string;

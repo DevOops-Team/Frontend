@@ -168,6 +168,7 @@ function userStopPresentation(event: IncidentEvent) {
 }
 
 export function describeIncident(event: IncidentEvent, { recoverySummary = false } = {}) {
+  if (event.vpnIncident && event.reason === 'collector_unhealthy') event = { ...event, reason: 'vpn_management_path_down' };
   const historicalHold = event.type === 'recovery.held';
   const projectedLinked = historicalHold && event.currentRecoveryState === 'IGNORED' && event.currentRecoveryReason === 'existing_recovery_linked';
   const projectedStale = historicalHold && event.currentRecoveryState === 'STALE' && event.currentRecoveryReason === 'execution_generation_superseded';
