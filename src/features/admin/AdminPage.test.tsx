@@ -77,7 +77,7 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
  expect(within(screen.getByRole('table',{name:'전체 장애·복구 사건'})).queryByText('장애 감지')).not.toBeInTheDocument();
  expect(screen.getByText(/불러온 범위에 선택한 조건과 일치하는 사건이 없습니다/)).toBeInTheDocument();
  await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
- expect(await screen.findByText('단계 마감 초과')).toBeInTheDocument();
+ expect(await screen.findByText('새 JobSet 제출 단계의 복구 확인 정보 부족')).toBeInTheDocument();
  await user.click(screen.getByRole('button',{name:'abc123 상세 조치'}));
 
  expect(await screen.findByText(/현재 HOLD 여부 미확인/)).toBeInTheDocument();

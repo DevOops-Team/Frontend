@@ -1,6 +1,12 @@
 import type { IncidentEvent } from './types';
 
 const STAGES: Record<string, string> = {
+  RECEIVED: '접수',
+  CLAIMED: '복구 권한 확보',
+  FENCED: '실행 권한 차단',
+  CKPT_INIT: '학습 초기화',
+  SUBMITTED: '새 JobSet 제출',
+  RESUME: '학습 재개',
   WAITING_FOR_FAULT: '장애 분류 대기',
   INIT_FAILED: 'ckpt-init',
   REQUESTED: '옛 실행 종료',
@@ -41,7 +47,7 @@ const REASONS: Record<string, { label: string; action: string; evidence?: string
   original_jobset_missing: { label: '복구용 원본 JobSet 누락', action: '원본 위치·해시 확인', evidence: '제출 기록의 S3 URI·해시와 저장된 원본 JobSet을 대조합니다.' },
   config_mismatch: { label: '복구 설정 불일치', action: '배포 설정 확인', evidence: '실패 상세에 나온 설정을 실제 JobSet과 배포 설정에 대조합니다.' },
   retry_limit_reached: { label: '연속 복구 한도 초과', action: '반복 실패 원인 확인', evidence: '반복 실패 원인과 기존 실행 종료 여부를 확인한 뒤 새 작업 제출 여부를 결정합니다.' },
-  stage_timeout: { label: '단계 마감 초과', action: '누락된 증거 확인' },
+  stage_timeout: { label: '복구 확인 정보 부족', action: '누락된 증거 확인' },
   api_attempts_exhausted: { label: 'API 재시도 한도 초과', action: 'API 접근 확인' },
   operation_error: { label: '복구 작업 오류', action: '실패한 호출 확인' },
   unclassified_job_failure: { label: '관련 장애 분류 없음', action: '분류 사건 확인' },
@@ -73,8 +79,17 @@ const REASON_DESCRIPTIONS: Record<string, string> = {
   straggler_migration_limit: '이 작업에 허용된 스트래글러 자동 이전 횟수를 사용해 추가 이전을 보류했습니다.',
 };
 
-export function holdReasonLabel(code: string) {
+export function holdStageLabel(stage?: string) {
+  if (!stage || ['HOLD', 'REVIEW'].includes(stage)) return '단계 미기록';
+  return Object.hasOwn(STAGES, stage) ? STAGES[stage] : stage;
+}
+
+export function holdReasonLabel(code: string, stage?: string) {
   const key = code.toLowerCase();
+  if (key === 'stage_timeout') {
+    const label = holdStageLabel(stage);
+    return label === '단계 미기록' ? '복구 확인 정보 부족 (단계 미기록)' : `${label} 단계의 복구 확인 정보 부족`;
+  }
   return Object.hasOwn(REASONS, key) ? REASONS[key].label : undefined;
 }
 
@@ -82,9 +97,11 @@ export function describeHold(event: IncidentEvent) {
   const code = event.vpnIncident && event.reason === 'collector_unhealthy' ? 'vpn_management_path_down' : event.reason.toLowerCase();
   const reason = Object.hasOwn(REASONS, code) ? REASONS[code] : undefined;
   return {
-    stage: Object.hasOwn(STAGES, event.phase) ? STAGES[event.phase] : event.phase || '단계 미기록',
-    label: reason?.label ?? (event.message === event.type ? '복구 보류' : event.message || '복구 보류'),
-    description: Object.hasOwn(REASON_DESCRIPTIONS, code) ? REASON_DESCRIPTIONS[code]
+    stage: holdStageLabel(event.phase),
+    label: holdReasonLabel(code, event.phase) ?? (event.message === event.type ? '복구 보류' : event.message || '복구 보류'),
+    description: code === 'stage_timeout'
+      ? `${holdStageLabel(event.phase) === '단계 미기록' ? '해당 복구' : holdStageLabel(event.phase)} 단계에서 정해진 시간 안에 필요한 결과나 증거를 확인하지 못해 진행을 보류했습니다. 이 기록만으로 기존 실행의 종료나 새 학습의 시작을 확정할 수 없습니다.`
+      : Object.hasOwn(REASON_DESCRIPTIONS, code) ? REASON_DESCRIPTIONS[code]
       : '이 사유에 대한 상세 설명이 아직 등록되지 않았습니다. 원본 사유·메시지와 아래 확인할 증거를 확인해 주세요.',
     action: reason?.action ?? '상세 확인',
     evidence: reason?.evidence ?? (Object.hasOwn(STAGE_EVIDENCE, event.phase)

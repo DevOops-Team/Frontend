@@ -209,3 +209,16 @@ it.each(['fault.detected','fault.reclassified'])('recognizes the actual classifi
  expect(describeIncident(value).type).toBe('정상화');
  expect(matchesIncident(value,'정상화','정상화')).toBe(true);
 });
+
+it.each([
+ ['WAITING_FOR_STOP','옛 실행 종료'],
+ ['OLD_RUN_STOPPED','새 JobSet 제출'],
+ ['RESUMING','학습 재개'],
+ ['HOLD','단계 미기록'],
+])('includes the stopped stage in timeout list and detail labels: %s', (stage,label)=>{
+ const value={...event,type:'recovery.held',recoveryState:'HOLD',phase:stage,reason:'stage_timeout'};
+ const expected=label === '단계 미기록' ? '복구 확인 정보 부족 (단계 미기록)' : `${label} 단계의 복구 확인 정보 부족`;
+ expect(describeIncident(value,{recoverySummary:true}).reason).toBe(expected);
+ expect(describeHold(value).label).toBe(expected);
+ expect(matchesIncident(value,'','보류')).toBe(true);
+});

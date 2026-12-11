@@ -209,7 +209,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
           </div>
           <dl className="admin-hold-live-facts">
             <div><dt>현재 단계</dt><dd>{confirmed.stage || '단계 미기록'}</dd></div>
-            {confirmed.reasonCode && <div><dt>현재 사유</dt><dd>{holdReasonLabel(vpn && confirmed.reasonCode === 'collector_unhealthy' ? 'vpn_management_path_down' : confirmed.reasonCode) || confirmed.reasonCode}</dd></div>}
+            {confirmed.reasonCode && <div><dt>현재 사유</dt><dd>{holdReasonLabel(vpn && confirmed.reasonCode === 'collector_unhealthy' ? 'vpn_management_path_down' : confirmed.reasonCode, confirmed.stage) || confirmed.reasonCode}</dd></div>}
             {confirmed.blockingEvidence && <div className="admin-hold-full"><dt>확인할 증거</dt><dd>{Object.hasOwn(EVIDENCE, confirmed.blockingEvidence) ? EVIDENCE[confirmed.blockingEvidence] : confirmed.blockingEvidence}</dd></div>}
             {confirmed.observedAt && <div className="admin-hold-full"><dt>상태 확인 시각</dt><dd>{formatDateTime(confirmed.observedAt)}{confirmed.projectionFresh === false && ' · 갱신 대기'}</dd></div>}
             {confirmed.lastCheck && <div className="admin-hold-full"><dt>마지막 확인</dt><dd>{confirmed.lastCheck}</dd></div>}
