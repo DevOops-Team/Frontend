@@ -201,7 +201,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
       <VStack gap={3}>
         <div className="admin-hold-controls-header">
           <div className="admin-hold-title"><Heading level={3}>현재 복구 상태</Heading>{confirmed&&<Badge variant={confirmed.state === 'HOLD' ? 'warning' : 'neutral'} label={confirmed.state === 'HOLD' ? 'HOLD' : `현재 상태 · ${confirmed.state}`} />}</div>
-          <button type="button" className="admin-hold-query-button" aria-label="최신 상태 조회" title="최신 상태 조회" aria-disabled={!sourceEventId || checking || sending} disabled={!sourceEventId || checking || sending} onClick={reload}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" /></svg></button>
+          <button type="button" className="incident-refresh" aria-label="최신 상태 조회" title="최신 상태 조회" aria-disabled={!sourceEventId || checking || sending} disabled={!sourceEventId || checking || sending} onClick={reload}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" /></svg></button>
         </div>
         {confirmed ? <>
           <dl className="admin-hold-live-facts">
