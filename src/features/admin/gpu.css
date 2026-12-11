@@ -4,7 +4,7 @@
   min-inline-size: 0;
 }
 
-.admin-dashboard { gap: 1.5rem; }
+.admin-dashboard { gap: 1.5rem; padding-block: 2rem; }
 .admin-section { gap: 1rem; }
 .admin-details:empty { display: none; }
 
@@ -251,7 +251,7 @@
 }
 
 @media (max-width: 40rem) {
-  .admin-dashboard { gap: 1rem; }
+  .admin-dashboard { gap: 1rem; padding-block: 1.5rem; }
   .admin-section-header { align-items: start; }
   .admin-gpu-controls { inline-size: 100%; justify-content: space-between; }
 }
