@@ -56,12 +56,12 @@ export const EVENT_FILTER_OPTIONS = [
   { value: '', label: '전체' },
   ...[...new Set([...Object.entries(EVENTS)
     .filter(([type]) => type.startsWith('fault.') || type.startsWith('recovery.') || ['job.failed', 'job.init_failed', 'job.progress'].includes(type))
-    .map(([, label]) => label), '사용자 취소', '사용자 중단', '사용자 중단 요청 확인', '사건 기록'])]
+    .map(([, label]) => label), '사용자 취소', '사용자 중단', '사용자 중단 요청 확인', '사건 기록', '정상화'])]
     .map(label => ({ value: label, label })),
 ];
 export const RESULT_FILTER_OPTIONS = [
   { value: '', label: '전체' },
-  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료', '중단 요청 연결', '실행 정보 불일치', '기존 복구에 연결됨'])]
+  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), '배치 전 취소', '중단 기록 완료', '중단 요청 연결', '실행 정보 불일치', '기존 복구에 연결됨', '정상화'])]
     .map(label => ({ value: label, label })),
 ];
 
@@ -176,8 +176,15 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
   if (resolved) event = { ...event, type: 'recovery.decided', phase: event.currentRecoveryState!,
     recoveryState: event.currentRecoveryState, reason: event.currentRecoveryReason!, message: '' };
   const linked = (event.recoveryState || event.phase) === 'IGNORED' && event.reason === 'existing_recovery_linked';
+  const vpnClosed = ['recovery.decided', 'recovery.completed'].includes(event.type)
+    && (event.recoveryState || event.phase) === 'IGNORED'
+    && event.reason === 'management_path_recovered_without_restart';
+  // Data 022 classifies this exact envelope as recovery only when
+  // site_evidence.state=recovered. Do not infer normalization from dedup_key.
+  const normalized = ['fault.detected', 'fault.reclassified'].includes(event.type) && ['classifier', 'site'].includes(event.source)
+    && event.category === 'site' && event.suggestedAction === 'none' && event.class === 'recovery';
   const userStop = userStopPresentation(event);
-  const type = userStop?.type || (Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록');
+  const type = normalized ? '정상화' : userStop?.type || (Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록');
   const resultPhase = event.type === 'recovery.held' || event.type === 'fault.held' ? 'HOLD' : (event.type === 'recovery.decided' || event.type === 'recovery.completed')
     ? event.recoveryState || event.phase : event.phase;
   const phase = Object.hasOwn(PHASES, resultPhase) ? PHASES[resultPhase]
@@ -195,15 +202,15 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
     ? rawReason || (message && message !== event.type ? message : '보류 사유 미기록')
     : message && message !== event.type && !/^[a-z0-9_.-]+$/i.test(message) ? message : '—');
 
-  const decision = recoverySummary && !linked && !resolved && !cancelledBeforePlacement && !held ? recoveryDecision(event) : undefined;
+  const decision = recoverySummary && !vpnClosed && !normalized && !linked && !resolved && !cancelledBeforePlacement && !held ? recoveryDecision(event) : undefined;
 
   return {
     type,
     hideListReason: false,
-    phase: linked ? { label: '기존 복구에 연결됨', tone: 'neutral' as const } : userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
-    origin: userStop ? '사용자 요청' : decision ? decision.action : cancelledBeforePlacement || event.type === 'job.cancelled'
+    phase: vpnClosed ? { label: '완료', tone: 'success' as const } : normalized ? { label: '정상화', tone: 'success' as const } : linked ? { label: '기존 복구에 연결됨', tone: 'neutral' as const } : userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
+    origin: vpnClosed ? 'VPN 복구' : normalized ? '사이트 정상화' : userStop ? '사용자 요청' : decision ? decision.action : cancelledBeforePlacement || event.type === 'job.cancelled'
       ? '사용자 요청' : held && (!event.origin || event.origin === 'unknown') ? '복구 보류' : ORIGINS[event.origin] || '미확정',
-    reason: userStop ? userStop.reason || userStop.result : decision ? decision.execution : reasonText,
+    reason: vpnClosed ? 'VPN 복구(재시작 없이 해제)' : normalized ? '사이트 연결 정상화 신호 수신 · HOLD 해제 여부는 복구 컨트롤러 결과를 확인해 주세요.' : userStop ? userStop.reason || userStop.result : decision ? decision.execution : reasonText,
     location: event.cluster || event.node || (cancelledBeforePlacement ? '배치 전' : '위치 미기록'),
   };
 }

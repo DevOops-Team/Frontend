@@ -169,3 +169,43 @@ it('never infers VPN from collector_unhealthy alone',()=>{
  expect(describeHold(value).label).toBe('모니터링 수집 상태 확인 불가');
  expect(describeHold(value).description).toContain('이 사유만으로 VPN 단절이나 학습 종료를 뜻하지 않습니다');
 });
+
+it.each([false,true])('shows no-restart VPN hold closure as completed (summary=%s)', recoverySummary=>{
+ const value={...event,phase:'IGNORED',recoveryState:'IGNORED',recoveryAction:'NONE',reason:'management_path_recovered_without_restart'};
+ const result=describeIncident(value,{recoverySummary});
+ expect(result.phase).toEqual({label:'완료',tone:'success'});
+ expect(result.origin).toBe('VPN 복구');
+ expect(result.reason).toBe('VPN 복구(재시작 없이 해제)');
+ expect(matchesIncident(value,'','완료')).toBe(true);
+ expect(matchesIncident(value,'','미실행')).toBe(false);
+});
+it('does not turn arbitrary ignored results or an unclosed VPN HOLD into completion',()=>{
+ expect(describeIncident({...event,phase:'IGNORED',recoveryState:'IGNORED',reason:'vpn_recovery_evidence_invalid'}).phase?.label).toBe('미실행');
+ expect(describeIncident({...event,type:'recovery.held',phase:'HOLD',recoveryState:'HOLD',reason:'management_path_recovered_without_restart'}).phase?.label).toBe('보류');
+});
+it.each(['eks-a/job|site|123','eks-a/job|site_recovered|123',undefined])('uses Data-confirmed normalization regardless of key %s',dedupKey=>{
+ const value={...event,type:'fault.detected',source:'site',category:'site',suggestedAction:'none',class:'recovery',phase:'none',dedupKey};
+ const result=describeIncident(value);
+ expect(result.type).toBe('정상화');
+ expect(result.phase?.label).toBe('정상화');
+ expect(result.reason).toContain('HOLD 해제 여부는 복구 컨트롤러 결과');
+ expect(matchesIncident(value,'정상화','정상화')).toBe(true);
+ expect(matchesIncident(value,'장애 감지','')).toBe(false);
+ expect(matchesIncident(value,'','완료')).toBe(false);
+});
+it.each([
+ {class:'failure'}, {suggestedAction:'hold'}, {source:'node'}, {category:'network'},
+])('does not infer normalization from a key or none alone: %j',changed=>{
+ const value={...event,type:'fault.detected',source:'site',category:'site',suggestedAction:'none',class:'recovery',phase:'none',dedupKey:'eks-a/job|site_recovered|123',...changed};
+ expect(describeIncident(value).type).toBe('장애 감지');
+});
+it('offers normalization as event and result filters',()=>{
+ expect(EVENT_FILTER_OPTIONS.some(option=>option.value==='정상화')).toBe(true);
+ expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='정상화')).toBe(true);
+});
+
+it.each(['fault.detected','fault.reclassified'])('recognizes the actual classifier Kafka envelope source for %s',type=>{
+ const value={...event,type,source:'classifier',category:'site',suggestedAction:'none',class:'recovery',phase:'none'};
+ expect(describeIncident(value).type).toBe('정상화');
+ expect(matchesIncident(value,'정상화','정상화')).toBe(true);
+});
