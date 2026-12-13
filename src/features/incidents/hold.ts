@@ -31,6 +31,7 @@ const STAGE_EVIDENCE: Record<string, string> = {
 };
 
 const REASONS: Record<string, { label: string; action: string; evidence?: string }> = {
+  other: { label: '보류 사유 확인 필요', action: '원본 메시지 확인' },
   classifier_hold: { label: '분류기 보류 권고', action: '원본 장애 근거 확인', evidence: '분류기가 전달한 실패 원인과 실행 정보를 확인합니다. 이 사유 코드만으로 S3 권한 오류를 확정할 수 없습니다.' },
   recovery_lock_unresolved: { label: '기존 복구의 작업 권한 보유 · 사건 관계 확인 필요', action: '기존 복구와 사건 관계 확인' },
   'another recovery holds job lock': { label: '기존 복구의 작업 권한 보유 · 사건 관계 확인 필요', action: '기존 복구와 사건 관계 확인' },
@@ -59,6 +60,9 @@ const REASONS: Record<string, { label: string; action: string; evidence?: string
 
 
 const REASON_DESCRIPTIONS: Record<string, string> = {
+  other: '복구가 보류됐지만, 저장된 사유 코드만으로는 이유를 확인할 수 없습니다. 아래 원본 메시지와 같은 작업의 복구 이력을 확인해 주세요.',
+  recovery_lock_unresolved: '다른 복구가 이 작업의 복구 권한을 보유하고 있어 추가 복구를 보류했습니다. 기존 복구가 이번 장애도 처리하는지 확인해야 합니다.',
+  'another recovery holds job lock': '다른 복구가 이 작업의 복구 권한을 보유하고 있어 추가 복구를 보류했습니다. 기존 복구가 이번 장애도 처리하는지 확인해야 합니다.',
   classifier_hold: '분류기가 자동 재시작 대신 보류를 권고했습니다. 원본 장애 근거에서 구체적인 원인을 확인해야 합니다.',
   collector_unhealthy: '모니터링 수집 상태가 정상이 아니어서 복구를 보류했습니다. 이 사유만으로 VPN 단절이나 학습 종료를 뜻하지 않습니다.',
   vpn_management_path_down: '복구 컨트롤러가 원본 사건을 VPN 관리 경로 단절로 구분해 복구를 보류했습니다. VPN 정상화와 실행 상태를 확인해야 하며, 이 기록만으로 학습 종료를 확정하지 않습니다.',
@@ -106,6 +110,7 @@ export function initFailurePresentation(reason: string, code?: string) {
 }
 
 export function heldReasonText(cause: string) {
+  if (cause === 'other' || cause === '보류 사유 확인 필요') return '보류 사유 확인 필요';
   const last=cause.match(/[가-힣](?=[^가-힣]*$)/)?.[0];
   const ending=last ? (last.charCodeAt(0)-0xac00)%28 : 0;
   return `${cause}${ending && ending!==8 ? '으로' : '로'} 인해 복구 작업 보류`;
@@ -146,7 +151,7 @@ export function describeHold(event: IncidentEvent) {
     description: rawCause ? '원본 오류로 인해 복구 작업을 보류했습니다. 아래 원본 raw·init 상세를 확인하고 해당 오류의 해결 근거를 검증해 주세요.' : init?.description ?? (code === 'stage_timeout'
       ? `${holdStageLabel(event.phase) === '단계 미기록' ? '해당 복구' : holdStageLabel(event.phase)} 단계에서 정해진 시간 안에 필요한 결과나 증거를 확인하지 못해 진행을 보류했습니다. 이 기록만으로 기존 실행의 종료나 새 학습의 시작을 확정할 수 없습니다.`
       : Object.hasOwn(REASON_DESCRIPTIONS, code) ? REASON_DESCRIPTIONS[code]
-      : '이 사유에 대한 상세 설명이 아직 등록되지 않았습니다. 원본 사유·메시지와 아래 확인할 증거를 확인해 주세요.'),
+      : '보류 사유에 대한 추가 확인이 필요합니다. 아래 원본 메시지와 같은 작업의 복구 이력을 확인해 주세요.'),
     action: reason?.action ?? '상세 확인',
     evidence: reason?.evidence ?? (Object.hasOwn(STAGE_EVIDENCE, event.phase)
       ? STAGE_EVIDENCE[event.phase] : '기록에 남은 사유와 해당 작업의 복구 흐름을 확인합니다.'),
