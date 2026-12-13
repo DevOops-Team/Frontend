@@ -33,8 +33,8 @@ const STAGE_EVIDENCE: Record<string, string> = {
 const REASONS: Record<string, { label: string; action: string; evidence?: string }> = {
   other: { label: '보류 사유 확인 필요', action: '원본 메시지 확인' },
   classifier_hold: { label: '분류기 보류 권고', action: '원본 장애 근거 확인', evidence: '분류기가 전달한 실패 원인과 실행 정보를 확인합니다. 이 사유 코드만으로 S3 권한 오류를 확정할 수 없습니다.' },
-  recovery_lock_unresolved: { label: '기존 복구의 작업 권한 보유 · 사건 관계 확인 필요', action: '기존 복구와 사건 관계 확인' },
-  'another recovery holds job lock': { label: '기존 복구의 작업 권한 보유 · 사건 관계 확인 필요', action: '기존 복구와 사건 관계 확인' },
+  recovery_lock_unresolved: { label: '기존 복구 진행', action: '기존 복구와 사건 관계 확인' },
+  'another recovery holds job lock': { label: '기존 복구 진행', action: '기존 복구와 사건 관계 확인' },
   collector_unhealthy: { label: '모니터링 수집 상태 확인 불가', action: '수집 경로·원본 장애 근거 확인', evidence: '수집기 상태와 원본 사건의 cause·VPN 터널 상태를 대조합니다. 수집 상태 오류만으로 VPN 단절을 확정하지 않습니다.' },
   vpn_management_path_down: { label: 'VPN 연결 단절', action: 'VPN 관리 경로 복구 확인', evidence: '원본 사건의 management_path 판정·VPN 터널 상태와 현재 정상화 사건을 대조합니다. 학습 종료 여부는 별도 실행·종료 증거로 확인합니다.' },
   job_identity_unresolved: { label: '학습 작업 식별 불가', action: '작업 연결 확인', evidence: '장애 사건의 작업 ID·세대를 실제 실행과 연결할 수 있는지 확인합니다.' },
@@ -61,8 +61,8 @@ const REASONS: Record<string, { label: string; action: string; evidence?: string
 
 const REASON_DESCRIPTIONS: Record<string, string> = {
   other: '복구가 보류됐지만, 저장된 사유 코드만으로는 이유를 확인할 수 없습니다. 아래 원본 메시지와 같은 작업의 복구 이력을 확인해 주세요.',
-  recovery_lock_unresolved: '다른 복구가 이 작업의 복구 권한을 보유하고 있어 추가 복구를 보류했습니다. 기존 복구가 이번 장애도 처리하는지 확인해야 합니다.',
-  'another recovery holds job lock': '다른 복구가 이 작업의 복구 권한을 보유하고 있어 추가 복구를 보류했습니다. 기존 복구가 이번 장애도 처리하는지 확인해야 합니다.',
+  recovery_lock_unresolved: '다른 복구가 이 작업의 복구 권한을 보유하고 있어 추가 복구를 시작하지 않았습니다. 기존 복구가 이번 장애도 처리하는지 자동으로 재확인하며, 확인되면 해당 복구에 연결합니다.',
+  'another recovery holds job lock': '다른 복구가 이 작업의 복구 권한을 보유하고 있어 추가 복구를 시작하지 않았습니다. 기존 복구가 이번 장애도 처리하는지 자동으로 재확인하며, 확인되면 해당 복구에 연결합니다.',
   classifier_hold: '분류기가 자동 재시작 대신 보류를 권고했습니다. 원본 장애 근거에서 구체적인 원인을 확인해야 합니다.',
   collector_unhealthy: '모니터링 수집 상태가 정상이 아니어서 복구를 보류했습니다. 이 사유만으로 VPN 단절이나 학습 종료를 뜻하지 않습니다.',
   vpn_management_path_down: '복구 컨트롤러가 원본 사건을 VPN 관리 경로 단절로 구분해 복구를 보류했습니다. VPN 정상화와 실행 상태를 확인해야 하며, 이 기록만으로 학습 종료를 확정하지 않습니다.',
@@ -110,6 +110,7 @@ export function initFailurePresentation(reason: string, code?: string) {
 }
 
 export function heldReasonText(cause: string) {
+  if (cause === '기존 복구 진행') return '기존 복구 진행으로 추가 복구 보류';
   if (cause === 'other' || cause === '보류 사유 확인 필요') return '보류 사유 확인 필요';
   const last=cause.match(/[가-힣](?=[^가-힣]*$)/)?.[0];
   const ending=last ? (last.charCodeAt(0)-0xac00)%28 : 0;
@@ -140,8 +141,14 @@ export function holdReasonLabel(code: string, stage?: string, initFailureCode?: 
   return Object.hasOwn(REASONS, key) ? REASONS[key].label : undefined;
 }
 
+export function holdReasonCode(event: IncidentEvent) {
+  const code = event.reason.toLowerCase();
+  if ((!code || code === 'other') && event.message?.trim() === 'another recovery holds job lock') return 'recovery_lock_unresolved';
+  return event.vpnIncident && code === 'collector_unhealthy' ? 'vpn_management_path_down' : code;
+}
+
 export function describeHold(event: IncidentEvent) {
-  const code = event.vpnIncident && event.reason === 'collector_unhealthy' ? 'vpn_management_path_down' : event.reason.toLowerCase();
+  const code = holdReasonCode(event);
   const reason = Object.hasOwn(REASONS, code) ? REASONS[code] : undefined;
   const init = initFailurePresentation(code, event.initFailureCode);
   const rawCause = rawHoldCause(event);

@@ -149,7 +149,7 @@ it.each([
 it('keeps unverified lock conflicts pending',()=>{
  const value={...event,type:'recovery.held',phase:'HOLD',recoveryState:'HOLD',reason:'another recovery holds job lock'};
  expect(matchesIncident(value,'','보류')).toBe(true);
- expect(describeIncident(value).reason).toContain('사건 관계 확인');
+ expect(describeIncident(value).reason).toBe('기존 복구 진행으로 추가 복구 보류');
 });
 it('displays a new linked terminal decision separately from generic ignored',()=>{
  const value={...event,phase:'IGNORED',recoveryState:'IGNORED',reason:'existing_recovery_linked'};
@@ -242,8 +242,8 @@ it('does not turn missing init evidence or timeout into an S3 permission claim',
 });
 it('uses a noun phrase for unresolved recovery locks',()=>{
  const value={...event,type:'recovery.held',phase:'HOLD',reason:'another recovery holds job lock'};
- expect(describeIncident(value).reason).toBe(heldReasonText('기존 복구의 작업 권한 보유 · 사건 관계 확인 필요'));
- expect(describeHold(value).label).toBe(heldReasonText('기존 복구의 작업 권한 보유 · 사건 관계 확인 필요'));
+ expect(describeIncident(value).reason).toBe('기존 복구 진행으로 추가 복구 보류');
+ expect(describeHold(value).label).toBe('기존 복구 진행으로 추가 복구 보류');
 });
 
 it('includes actual raw init error when no precise classification survived',()=>{
@@ -264,4 +264,12 @@ it('shows lifecycle results and descriptions using the same presentation as the 
  expect(matchesIncident(started,'학습 시작','시작됨',{jobFilter:'job',locationFilter:'eks-a',timeFrom:'2026-12-07T09:00',timeTo:'2026-12-07T09:01'})).toBe(true);
  expect(matchesIncident(started,'','',{jobFilter:'other'})).toBe(false);
  expect(matchesIncident(started,'','완료')).toBe(false);
+});
+
+it('uses the known lock message instead of generic other in HOLD titles',()=>{
+ const value={...event,type:'recovery.held',phase:'HOLD',reason:'other',message:'another recovery holds job lock'};
+ expect(describeHold(value).label).toBe('기존 복구 진행으로 추가 복구 보류');
+ expect(describeHold(value).description).toContain('복구 권한을 보유');
+ expect(describeIncident(value).reason).toBe('기존 복구 진행으로 추가 복구 보류');
+ expect(describeHold({...value,message:'different unknown error'}).label).toBe('보류 사유 확인 필요');
 });
