@@ -69,7 +69,7 @@ export function RecoveryWorkspace({ events, filters, rangeError, unavailable, ev
     {!rangeError && selected && current && display ? <div className="recovery-workspace-split">
       <nav className="recovery-job-list" aria-label="작업별 복구 목록">
         {visible.map(group => <button type="button" key={group.key} aria-pressed={selected.key === group.key}
-          aria-controls={`${id}-flow`} className="recovery-job-choice" onClick={() => { setSelectedKey(group.key); setRecoveryId(''); }}>
+          aria-controls={`${id}-flow`} className="recovery-job-choice" data-status={group.status} onClick={() => { setSelectedKey(group.key); setRecoveryId(''); }}>
           <code>{group.jobId || '작업 미연결'}</code>
           <span className="recovery-overview-badge" data-status={group.status}>{RECOVERY_VIEWS.find(v => v.key === group.status)?.label}</span>
           <span className="recovery-job-sub">{group.current.generation == null ? '세대 미기록' : `세대 ${group.current.generation}`} · {group.current.cluster || '클러스터 미기록'}</span>
