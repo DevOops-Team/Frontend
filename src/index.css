@@ -125,11 +125,11 @@ body :is(code, pre, kbd, samp) * {
 
 /* Administration is visually distinct from the training workspace. */
 .training-workspace .admin-workspace-shell .astryx-app-shell-sidenav,
-.training-workspace .admin-workspace-shell .astryx-side-nav { background:light-dark(#f3efff,#171123); }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item { color:light-dark(#503775,#d9ccf3); }
+.training-workspace .admin-workspace-shell .astryx-side-nav { background:light-dark(#eceef1,#171123); }
+.training-workspace .admin-workspace-shell .astryx-side-nav-item { color:light-dark(#454b55,#d9ccf3); }
 .training-workspace .admin-workspace-shell .astryx-side-nav-item > span { color:inherit; }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item:hover { background:light-dark(#e9ddfc,#2c2040); color:light-dark(#6d28d9,#e5d5ff); }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"] { background:light-dark(#dfcffb,#382650); color:light-dark(#5b21b6,#e9d5ff); }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"]:hover { background:light-dark(#d3bdf7,#483168); }
-.training-workspace .admin-workspace-shell .workspace-switch-button { border-color:light-dark(#c4b5e5,#685087); color:light-dark(#5b21b6,#e9d5ff); background:light-dark(#fff,#281d39); }
-.training-workspace .admin-workspace-shell .workspace-switch-button:hover { background:light-dark(#e9ddfc,#382650); }
+.training-workspace .admin-workspace-shell .astryx-side-nav-item:hover { background:light-dark(#e3e6ea,#2c2040); color:light-dark(#374151,#e5d5ff); }
+.training-workspace .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"] { background:light-dark(#dce0e5,#382650); color:light-dark(#374151,#e9d5ff); }
+.training-workspace .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"]:hover { background:light-dark(#d1d6dd,#483168); }
+.training-workspace .admin-workspace-shell .workspace-switch-button { border-color:light-dark(#cbd0d7,#685087); color:light-dark(#374151,#e9d5ff); background:light-dark(#fff,#281d39); }
+.training-workspace .admin-workspace-shell .workspace-switch-button:hover { background:light-dark(#e3e6ea,#382650); }
