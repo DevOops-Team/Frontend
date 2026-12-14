@@ -30,5 +30,6 @@
  color: inherit;
  cursor: pointer;
 }
-.incident-refresh:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.incident-refresh:hover:not(:disabled) { background: color-mix(in srgb, currentColor 8%, transparent); }
+.incident-refresh:disabled { opacity: .5; cursor: not-allowed; }
 .incident-refresh:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

@@ -34,14 +34,15 @@ it('uses the existing HOLD API with the original generation and audit note', asy
     note: '관리자 화면에서 VPN 현재 상태 재확인 요청',
   }]);
   await screen.findByText('Kafka 전송 확인 · 복구 컨트롤러 검토 대기');
-  await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+  await waitFor(() => expect(button).not.toBeDisabled());
   await user.click(button);
-  expect(requests).toHaveLength(1);
+  expect(requests).toHaveLength(2);
+  expect(requests[1].requestId).toBe(requests[0].requestId);
   expect(within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).getByText('HOLD')).toBeInTheDocument();
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
 });
 
-it('shows the pending controller snapshot and prevents a second request', async () => {
+it('shows the pending controller snapshot and keeps the request control enabled', async () => {
   const fetchMock = vi.fn(async () => Response.json({ ...state, stateVersion: 8, availableActions: [],
     vpnRecheck: { requestId: oldID, pending: true, expiresAt: Math.floor(Date.now()/1000)+900 },
     latestRequest: { requestId: oldID, action: 'recheck_vpn', handler: 'controller', state: 'accepted', outcome: 'accepted' },
@@ -49,7 +50,7 @@ it('shows the pending controller snapshot and prevents a second request', async 
   vi.stubGlobal('fetch', fetchMock);
   render(<HoldActions sourceEventId={id} />);
   expect(await screen.findByText('요청 접수')).toBeInTheDocument();
-  expect(screen.getByRole('button', {name:'VPN 상태 재확인'})).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByRole('button', {name:'VPN 상태 재확인'})).not.toBeDisabled();
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
@@ -83,7 +84,7 @@ it('describes published normalization as evidence, keeping current HOLD visible'
   render(<HoldActions sourceEventId={id} />);
   expect(await screen.findByText('정상화 근거가 발행됐습니다. 종료·재개 조건은 복구 컨트롤러가 확인합니다.')).toBeInTheDocument();
   expect(within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).getByText('HOLD')).toBeInTheDocument();
-  expect(screen.getByRole('button', {name:'VPN 상태 재확인'})).toHaveAttribute('aria-disabled','true');
+  expect(screen.getByRole('button', {name:'VPN 상태 재확인'})).not.toBeDisabled();
 });
 
 it('does not enable a VPN button from historical reason text alone', async () => {
@@ -106,7 +107,7 @@ it('shows execution_inactive as a finished query without implying resume', async
   })));
   render(<HoldActions sourceEventId={id} />);
   expect(await screen.findByText('이미 종료·취소되었거나 새 실행으로 바뀐 작업입니다.')).toBeInTheDocument();
-  expect(screen.getByRole('button',{name:'VPN 상태 재확인'})).toHaveAttribute('aria-disabled','true');
+  expect(screen.getByRole('button',{name:'VPN 상태 재확인'})).not.toBeDisabled();
   expect(within(screen.getByRole('heading',{name:'현재 복구 상태'}).parentElement!).getByText('HOLD')).toBeInTheDocument();
 });
 
