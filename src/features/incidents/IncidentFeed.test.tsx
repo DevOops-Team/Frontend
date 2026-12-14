@@ -88,3 +88,26 @@ it('groups unlinked detection and HOLD by explicit IDs, including in the HOLD fi
  fireEvent.click(within(history).getByRole('button',{name:'unlinked-held 상세 조치'}));
  expect(onSelect).toHaveBeenCalledWith(held);
 });
+
+it('hides checkpoint and progress telemetry from admin history while retaining published recovery actions', async()=>{
+ const base={jobId:'history-job',generation:1,time:'2026-12-14T00:00:00Z',origin:'platform',cluster:'eks-a',reason:'',recoveryId:'r1'};
+ const items=[
+ {...base,id:'fault',type:'fault.detected',message:'actual fault'},
+ {...base,id:'request',type:'recovery.action',phase:'REQUESTED',message:'recovery submitted'},
+ {...base,id:'stop',type:'job.stopped',message:'actual stop'},
+ {...base,id:'ckpt',type:'checkpoint.approved',message:'checkpoint telemetry'},
+ {...base,id:'progress',type:'job.progress',message:'progress telemetry'},
+ ];
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items,nextCursor:null})));
+ const {rerender}=render(<IncidentFeed admin recoveryOverview includeLifecycle title="사건"/>);
+ const history=await screen.findByRole('list',{name:'history-job 사건 이력'});
+ expect(history).toHaveTextContent('recovery submitted');
+ expect(history).toHaveTextContent('actual fault');
+ expect(history).toHaveTextContent('actual stop');
+ expect(screen.queryByText('checkpoint telemetry')).not.toBeInTheDocument();
+ expect(screen.queryByText('progress telemetry')).not.toBeInTheDocument();
+ rerender(<IncidentFeed admin jobId="history-job" includeLifecycle title="작업 이력"/>);
+ expect(await screen.findByText('recovery submitted')).toBeInTheDocument();
+ expect(screen.queryByText('checkpoint telemetry')).not.toBeInTheDocument();
+ expect(screen.queryByText('progress telemetry')).not.toBeInTheDocument();
+});

@@ -98,7 +98,7 @@ export function RecoveryWorkspace({ events, filters, rangeError, unavailable, ev
           <select aria-label="복구 ID" value={scopedRecovery} onChange={e => { setSelectedKey(selected.key); setRecoveryId(e.target.value); }}>
             <option value="">전체 복구</option>{recoveries.map(rid => <option key={rid} value={rid}>{rid}</option>)}
           </select></label>}</div>
-        <p className="recovery-history-scope">불러온 같은 작업의 전체 세대 · 시간순{scopedRecovery && ' · 선택한 복구 ID만 표시'}</p>
+        <p className="recovery-history-scope">해당 작업에 발행된 사건 · 전체 세대 · 시간순{scopedRecovery && ' · 선택한 복구 ID만 표시'}</p>
         <ol className="recovery-flow-timeline" aria-label={`${label} 사건 이력`}>{activeEvents.map(e => <EventRow key={e.id} event={e} onSelect={onSelect} />)}</ol>
         {references.length > 0 && <details className="recovery-reference-events"><summary>연결·이전 세대·관찰 사건 {references.length}건</summary>
           <ol className="recovery-flow-timeline">{references.map(e => <EventRow key={e.id} event={e} onSelect={onSelect} />)}</ol>

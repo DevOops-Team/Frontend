@@ -25,7 +25,7 @@
 .recovery-current-summary { padding:1rem; background:light-dark(#f2f5fa,#2a3443); border-radius:.5rem; font-size:.875rem; overflow-wrap:anywhere; }
 .recovery-current-summary[data-status=attention] { background:light-dark(#fff7e7,#3c321f); }
 .recovery-current-summary p { margin:.5rem 0 0; }
-.recovery-current-summary .incident-event-action { margin-block-start:.875rem; }
+.recovery-current-summary .incident-event-action { display:block; margin-block-start:.875rem; margin-inline-start:auto; }
 .recovery-summary-note { font-size:.75rem; color:light-dark(#6c613e,#d5c397); }
 .recovery-flow-steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.75rem; padding:0; margin:1.5rem 0; list-style:none; }
 .recovery-flow-steps li { border-block-start:3px solid light-dark(#e5e9ef,#465063); padding-block-start:.625rem; display:flex; flex-direction:column; gap:.25rem; font-size:.75rem; }
