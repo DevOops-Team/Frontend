@@ -29,3 +29,6 @@
 .account-table thead { background:light-dark(#f2f3f5,#303640); }
 
 .account-table tbody tr:nth-child(even) { background:color-mix(in srgb, currentColor 3%, transparent); }
+
+.account-button.account-create-toggle { background:light-dark(#175cd3,#a9c6ff); border-color:light-dark(#175cd3,#a9c6ff); color:light-dark(#fff,#152644); }
+.account-button.account-create-toggle:hover:not(:disabled) { background:light-dark(#144fb5,#bed4ff); border-color:light-dark(#144fb5,#bed4ff); }
