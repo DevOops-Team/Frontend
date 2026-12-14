@@ -58,7 +58,7 @@ it('creates an operator through the server without a root flag or exposing the p
   render(<UserManagementPage />);
   const operators = await screen.findByRole('region', { name: '운영자 관리' });
   await userEvent.click(within(operators).getByRole('button', { name: '+ 계정 추가' }));
-  await userEvent.type(screen.getByLabelText('아이디', { exact: true }), 'new_operator');
+  await userEvent.type(within(screen.getByRole('form', { name: '관리자 계정 추가' })).getByLabelText('아이디', { exact: true }), 'new_operator');
   await userEvent.selectOptions(screen.getByLabelText('운영 권한'), 'all');
   await userEvent.type(screen.getByLabelText('비밀번호', { exact: true }), 'test-password');
   await userEvent.type(screen.getByLabelText('비밀번호 확인', { exact: true }), 'test-password');
@@ -85,13 +85,14 @@ it('filters cards independently and keeps root status and management as dashes',
   const operators = screen.getByRole('region', { name: '운영자 관리' });
   const users = screen.getByRole('region', { name: '사용자 관리' });
   expect(screen.queryByText(/로그인:/)).not.toBeInTheDocument();
+  expect(within(users).queryByLabelText('계정 구분')).not.toBeInTheDocument();
   const root = within(operators).getByText('admin').closest('tr')!;
   expect(within(root).getAllByText('-')).toHaveLength(2);
   expect(within(root).queryByText('root', { exact: true })).not.toBeInTheDocument();
-  await userEvent.type(within(operators).getByLabelText('아이디 검색'), 'songyi');
+  await userEvent.type(within(operators).getByLabelText('아이디', { exact: true }), 'songyi');
   expect(within(operators).queryByText('admin', { exact: true })).not.toBeInTheDocument();
   expect(within(users).getByText('learner')).toBeInTheDocument();
-  await userEvent.clear(within(operators).getByLabelText('아이디 검색'));
+  await userEvent.clear(within(operators).getByLabelText('아이디', { exact: true }));
   await userEvent.selectOptions(within(operators).getByLabelText('계정 구분'), 'root');
   expect(within(operators).queryByText('admin_songyi')).not.toBeInTheDocument();
   expect(within(operators).getByText('admin')).toBeInTheDocument();
@@ -116,7 +117,7 @@ it('creates only a user from the user card and clears credentials when switching
   expect(within(operators).queryByRole('button', { name: '계정 생성' })).not.toBeInTheDocument();
   expect(within(users).queryByLabelText('역할')).not.toBeInTheDocument();
   expect(within(users).getByLabelText('운영 권한')).toBeDisabled();
-  await userEvent.type(within(users).getByLabelText('아이디', { exact: true }), 'new_user');
+  await userEvent.type(within(screen.getByRole('form', { name: '사용자 계정 추가' })).getByLabelText('아이디', { exact: true }), 'new_user');
   await userEvent.type(within(users).getByLabelText('비밀번호', { exact: true }), 'test-password');
   await userEvent.type(within(users).getByLabelText('비밀번호 확인', { exact: true }), 'test-password');
   await userEvent.click(within(users).getByRole('button', { name: '계정 생성' }));
