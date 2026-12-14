@@ -66,7 +66,8 @@ export function RecoveryWorkspace({ events, filters, rangeError, unavailable, ev
       </button>)}
     </div>
     {filters}
-    <p className="recovery-workspace-scope">{unavailable ? '기록 조회 후 작업별 상태를 집계합니다.' : '불러온 기록의 작업별 상태입니다. 이전 기록을 더 불러오면 집계가 바뀔 수 있습니다.'}{groups.some(g => !g.jobId) && ' 작업 미연결 사건은 명시적인 연결 키로만 묶어 별도 집계합니다.'}</p>
+    {unavailable && <p className="recovery-workspace-scope">기록 조회 후 작업별 상태를 집계합니다.</p>}
+    {groups.some(g => !g.jobId) && <p className="recovery-workspace-scope">작업 미연결 사건은 명시적인 연결 키로만 묶어 별도 집계합니다.</p>}
     {!rangeError && selected && current && display ? <div className="recovery-workspace-split">
       <nav className="recovery-job-list" aria-label="작업별 복구 목록">
         {visible.map(group => <button type="button" key={group.key} aria-pressed={selected.key === group.key}
