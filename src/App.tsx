@@ -179,7 +179,7 @@ function WorkspaceMenuItems({ route, goHome }: { route: Route; goHome: () => voi
 }
 
 export function App() {
-  const [adminView, setAdminView] = useState<'recovery' | 'users'>('recovery');
+  const [adminView, setAdminView] = useState<'gpu' | 'recovery' | 'users'>('gpu');
   const [jobs, setJobs] = useState<Job[]>([]);
   const [listError, setListError] = useState('');
   const route = parseRoute(usePathname());
@@ -212,7 +212,10 @@ export function App() {
   if (route.name === 'admin') {
     const adminSideNav = <SideNav aria-label="운영자 메뉴" footer={<VStack gap={3} paddingInline={2}><ThemeToggle /></VStack>}>
       <div className="workspace-menu-items">
-        <SideNavItem label="장애복구 관리" icon={GridIcon} isSelected={adminView === 'recovery'} onClick={() => setAdminView('recovery')} />
+        <SideNavItem label="장애복구 관리" icon={GridIcon} collapsible>
+          <SideNavItem label="GPU 현황" isSelected={adminView === 'gpu'} onClick={() => setAdminView('gpu')} />
+          <SideNavItem label="장애복구" isSelected={adminView === 'recovery'} onClick={() => setAdminView('recovery')} />
+        </SideNavItem>
         <SideNavItem label="사용자 관리" icon={<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>} isSelected={adminView === 'users'} onClick={() => setAdminView('users')} />
         <SideNavItem label="API 문서" icon={DocIcon} endContent={<svg className="api-docs-external-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>} href="/swagger/" {...{ target: '_blank', rel: 'noreferrer' }} />
         <WorkspaceSwitch to="training" />
@@ -220,7 +223,7 @@ export function App() {
     </SideNav>;
     return <Theme theme={neutralTheme} mode={theme}>
       <OperatorGate workspace><AppShell height="fill" className="admin-workspace-shell" sideNav={adminSideNav}>
-        {adminView === 'recovery' ? <AdminPage /> : <UserManagementPage />}
+        {adminView === 'users' ? <UserManagementPage /> : <AdminPage view={adminView} />}
       </AppShell></OperatorGate>
     </Theme>;
   }

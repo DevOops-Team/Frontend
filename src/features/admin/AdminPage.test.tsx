@@ -17,7 +17,7 @@ it('loads real incidents of every origin and opens the selected job flow', async
  const event = { id:'fault1',type:'fault.detected',time:'2026-12-04T01:00:00Z',jobId:'abc123',generation:1,cluster:'eks-a',node:'node-1',source:'classifier',class:'failure',origin:'platform',category:'infra',recoveryId:'r1',phase:'isolate_migrate',reason:'',message:'node lost' };
  const fetchMock = vi.fn(async (url:string) => new Response(JSON.stringify({items:url.includes('includeLifecycle')&&url.includes('jobId=abc123')?[{...event,id:'resume',type:'job.resumed',generation:2,message:'resumed from checkpoint'}]:[event],nextCursor:null})));
  vi.stubGlobal('fetch', fetchMock);
- render(<AdminPage />); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
+ render(<AdminPage view="recovery" />);
  expect((await screen.findAllByText('node lost')).length).toBeGreaterThan(0);
  expect(screen.queryByText('목업')).not.toBeInTheDocument();
  await userEvent.click(screen.getByRole('button',{name:'abc123 자세히 보기'}));
@@ -26,7 +26,7 @@ it('loads real incidents of every origin and opens the selected job flow', async
 });
 it('shows a data error without generating a simulated recovery', async () => {
  vi.stubGlobal('fetch', vi.fn(async()=>new Response('{}',{status:502})));
- render(<AdminPage />); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
+ render(<AdminPage view="recovery" />);
  expect((await screen.findAllByRole('alert'))[0]).toHaveTextContent(/조회 실패|불러오지 못했습니다/);
  expect(screen.queryByText('다음 단계')).not.toBeInTheDocument();
 });
@@ -57,7 +57,7 @@ it('opens the current EKS GPU Pod job flow inside Admin without going to Trainin
 it('keeps the incident filter focused while the request changes', async () => {
  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({items:[],nextCursor:null}))));
  const user = userEvent.setup();
- render(<AdminPage />); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
+ render(<AdminPage view="recovery" />);
  const filter=screen.getByRole('textbox',{name:'작업 ID'});
  await user.type(filter,'abc123');
  expect(filter).toHaveFocus();
@@ -80,12 +80,10 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
  )));
  vi.stubGlobal('fetch', fetchMock);
  const user = userEvent.setup();
- render(<AdminPage />); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
+ render(<AdminPage view="recovery" />);
 
  expect(await screen.findByText('abc123')).toBeInTheDocument();
- await selectFilter(user,'결과','보류');
- expect(screen.queryByRole('navigation',{name:'작업별 복구 목록'})).not.toBeInTheDocument();
- expect(screen.getByText('선택한 상태와 조건에 해당하는 작업이 없습니다.')).toBeInTheDocument();
+
  await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
  expect((await screen.findAllByText('새 JobSet 제출 단계의 복구 확인 정보 부족으로 인해 복구 작업 보류')).length).toBeGreaterThan(0);
  await user.click(screen.getByRole('button',{name:'abc123 상세 조치'}));
@@ -109,7 +107,7 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
  vi.stubGlobal('fetch', vi.fn(async (url:string) =>
   url.startsWith('/api/admin/gpus') ? new Response('{}',{status:502}) : Response.json({items:[event],nextCursor:null}),
  ));
- render(<AdminPage />); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
+ render(<AdminPage view="recovery" />);
  await screen.findByRole('heading',{name:'878e7ffa 작업 복구 흐름'});
  const timeline=screen.getByRole('list',{name:'878e7ffa 사건 이력'});
  expect(timeline).toHaveTextContent('사용자 취소');
@@ -133,7 +131,7 @@ it('shows an unrecorded action and verified execution for a legacy recovery resu
  vi.stubGlobal('fetch', vi.fn(async (url:string) =>
   url.startsWith('/api/admin/gpus') ? new Response('{}',{status:502}) : Response.json({items:[event],nextCursor:null}),
  ));
- render(<AdminPage />); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
+ render(<AdminPage view="recovery" />);
  await screen.findByRole('heading',{name:'0b24fea4 작업 복구 흐름'});
  const flow=screen.getByRole('region',{name:'0b24fea4 복구 흐름'});
  expect(flow).toHaveTextContent('복구 종류 미기록');
@@ -160,9 +158,10 @@ it('groups the same job across generations and lists its events chronologically 
  });
  vi.stubGlobal('fetch',fetchMock);
  const user = userEvent.setup();
- render(<AdminPage />); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
+ render(<AdminPage view="recovery" />);
 
  await screen.findByRole('heading',{name:'f3c5825a 작업 복구 흐름'});
+ await user.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'oldest');
  const history=screen.getByRole('list',{name:'f3c5825a 사건 이력'});
  expect(within(history).getAllByRole('listitem')).toHaveLength(2);
  expect(within(history).getAllByRole('listitem')[0]).toHaveTextContent(/세대 1/);
@@ -175,35 +174,13 @@ it('groups the same job across generations and lists its events chronologically 
  expect(screen.getByRole('button',{name:'전체 1'})).toBeInTheDocument();
 });
 
-it('offers event/result/cause selects, combines filters, and removes the HOLD checkbox',async()=>{
- const common={time:'2026-12-08T00:00:00Z',generation:2,cluster:'eks-a',node:'',source:'recovery-controller',
-  class:'recovery',origin:'unknown',topic:'recovery.action',suggestedAction:'',category:'',recoveryId:'',reason:'',message:''};
- const completed={...common,id:'c',jobId:'completed-job',type:'recovery.decided',phase:'RECOVERED'};
- const ignored={...common,id:'i',jobId:'ignored-job',type:'recovery.decided',phase:'IGNORED'};
- const held={...common,id:'h',jobId:'held-job',type:'recovery.held',phase:'RECEIVED'};
- vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.startsWith('/api/admin/gpus')?new Response('{}',{status:502}):Response.json({items:[completed,ignored,held],nextCursor:null})));
- const user=userEvent.setup();
- render(<AdminPage/>); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
- await screen.findByText('completed-job');
- expect(screen.getByRole('combobox',{name:'사건'})).toBeInTheDocument();
- expect(screen.getByRole('combobox',{name:'결과'})).toBeInTheDocument();
- expect(screen.getByRole('combobox',{name:'원인·사유'})).toBeInTheDocument();
- expect(screen.queryByLabelText('원인 구분')).not.toBeInTheDocument();
- expect(screen.queryByRole('checkbox',{name:'HOLD만 보기'})).not.toBeInTheDocument();
- await selectFilter(user,'사건','복구 판정');
- expect(screen.getByText('completed-job')).toBeInTheDocument();
- expect(screen.getByText('ignored-job')).toBeInTheDocument();
- expect(screen.queryByText('held-job')).not.toBeInTheDocument();
- await selectFilter(user,'결과','완료');
- expect(screen.getByText('completed-job')).toBeInTheDocument();
- expect(screen.queryByText('ignored-job')).not.toBeInTheDocument();
- await selectFilter(user,'사건','');
- await selectFilter(user,'결과','보류');
- expect(screen.getByText('held-job')).toBeInTheDocument();
- expect(screen.queryByText('completed-job')).not.toBeInTheDocument();
- await selectFilter(user,'결과','');
- expect(screen.getByText('completed-job')).toBeInTheDocument();
- expect(screen.getByText('ignored-job')).toBeInTheDocument();
+it('shows only cause, cluster, time and job filters on the recovery overview',()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
+ render(<AdminPage view="recovery"/>);
+ expect(screen.getByRole('combobox',{name:'장애 원인'})).toBeInTheDocument();
+ expect(screen.getByRole('combobox',{name:'클러스터'})).toBeInTheDocument();
+ expect(screen.queryByRole('combobox',{name:'사건'})).not.toBeInTheDocument();
+ expect(screen.queryByRole('combobox',{name:'결과'})).not.toBeInTheDocument();
 });
 
 it('combines location and KST time inputs and rejects reversed ranges',async()=>{
@@ -215,10 +192,10 @@ it('combines location and KST time inputs and rejects reversed ranges',async()=>
  {...common,id:'late',jobId:'outside-a',cluster:'eks-a',time:'2026-12-08T00:11:00Z'},
  ];
  vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.startsWith('/api/admin/gpus')?new Response('{}',{status:502}):Response.json({items,nextCursor:null})));
- render(<AdminPage/>); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
+ render(<AdminPage view="recovery" />);
  await screen.findByText('inside-a');
  const user=userEvent.setup();
- await selectFilter(user,'위치','eks-a');
+ await selectFilter(user,'클러스터','eks-a');
  expect(screen.queryByText('inside-b')).not.toBeInTheDocument();
  fireEvent.change(screen.getByLabelText('발생 시각 시작'),{target:{value:'2026-12-08T09:00:00'}});
  fireEvent.change(screen.getByLabelText('발생 시각 종료'),{target:{value:'2026-12-08T09:10:00'}});
@@ -231,7 +208,7 @@ it('combines location and KST time inputs and rejects reversed ranges',async()=>
 
 it('shows selection placeholders with date labels that omit the timezone suffix',()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
- render(<AdminPage/>); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
+ render(<AdminPage view="recovery" />);
  expect(screen.getByRole('textbox',{name:'발생 시각 시작'})).toHaveAttribute('placeholder','선택');
  expect(screen.getByRole('textbox',{name:'발생 시각 종료'})).toHaveAttribute('placeholder','선택');
  expect(screen.queryByLabelText('발생 시각 시작 (KST)')).not.toBeInTheDocument();
@@ -239,45 +216,25 @@ it('shows selection placeholders with date labels that omit the timezone suffix'
 
 it('places a labeled job search in the main filter row',()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
- render(<AdminPage/>); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
+ render(<AdminPage view="recovery" />);
  const search=screen.getByRole('textbox',{name:'작업 ID'});
- expect(search).toHaveAttribute('placeholder','작업 id 검색');
+ expect(search).toHaveAttribute('placeholder','작업 ID 검색');
  expect(search.closest('.admin-incident-filters')).not.toBeNull();
  expect(screen.getByText('작업 ID')).toBeInTheDocument();
  expect(screen.queryByText('작업 ID 필터')).not.toBeInTheDocument();
  expect(search.parentElement?.querySelector('svg')).toHaveAttribute('aria-hidden','true');
 });
 
-it('keeps filter titles inert while the selector control remains clickable',async()=>{
+it('uses the sidebar-selected view and preserves filters across view changes', async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
- const user=userEvent.setup();
- render(<AdminPage/>); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
- const control=screen.getByRole('combobox',{name:'사건'});
- await user.click(screen.getByText('사건',{selector:'.admin-incident-select > span'}));
- expect(control).not.toHaveFocus();
- await user.selectOptions(control, '장애 감지');
- expect(control).toHaveValue('장애 감지');
- expect(screen.queryByText('불러온 기록에서 필터링합니다. 이전 기록 더 보기로 조회 범위를 넓힐 수 있습니다.')).not.toBeInTheDocument();
-});
-
-it('separates GPU and incident views with keyboard accessible tabs', async()=>{
- const mock=vi.fn(async(url:string)=>Response.json(url.startsWith('/api/admin/gpus')?{}:{items:[],nextCursor:null}));
- vi.stubGlobal('fetch',mock);
- render(<AdminPage/>);
- const gpu=screen.getByRole('tab',{name:'GPU 현황'});
- const recovery=screen.getByRole('tab',{name:'장애복구'});
- expect(gpu).toHaveAttribute('aria-selected','true');
- expect(screen.getByRole('tabpanel',{name:'GPU 현황'})).toBeVisible();
+ const {rerender}=render(<AdminPage/>);
+ expect(screen.getByRole('region',{name:'GPU 현황'})).toBeVisible();
+ expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
  expect(screen.queryByRole('textbox',{name:'작업 ID'})).not.toBeInTheDocument();
- expect(mock.mock.calls.some(call=>String(call[0]).includes('/api/admin/incidents'))).toBe(false);
- fireEvent.keyDown(gpu,{key:'ArrowRight'});
- expect(recovery).toHaveFocus();
- expect(recovery).toHaveAttribute('aria-selected','true');
- expect(screen.getByRole('textbox',{name:'작업 ID'})).toBeInTheDocument();
+ rerender(<AdminPage view="recovery"/>);
  await userEvent.type(screen.getByRole('textbox',{name:'작업 ID'}),'abc123');
- fireEvent.keyDown(recovery,{key:'Home'});
- expect(gpu).toHaveFocus();
+ rerender(<AdminPage view="gpu"/>);
  expect(screen.queryByRole('textbox',{name:'작업 ID'})).not.toBeInTheDocument();
- await userEvent.click(recovery);
+ rerender(<AdminPage view="recovery"/>);
  expect(screen.getByRole('textbox',{name:'작업 ID'})).toHaveValue('abc123');
 });

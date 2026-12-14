@@ -1,3 +1,4 @@
+import { matchesCause } from './causes';
 import { useId, useState, type ReactNode } from 'react';
 import { describeHold, holdStageLabel } from './hold';
 import { describeIncident, matchesIncident, type IncidentRangeFilter } from './presentation';
@@ -9,6 +10,7 @@ import './recovery-workspace.css';
 
 interface Props extends IncidentRangeFilter {
   events: IncidentEvent[];
+  causeFilter?: string;
   filters?: ReactNode;
   rangeError?: string;
   unavailable?: boolean;
@@ -17,13 +19,13 @@ interface Props extends IncidentRangeFilter {
   onSelect?: (event: IncidentEvent) => void;
 }
 
-function EventRow({ event, onSelect }: { event: IncidentEvent; onSelect?: Props['onSelect'] }) {
+function EventRow({ event, onSelect, generationHeading }: { event: IncidentEvent; onSelect?: Props['onSelect']; generationHeading?: string }) {
   const display = describeIncident(event, { recoverySummary: true });
   return <li className="recovery-flow-entry">
+    {generationHeading && <h5 className="recovery-generation-heading">{generationHeading}</h5>}
     <time dateTime={event.time}>{formatDateTime(event.time)}</time>
     <div className="recovery-flow-event">
       <div className="recovery-flow-event-title"><strong>{display.type}</strong>
-        <span className="recovery-flow-generation">{event.generation == null ? '세대 미기록' : `세대 ${event.generation}`}</span>
         {display.phase && <span className="recovery-flow-raw-result" data-tone={display.phase.tone}>{display.phase.label}</span>}
       </div>
       {!display.hideListReason && display.reason !== '—' && <p>{display.reason}</p>}
@@ -35,7 +37,15 @@ function EventRow({ event, onSelect }: { event: IncidentEvent; onSelect?: Props[
   </li>;
 }
 
-export function RecoveryWorkspace({ events, filters, rangeError, unavailable, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, jobFilter, onSelect }: Props) {
+function GenerationEvents({events,sortOrder,onSelect}:{events:IncidentEvent[];sortOrder:'newest'|'oldest';onSelect?:Props['onSelect']}) {
+ const groups=new Map<number|null,IncidentEvent[]>();
+ for(const event of events){const key=event.generation??null;groups.set(key,[...(groups.get(key)||[]),event]);}
+ const generations=[...groups.keys()].sort((a,b)=>a===null?1:b===null?-1:sortOrder==='newest'?b-a:a-b);
+ return generations.flatMap(generation=>(groups.get(generation)||[]).map((event,index)=><EventRow key={event.id} event={event} onSelect={onSelect} generationHeading={index===0?(generation===null?'세대 미기록':`세대 ${generation}`):undefined}/>));
+}
+
+export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, unavailable, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, jobFilter, onSelect }: Props) {
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [view, setView] = useState<RecoveryView>('all');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [recoveryId, setRecoveryId] = useState('');
@@ -44,7 +54,7 @@ export function RecoveryWorkspace({ events, filters, rangeError, unavailable, ev
   // Filters select a whole task; they never hide the other generations or
   // evidence needed to understand its recovery. Summary always uses all loaded
   // records for that task, not just the matching historical HOLD.
-  const matching = groups.filter(group => group.events.some(e => matchesIncident(e, eventFilter, resultFilter, { locationFilter, timeFrom, timeTo, jobFilter })));
+  const matching = groups.filter(group => matchesCause(group.events, causeFilter) && group.events.some(e => matchesIncident(e, eventFilter, resultFilter, { locationFilter, timeFrom, timeTo, jobFilter })));
   const visible = matching.filter(group => view === 'all' || group.status === view);
   const selected = visible.find(group => group.key === selectedKey) || visible[0];
   const current = selected?.current;
@@ -53,8 +63,9 @@ export function RecoveryWorkspace({ events, filters, rangeError, unavailable, ev
   const recoveries = selected ? [...new Set(selected.events.filter(e => e.type.startsWith('recovery.') && e.recoveryId).map(e => e.recoveryId))] : [];
   const scopedRecovery = selected?.key === selectedKey && recoveries.includes(recoveryId) ? recoveryId : '';
   const scoped = selected?.events.filter(e => !scopedRecovery || e.recoveryId === scopedRecovery || e.relatedRecoveryId === scopedRecovery) || [];
-  const activeEvents = scoped.filter(e => !isReference(e));
-  const references = scoped.filter(isReference);
+  const sorted = sortOrder === 'newest' ? [...scoped].reverse() : scoped;
+  const activeEvents = sorted.filter(e => !isReference(e));
+  const references = sorted.filter(isReference);
   const label = selected?.jobId || '작업 미연결';
   const statusLabel = RECOVERY_VIEWS.find(v => v.key === selected?.status)?.label;
   return <div className="recovery-workspace">
@@ -66,7 +77,8 @@ export function RecoveryWorkspace({ events, filters, rangeError, unavailable, ev
       </button>)}
     </div>
     {filters}
-    <p className="recovery-workspace-scope">{unavailable ? '기록 조회 후 작업별 상태를 집계합니다.' : '불러온 기록의 작업별 상태입니다. 이전 기록을 더 불러오면 집계가 바뀔 수 있습니다.'}{groups.some(g => !g.jobId) && ' 작업 미연결 사건은 명시적인 연결 키로만 묶어 별도 집계합니다.'}</p>
+    {unavailable && <p className="recovery-workspace-scope">기록 조회 후 작업별 상태를 집계합니다.</p>}
+    {groups.some(g => !g.jobId) && <p className="recovery-workspace-scope">작업 미연결 사건은 명시적인 연결 키로만 묶어 별도 집계합니다.</p>}
     {!rangeError && selected && current && display ? <div className="recovery-workspace-split">
       <nav className="recovery-job-list" aria-label="작업별 복구 목록">
         {visible.map(group => <button type="button" key={group.key} aria-pressed={selected.key === group.key}
@@ -100,10 +112,12 @@ export function RecoveryWorkspace({ events, filters, rangeError, unavailable, ev
           <select aria-label="복구 ID" value={scopedRecovery} onChange={e => { setSelectedKey(selected.key); setRecoveryId(e.target.value); }}>
             <option value="">전체 복구</option>{recoveries.map(rid => <option key={rid} value={rid}>{rid}</option>)}
           </select></label>}</div>
-        <p className="recovery-history-scope">해당 작업에 발행된 사건 · 전체 세대 · 시간순{scopedRecovery && ' · 선택한 복구 ID만 표시'}</p>
-        <ol className="recovery-flow-timeline" aria-label={`${label} 사건 이력`}>{activeEvents.map(e => <EventRow key={e.id} event={e} onSelect={onSelect} />)}</ol>
+        <div className="recovery-history-toolbar"><p className="recovery-history-scope">해당 작업에 발행된 사건 · 전체 세대{scopedRecovery && ' · 선택한 복구 ID만 표시'}</p>
+          <select className="recovery-history-sort" aria-label="사건 흐름 정렬" value={sortOrder} onChange={e=>setSortOrder(e.target.value as 'newest'|'oldest')}><option value="newest">최신순</option><option value="oldest">오래된 순</option></select>
+        </div>
+        <ol className="recovery-flow-timeline" aria-label={`${label} 사건 이력`}>{<GenerationEvents events={activeEvents} sortOrder={sortOrder} onSelect={onSelect} />}</ol>
         {references.length > 0 && <details className="recovery-reference-events"><summary>연결·이전 세대·관찰 사건 {references.length}건</summary>
-          <ol className="recovery-flow-timeline">{references.map(e => <EventRow key={e.id} event={e} onSelect={onSelect} />)}</ol>
+          <ol className="recovery-flow-timeline">{<GenerationEvents events={references} sortOrder={sortOrder} onSelect={onSelect} />}</ol>
         </details>}
         <details className="recovery-flow-technical"><summary>최근 판정의 기술 상세</summary>
           <dl><dt>이벤트 ID</dt><dd><code>{current.id}</code></dd><dt>복구 ID</dt><dd><code>{current.recoveryId || '미기록'}</code></dd>

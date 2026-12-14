@@ -12,7 +12,7 @@ import { RecoveryWorkspace } from './RecoveryWorkspace';
 import type { IncidentEvent } from './types';
 
 interface Page { items: IncidentEvent[]; nextCursor: string | null }
-interface Props extends IncidentRangeFilter { refreshKey?: number; hideRefresh?: boolean; admin?: boolean; recoveryOverview?: boolean; eventFilter?: string; resultFilter?: string; jobId?: string; origin?: string; recoveryId?: string; jobFilter?: string; includeLifecycle?: boolean; timeline?: boolean; hideTitle?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
+interface Props extends IncidentRangeFilter { causeFilter?: string; refreshKey?: number; hideRefresh?: boolean; admin?: boolean; recoveryOverview?: boolean; eventFilter?: string; resultFilter?: string; jobId?: string; origin?: string; recoveryId?: string; jobFilter?: string; includeLifecycle?: boolean; timeline?: boolean; hideTitle?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
 
 
 async function readPage(url: string, signal: AbortSignal): Promise<Page> {
@@ -47,7 +47,7 @@ export function IncidentFeed(props: Props) {
  </VStack></div>;
 }
 
-function Feed({admin,recoveryOverview,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,jobId,jobFilter,includeLifecycle,timeline,hideTitle,title,filters,onSelect,url}: Props & {url:string}) {
+function Feed({admin,recoveryOverview,causeFilter,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,jobId,jobFilter,includeLifecycle,timeline,hideTitle,title,filters,onSelect,url}: Props & {url:string}) {
  const [loaded,setPage] = useState<(Page & {url:string}) | null>(null);
  const page=loaded?.url===url?loaded:null;
  const [error,setError] = useState('');
@@ -96,7 +96,7 @@ function Feed({admin,recoveryOverview,eventFilter,resultFilter,locationFilter,ti
   {error&&<Banner status="error" role="alert" title="기록을 불러오지 못했습니다" description={error} />}
   {!page&&!error&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
   {rangeError&&<p role="alert">{rangeError}</p>}
-  {admin&&recoveryOverview&&<RecoveryWorkspace events={items} filters={filters} rangeError={rangeError} unavailable={!page}
+  {admin&&recoveryOverview&&<RecoveryWorkspace causeFilter={causeFilter} events={items} filters={filters} rangeError={rangeError} unavailable={!page}
     eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} jobFilter={jobFilter} onSelect={onSelect} />}
   {admin&&!recoveryOverview&&!rangeError&&ordered.length>0&&<IncidentTable events={ordered} title={title}
     includeLifecycle={includeLifecycle} eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} jobFilter={jobFilter} onSelect={onSelect} />}

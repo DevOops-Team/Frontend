@@ -44,3 +44,39 @@ it('explains the reported stall duration in Korean and removes the generic atten
  expect(screen.getByText('학습 프로세스는 실행 중이지만, 90초 동안 완료한 학습 단계(step)가 늘지 않았습니다.')).toBeInTheDocument();
  expect(screen.queryByText(/확인 필요는 학습 중단을 뜻하지 않습니다/)).not.toBeInTheDocument();
 });
+
+it('combines cause and current state without hiding the selected task history',async()=>{
+ const events=[sample({id:'vpn',jobId:'vpn',type:'fault.detected',vpnIncident:true}),sample({id:'vpn-done',jobId:'vpn',type:'recovery.completed',phase:'RECOVERED',time:'2026-12-10T09:00:00Z'}),sample({id:'unknown',jobId:'unknown'}),sample({id:'s3',jobId:'s3',initFailureCode:'init_s3_access_denied'})];
+ const {rerender}=render(<RecoveryWorkspace causeFilter="network" events={events}/>);
+ expect(screen.getByRole('heading',{name:'vpn 작업 복구 흐름'})).toBeInTheDocument();
+ expect(within(screen.getByRole('list',{name:'vpn 사건 이력'})).getAllByRole('listitem')).toHaveLength(2);
+ await userEvent.click(screen.getByRole('button',{name:'확인 필요 0'}));
+ expect(screen.queryByRole('heading',{name:'vpn 작업 복구 흐름'})).not.toBeInTheDocument();
+ rerender(<RecoveryWorkspace causeFilter="unknown" events={events}/>);
+ expect(screen.getByRole('heading',{name:'unknown 작업 복구 흐름'})).toBeInTheDocument();
+ expect(screen.queryByRole('heading',{name:'vpn 작업 복구 흐름'})).not.toBeInTheDocument();
+ rerender(<RecoveryWorkspace causeFilter="storage" events={events}/>);
+ expect(screen.getByRole('heading',{name:'s3 작업 복구 흐름'})).toBeInTheDocument();
+});
+
+it('defaults to newest events and allows oldest first without changing the current summary', async()=>{
+ render(<RecoveryWorkspace events={[sample({id:'old',message:'old-event'}),sample({id:'new',message:'new-event',time:'2026-12-10T09:00:00Z',type:'recovery.completed',phase:'RECOVERED'})]} />);
+ const history=screen.getByRole('list',{name:'job 사건 이력'});
+ expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T09:00:00Z');
+ await userEvent.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'oldest');
+ expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T08:00:00Z');
+ expect(screen.getByRole('button',{name:'복구 완료 1'})).toBeInTheDocument();
+ await userEvent.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'newest');
+ expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T09:00:00Z');
+});
+
+it('groups each generation under its heading and reverses generations with the sort control',async()=>{
+ render(<RecoveryWorkspace events={[sample({id:'g1',generation:1}),sample({id:'g2',generation:2,time:'2026-12-10T09:00:00Z'}),sample({id:'g1-later',generation:1,time:'2026-12-10T10:00:00Z'})]}/>);
+ const history=screen.getByRole('list',{name:'job 사건 이력'});
+ expect(within(history).getAllByRole('heading').map(e=>e.textContent)).toEqual(['세대 2','세대 1']);
+ expect(within(history).getAllByRole('listitem')).toHaveLength(3);
+ expect(history.querySelector('.recovery-flow-generation')).toBeNull();
+ await userEvent.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'oldest');
+ expect(within(history).getAllByRole('heading').map(e=>e.textContent)).toEqual(['세대 1','세대 2']);
+ expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T08:00:00Z');
+});
