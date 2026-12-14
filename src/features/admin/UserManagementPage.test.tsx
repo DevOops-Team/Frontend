@@ -24,6 +24,12 @@ it('loads regular users and operators and allows only root to change a subordina
   render(<UserManagementPage />);
   await screen.findByText('admin_songyi');
   expect(screen.getByText('learner')).toBeInTheDocument();
+  const operators=screen.getByRole('region',{name:'운영자 관리'});
+  const users=screen.getByRole('region',{name:'사용자 관리'});
+  expect(within(operators).getByText('admin_songyi')).toBeInTheDocument();
+  expect(within(operators).queryByText('learner')).not.toBeInTheDocument();
+  expect(within(users).getByText('learner')).toBeInTheDocument();
+  expect(within(users).queryByText('admin_songyi')).not.toBeInTheDocument();
   expect(screen.queryByRole('combobox', { name: 'admin 역할' })).not.toBeInTheDocument();
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'admin_songyi 권한' }), 'write');
   const row = screen.getByText('admin_songyi').closest('tr')!;

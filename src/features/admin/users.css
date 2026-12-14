@@ -21,3 +21,7 @@
  outline:none; box-shadow:none; border-color:light-dark(#d4dce7,#586579);
 }
 .user-management-page .account-id-search:focus-visible { background:light-dark(#f3f4f6,#303a49); }
+
+.account-management-controls { margin-block-end:1.5rem; }
+.account-management-sections { display:grid; gap:1.5rem; }
+.account-load-more { margin-block-start:1rem; }
