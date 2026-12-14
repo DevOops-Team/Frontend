@@ -38,6 +38,7 @@ function EventRow({ event, onSelect }: { event: IncidentEvent; onSelect?: Props[
 }
 
 export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, unavailable, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, jobFilter, onSelect }: Props) {
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [view, setView] = useState<RecoveryView>('all');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [recoveryId, setRecoveryId] = useState('');
@@ -55,8 +56,9 @@ export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, un
   const recoveries = selected ? [...new Set(selected.events.filter(e => e.type.startsWith('recovery.') && e.recoveryId).map(e => e.recoveryId))] : [];
   const scopedRecovery = selected?.key === selectedKey && recoveries.includes(recoveryId) ? recoveryId : '';
   const scoped = selected?.events.filter(e => !scopedRecovery || e.recoveryId === scopedRecovery || e.relatedRecoveryId === scopedRecovery) || [];
-  const activeEvents = scoped.filter(e => !isReference(e));
-  const references = scoped.filter(isReference);
+  const sorted = sortOrder === 'newest' ? [...scoped].reverse() : scoped;
+  const activeEvents = sorted.filter(e => !isReference(e));
+  const references = sorted.filter(isReference);
   const label = selected?.jobId || '작업 미연결';
   const statusLabel = RECOVERY_VIEWS.find(v => v.key === selected?.status)?.label;
   return <div className="recovery-workspace">
@@ -103,7 +105,9 @@ export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, un
           <select aria-label="복구 ID" value={scopedRecovery} onChange={e => { setSelectedKey(selected.key); setRecoveryId(e.target.value); }}>
             <option value="">전체 복구</option>{recoveries.map(rid => <option key={rid} value={rid}>{rid}</option>)}
           </select></label>}</div>
-        <p className="recovery-history-scope">해당 작업에 발행된 사건 · 전체 세대 · 시간순{scopedRecovery && ' · 선택한 복구 ID만 표시'}</p>
+        <div className="recovery-history-toolbar"><p className="recovery-history-scope">해당 작업에 발행된 사건 · 전체 세대{scopedRecovery && ' · 선택한 복구 ID만 표시'}</p>
+          <select className="recovery-history-sort" aria-label="사건 흐름 정렬" value={sortOrder} onChange={e=>setSortOrder(e.target.value as 'newest'|'oldest')}><option value="newest">최신순</option><option value="oldest">오래된 순</option></select>
+        </div>
         <ol className="recovery-flow-timeline" aria-label={`${label} 사건 이력`}>{activeEvents.map(e => <EventRow key={e.id} event={e} onSelect={onSelect} />)}</ol>
         {references.length > 0 && <details className="recovery-reference-events"><summary>연결·이전 세대·관찰 사건 {references.length}건</summary>
           <ol className="recovery-flow-timeline">{references.map(e => <EventRow key={e.id} event={e} onSelect={onSelect} />)}</ol>

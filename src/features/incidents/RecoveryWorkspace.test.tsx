@@ -58,3 +58,14 @@ it('combines cause and current state without hiding the selected task history',a
  rerender(<RecoveryWorkspace causeFilter="storage" events={events}/>);
  expect(screen.getByRole('heading',{name:'s3 작업 복구 흐름'})).toBeInTheDocument();
 });
+
+it('defaults to newest events and allows oldest first without changing the current summary', async()=>{
+ render(<RecoveryWorkspace events={[sample({id:'old',message:'old-event'}),sample({id:'new',message:'new-event',time:'2026-12-10T09:00:00Z',type:'recovery.completed',phase:'RECOVERED'})]} />);
+ const history=screen.getByRole('list',{name:'job 사건 이력'});
+ expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T09:00:00Z');
+ await userEvent.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'oldest');
+ expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T08:00:00Z');
+ expect(screen.getByRole('button',{name:'복구 완료 1'})).toBeInTheDocument();
+ await userEvent.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'newest');
+ expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T09:00:00Z');
+});

@@ -161,6 +161,7 @@ it('groups the same job across generations and lists its events chronologically 
  render(<AdminPage view="recovery" />);
 
  await screen.findByRole('heading',{name:'f3c5825a 작업 복구 흐름'});
+ await user.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'oldest');
  const history=screen.getByRole('list',{name:'f3c5825a 사건 이력'});
  expect(within(history).getAllByRole('listitem')).toHaveLength(2);
  expect(within(history).getAllByRole('listitem')[0]).toHaveTextContent(/세대 1/);
