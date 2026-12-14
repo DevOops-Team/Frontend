@@ -273,3 +273,12 @@ it('uses the known lock message instead of generic other in HOLD titles',()=>{
  expect(describeIncident(value).reason).toBe('기존 복구 진행으로 추가 복구 보류');
  expect(describeHold({...value,message:'different unknown error'}).label).toBe('보류 사유 확인 필요');
 });
+
+it('renders events without a reason without breaking the incident feed',()=>{
+ const value={...event,message:'batch size too large'};
+ Reflect.deleteProperty(value,'reason');
+ expect(()=>describeIncident(value)).not.toThrow();
+ expect(describeIncident(value).reason).toBe('batch size too large');
+ const lock={...value,type:'recovery.held',phase:'HOLD',message:'another recovery holds job lock'};
+ expect(describeHold(lock).label).toBe('기존 복구 진행으로 추가 복구 보류');
+});
