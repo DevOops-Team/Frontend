@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { GPUOverview, type GPUJobSelection } from './GPUOverview';
 import { Card } from '@astryxdesign/core/Card';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Layout, LayoutContent, LayoutHeader, VStack } from '@astryxdesign/core/Layout';
+import { Layout, LayoutContent, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { describeIncident, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from '../incidents/presentation';
 import { IncidentFeed } from '../incidents/IncidentFeed';
@@ -60,9 +60,9 @@ export function AdminPage(){
  useEffect(()=>{if(selected&&selected.type!=='recovery.held')detail.current?.scrollIntoView?.({block:'start'});},[selected]);
  const selectedDisplay=selected?describeIncident(selected):null;
  const clearDetail=()=>{setSelected(null);setGPUJob(null);};
- return <Layout height="fill" contentWidth={1440} header={<LayoutHeader>
-  <Heading level={1}>장애·복구 관리</Heading>
- </LayoutHeader>} content={<LayoutContent><div className="admin-dashboard">
+ return <div className="training-overview-page admin-recovery-page">
+  <header className="training-overview-header"><div className="training-overview-intro"><h1>장애복구 관리</h1><p>GPU 자원과 학습 작업의 장애·복구 상태를 확인합니다.</p></div></header>
+  <main className="training-overview-content"><div className="admin-dashboard">
   <GPUOverview onClusterChange={()=>setGPUJob(null)} onOpenJob={job=>{setSelected(null);setGPUJob(job);}} />
   <section className="admin-section" aria-label="장애·복구 사건">
    <IncidentFeed admin recoveryOverview includeLifecycle locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} eventFilter={eventFilter} resultFilter={resultFilter} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
@@ -116,5 +116,5 @@ export function AdminPage(){
    {selected.jobId||selected.recoveryId?<IncidentFeed key={selected.id} admin jobId={selected.jobId} recoveryId={selected.jobId?undefined:selected.recoveryId} includeLifecycle title={selected.jobId?`${selected.jobId} 작업 전체 흐름`:`${selected.recoveryId} 복구 흐름`} />:<Text>연결된 작업·복구 ID가 없어 이 사건만 표시합니다. 노드나 시각만으로 다른 작업을 연결하지 않습니다.</Text>}
   </VStack>}
   </div>
- </div></LayoutContent>} />;
+ </div></main></div>;
 }
