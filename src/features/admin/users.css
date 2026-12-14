@@ -2,8 +2,8 @@
 .user-management-page h1 { font-size:1.5rem; }.user-management-page h3 { font-size:.9375rem; }
 .account-management-panel { min-inline-size:0; padding:1.5rem; border:1px solid light-dark(#dfe5ee,#3b4555); border-radius:.875rem; background:light-dark(#fff,#20242b); }
 .account-heading,.account-heading-actions,.account-filters { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; }
-.account-heading { justify-content:space-between; }.account-policy,.account-note { color:light-dark(#657186,#b0bdd0); font-size:.8125rem; }
-.account-policy { margin:1rem 0 1.5rem; }
+.account-heading { justify-content:space-between; }.account-note { color:light-dark(#657186,#b0bdd0); font-size:.8125rem; }
+
 .account-button { background:transparent; border:1px solid light-dark(#d3dae5,#576276); border-radius:.5rem; padding:.5rem .75rem; color:inherit; font:inherit; font-size:.8125rem; cursor:pointer; }
 .account-button:hover:not(:disabled) { background:light-dark(#f1f4fa,#303a49); }.account-primary { background:light-dark(#285aa7,#a9c6ff); border-color:transparent; color:light-dark(#fff,#152644); }.account-button:disabled { opacity:.5; cursor:default; }
 .account-primary:hover:not(:disabled) { background:light-dark(#214e94,#bed4ff); }
