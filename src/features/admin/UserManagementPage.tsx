@@ -54,7 +54,6 @@ export function UserManagementPage() {
   const [page, setPage] = useState<AccountsPage | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [reload, setReload] = useState(0);
   const [filter, setFilter] = useState<'all' | Role>('all');
   const [query, setQuery] = useState('');
   const [pending, setPending] = useState(false);
@@ -73,7 +72,7 @@ export function UserManagementPage() {
     }).catch(e => { if (!controller.signal.aborted) { setPage(null); setError(e instanceof Error ? e.message : '계정 조회 실패'); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [reload]);
+  }, []);
   useEffect(() => () => inflight.current?.abort(), []);
 
   async function mutate(method: string, path: string, body: unknown) {
@@ -111,7 +110,7 @@ export function UserManagementPage() {
     <main className="training-overview-content">
       <section className="account-management-panel">
         <div className="account-heading"><div><Heading level={2}>사용자·운영자 계정</Heading>{page && <p className="account-note">로그인: {page.viewer.username} · {page.viewer.isRoot ? '최상위 root' : '하위 운영자'}</p>}</div>
-          <div className="account-heading-actions"><button type="button" className="account-button" disabled={loading || pending} onClick={() => { setLoading(true); setReload(v => v + 1); }}>새로고침</button>
+          <div className="account-heading-actions">
           {page?.canManage && <button type="button" className="account-button account-primary" disabled={pending} onClick={() => { setCreating(v => !v); setPassword(''); setConfirmation(''); }}>계정 추가</button>}</div>
         </div>
         <p className="account-policy">root: 계정·권한 관리까지 가능 · read: 조회 · write: 조회·조치·수정 · all: 삭제까지 포함한 운영 기능. 하위 운영자의 all은 root 권한이 아닙니다.</p>
