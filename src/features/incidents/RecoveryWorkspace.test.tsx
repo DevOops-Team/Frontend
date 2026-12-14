@@ -1,0 +1,40 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import { RecoveryWorkspace } from './RecoveryWorkspace';
+import type { IncidentEvent } from './types';
+function sample(changes: Partial<IncidentEvent> = {}): IncidentEvent {
+ return {id:'event',type:'recovery.held',topic:'recovery.action',time:'2026-12-10T08:00:00Z',jobId:'job',generation:1,cluster:'eks-b',node:'',source:'recovery-controller',class:'recovery',origin:'platform',category:'',recoveryId:'rr1',phase:'RECEIVED',reason:'',message:'',suggestedAction:'',...changes};
+}
+
+it('filters a single count per task and changes the selected flow when a task is clicked', async () => {
+  const user = userEvent.setup();
+  render(<RecoveryWorkspace events={[sample(), sample({ id: 'done', jobId: 'done', type: 'recovery.completed', phase: 'RECOVERED' }), sample({ id: 'second-hold' })]} />);
+  const tabs = within(screen.getByRole('group', { name: '복구 상태 필터' }));
+  expect(tabs.getByRole('button', { name: '전체 2' })).toHaveAttribute('aria-pressed', 'true');
+  expect(tabs.getByRole('button', { name: '확인 필요 1' })).toBeInTheDocument();
+  await user.click(tabs.getByRole('button', { name: '복구 완료 1' }));
+  expect(screen.getByRole('heading', { name: 'done 작업 복구 흐름' })).toBeInTheDocument();
+  expect(within(screen.getByRole('navigation', { name: '작업별 복구 목록' })).queryByText('job')).not.toBeInTheDocument();
+});
+it('preserves the full task flow when an old HOLD matches the advanced filters', () => {
+  render(<RecoveryWorkspace resultFilter="보류" events={[sample(), sample({ id: 'done', type: 'recovery.completed', generation: 2, phase: 'RECOVERED', time: '2026-12-10T08:10:00Z' })]} />);
+  expect(screen.getByRole('button', { name: '복구 완료 1' })).toBeInTheDocument();
+  const timeline = screen.getByRole('list', { name: 'job 사건 이력' });
+  expect(within(timeline).getAllByRole('listitem')).toHaveLength(2);
+});
+it('opens existing HOLD details and keeps reference events collapsed until expanded', async () => {
+  const user = userEvent.setup(); const onSelect = vi.fn(); const hold = sample();
+  render(<RecoveryWorkspace events={[hold, sample({ id: 'linked', type: 'recovery.decided', phase: 'IGNORED', reason: 'existing_recovery_linked' })]} onSelect={onSelect} />);
+  await user.click(screen.getByRole('button', { name: 'event 상세 조치' }));
+  expect(onSelect).toHaveBeenCalledWith(hold);
+  const references = screen.getByText('연결·이전 세대·관찰 사건 1건').closest('details');
+  expect(references).not.toHaveAttribute('open');
+  await user.click(screen.getByText('연결·이전 세대·관찰 사건 1건'));
+  expect(references).toHaveAttribute('open');
+});
+it('selects a recovery ID without mixing the steps of different recoveries', async () => {
+  render(<RecoveryWorkspace events={[sample(), sample({ id: 'two', recoveryId: 'rr2' })]} />);
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: '복구 ID' }), 'rr2');
+  expect(within(screen.getByRole('list', { name: 'job 사건 이력' })).getAllByRole('listitem')).toHaveLength(1);
+});
