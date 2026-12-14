@@ -17,7 +17,7 @@
 .recovery-overview-badge { display:inline-flex; align-items:center; border-radius:.375rem; padding:.25rem .5rem; font-size:.75rem; font-weight:600; white-space:nowrap; background:light-dark(#edf0f4,#333c49); color:light-dark(#445064,#d3dbe8); }
 .recovery-overview-badge[data-status=attention] { background:light-dark(#fff1d5,#4b3a1c); color:light-dark(#80520a,#f3cd86); }
 .recovery-overview-badge[data-status=running] { background:light-dark(#dcf3e5,#214332); color:light-dark(#166534,#a3e5ba); }
-.recovery-overview-badge[data-status=recovered] { background:light-dark(#e9f6ed,#233d2e); color:light-dark(#22663d,#a1dbb5); }
+.recovery-overview-badge[data-status=recovered] { background:light-dark(#dceaff,#253d5e); color:light-dark(#2459a3,#b3d2ff); }
 .recovery-flow-panel { min-inline-size:0; padding:1.5rem; }
 .recovery-flow-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.75rem; margin-block-end:1.25rem; }
 .recovery-flow-header h3 { margin:0; font-size:1rem; font-weight:600; overflow-wrap:anywhere; }
@@ -73,8 +73,8 @@
 .recovery-job-choice[data-status=recovered],
 .recovery-job-choice[data-status=recovered]:hover,
 .recovery-job-choice[data-status=recovered][aria-pressed=true],
-.recovery-current-summary[data-status=recovered] { background:light-dark(#f5fcf7,#263128); }
-.recovery-job-choice[data-status=recovered][aria-pressed=true] { border-color:light-dark(#9cd3ae,#4b805c); }
+.recovery-current-summary[data-status=recovered] { background:light-dark(#eef5ff,#253246); }
+.recovery-job-choice[data-status=recovered][aria-pressed=true] { border-color:light-dark(#a9c8ee,#5477a3); }
 .recovery-job-choice[data-status=inactive],
 .recovery-job-choice[data-status=inactive]:hover,
 .recovery-job-choice[data-status=inactive][aria-pressed=true] { background:light-dark(#f2f5fa,#2a3443); }
