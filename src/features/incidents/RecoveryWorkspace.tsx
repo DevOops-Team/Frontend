@@ -1,3 +1,4 @@
+import { matchesCause } from './causes';
 import { useId, useState, type ReactNode } from 'react';
 import { describeHold, holdStageLabel } from './hold';
 import { describeIncident, matchesIncident, type IncidentRangeFilter } from './presentation';
@@ -9,6 +10,7 @@ import './recovery-workspace.css';
 
 interface Props extends IncidentRangeFilter {
   events: IncidentEvent[];
+  causeFilter?: string;
   filters?: ReactNode;
   rangeError?: string;
   unavailable?: boolean;
@@ -35,7 +37,7 @@ function EventRow({ event, onSelect }: { event: IncidentEvent; onSelect?: Props[
   </li>;
 }
 
-export function RecoveryWorkspace({ events, filters, rangeError, unavailable, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, jobFilter, onSelect }: Props) {
+export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, unavailable, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, jobFilter, onSelect }: Props) {
   const [view, setView] = useState<RecoveryView>('all');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [recoveryId, setRecoveryId] = useState('');
@@ -44,7 +46,7 @@ export function RecoveryWorkspace({ events, filters, rangeError, unavailable, ev
   // Filters select a whole task; they never hide the other generations or
   // evidence needed to understand its recovery. Summary always uses all loaded
   // records for that task, not just the matching historical HOLD.
-  const matching = groups.filter(group => group.events.some(e => matchesIncident(e, eventFilter, resultFilter, { locationFilter, timeFrom, timeTo, jobFilter })));
+  const matching = groups.filter(group => matchesCause(group.events, causeFilter) && group.events.some(e => matchesIncident(e, eventFilter, resultFilter, { locationFilter, timeFrom, timeTo, jobFilter })));
   const visible = matching.filter(group => view === 'all' || group.status === view);
   const selected = visible.find(group => group.key === selectedKey) || visible[0];
   const current = selected?.current;

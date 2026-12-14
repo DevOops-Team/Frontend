@@ -583,3 +583,5 @@
 .admin-incident-job-field { display:grid; gap:.5rem; font-size:.875rem; font-weight:500; }
 .admin-incident-filters > .admin-incident-job-field { flex-basis:var(--incident-search-width); }
 .admin-incident-job-field input { height:40px; font-weight:400; }
+
+.admin-incident-filter-layout[aria-label="장애·복구 필터"] .admin-incident-filters { justify-content:safe flex-end; }

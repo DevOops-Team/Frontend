@@ -1,3 +1,4 @@
+import { CAUSE_OPTIONS } from '../incidents/causes';
 import { IncidentRawDetails } from './IncidentRawDetails';
 import { useEffect, useId, useRef, useState } from 'react';
 import { GPUOverview, type GPUJobSelection } from './GPUOverview';
@@ -7,7 +8,7 @@ import { Layout, LayoutContent, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { describeIncident, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from '../incidents/presentation';
 import { IncidentFeed } from '../incidents/IncidentFeed';
-import { ORIGINS, type IncidentEvent } from '../incidents/types';
+import { type IncidentEvent } from '../incidents/types';
 import { IncidentDateTimeFilter } from './IncidentDateTimeFilter';
 import { HoldDetails } from './HoldDetails';
 import './gpu.css';
@@ -49,9 +50,7 @@ export function AdminPage({view='gpu'}:{view?:'gpu'|'recovery'}){
  const activeTab=view;
  const tabsId=useId();
  const [flowRefresh,setFlowRefresh]=useState(0);
- const [origin,setOrigin]=useState('');
- const [eventFilter,setEventFilter]=useState('');
- const [resultFilter,setResultFilter]=useState('');
+ const [causeFilter,setCauseFilter]=useState('');
  const [locationFilter,setLocationFilter]=useState('');
  const [timeFrom,setTimeFrom]=useState('');
  const [timeTo,setTimeTo]=useState('');
@@ -70,13 +69,11 @@ export function AdminPage({view='gpu'}:{view?:'gpu'|'recovery'}){
   </div>
   <div role="region" aria-label="장애복구" hidden={activeTab!=='recovery'}>
   {activeTab==='recovery'&&<section className="admin-section" aria-label="장애·복구 사건">
-   <IncidentFeed admin recoveryOverview includeLifecycle locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} eventFilter={eventFilter} resultFilter={resultFilter} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
+   <IncidentFeed admin recoveryOverview includeLifecycle locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} causeFilter={causeFilter} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
     filters={<div className="admin-incident-filter-layout" role="group" aria-label="장애·복구 필터"
      onClickCapture={event=>{if((event.target as HTMLElement).closest('label')?.closest('.admin-incident-filters')){event.preventDefault();event.stopPropagation();}}}><div className="admin-incident-filters">
-     <IncidentFilter label="사건" value={eventFilter} onChange={value=>{setEventFilter(value);clearDetail();}} options={EVENT_FILTER_OPTIONS} />
-     <IncidentFilter label="결과" value={resultFilter} onChange={value=>{setResultFilter(value);clearDetail();}} options={RESULT_FILTER_OPTIONS} />
-     <IncidentFilter label="원인·사유" value={origin} onChange={value=>{setOrigin(value);clearDetail();}} options={[{value:'',label:'전체'},...Object.entries(ORIGINS).map(([value,label])=>({value,label}))]} />
-     <IncidentFilter label="위치" value={locationFilter} onChange={value=>{setLocationFilter(value);clearDetail();}} options={[
+     <IncidentFilter label="장애 원인" value={causeFilter} onChange={value=>{setCauseFilter(value);clearDetail();}} options={CAUSE_OPTIONS} />
+     <IncidentFilter label="클러스터" value={locationFilter} onChange={value=>{setLocationFilter(value);clearDetail();}} options={[
       {value:'',label:'전체'},...['eks-a','eks-b','eks-c','onprem'].map(value=>({value,label:value})),
       {value:'__unrecorded__',label:'클러스터 미기록'},
      ]} />

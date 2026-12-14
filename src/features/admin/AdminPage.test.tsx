@@ -83,9 +83,7 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
  render(<AdminPage view="recovery" />);
 
  expect(await screen.findByText('abc123')).toBeInTheDocument();
- await selectFilter(user,'결과','보류');
- expect(screen.queryByRole('navigation',{name:'작업별 복구 목록'})).not.toBeInTheDocument();
- expect(screen.getByText('선택한 상태와 조건에 해당하는 작업이 없습니다.')).toBeInTheDocument();
+
  await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
  expect((await screen.findAllByText('새 JobSet 제출 단계의 복구 확인 정보 부족으로 인해 복구 작업 보류')).length).toBeGreaterThan(0);
  await user.click(screen.getByRole('button',{name:'abc123 상세 조치'}));
@@ -175,35 +173,13 @@ it('groups the same job across generations and lists its events chronologically 
  expect(screen.getByRole('button',{name:'전체 1'})).toBeInTheDocument();
 });
 
-it('offers event/result/cause selects, combines filters, and removes the HOLD checkbox',async()=>{
- const common={time:'2026-12-08T00:00:00Z',generation:2,cluster:'eks-a',node:'',source:'recovery-controller',
-  class:'recovery',origin:'unknown',topic:'recovery.action',suggestedAction:'',category:'',recoveryId:'',reason:'',message:''};
- const completed={...common,id:'c',jobId:'completed-job',type:'recovery.decided',phase:'RECOVERED'};
- const ignored={...common,id:'i',jobId:'ignored-job',type:'recovery.decided',phase:'IGNORED'};
- const held={...common,id:'h',jobId:'held-job',type:'recovery.held',phase:'RECEIVED'};
- vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.startsWith('/api/admin/gpus')?new Response('{}',{status:502}):Response.json({items:[completed,ignored,held],nextCursor:null})));
- const user=userEvent.setup();
- render(<AdminPage view="recovery" />);
- await screen.findByText('completed-job');
- expect(screen.getByRole('combobox',{name:'사건'})).toBeInTheDocument();
- expect(screen.getByRole('combobox',{name:'결과'})).toBeInTheDocument();
- expect(screen.getByRole('combobox',{name:'원인·사유'})).toBeInTheDocument();
- expect(screen.queryByLabelText('원인 구분')).not.toBeInTheDocument();
- expect(screen.queryByRole('checkbox',{name:'HOLD만 보기'})).not.toBeInTheDocument();
- await selectFilter(user,'사건','복구 판정');
- expect(screen.getByText('completed-job')).toBeInTheDocument();
- expect(screen.getByText('ignored-job')).toBeInTheDocument();
- expect(screen.queryByText('held-job')).not.toBeInTheDocument();
- await selectFilter(user,'결과','완료');
- expect(screen.getByText('completed-job')).toBeInTheDocument();
- expect(screen.queryByText('ignored-job')).not.toBeInTheDocument();
- await selectFilter(user,'사건','');
- await selectFilter(user,'결과','보류');
- expect(screen.getByText('held-job')).toBeInTheDocument();
- expect(screen.queryByText('completed-job')).not.toBeInTheDocument();
- await selectFilter(user,'결과','');
- expect(screen.getByText('completed-job')).toBeInTheDocument();
- expect(screen.getByText('ignored-job')).toBeInTheDocument();
+it('shows only cause, cluster, time and job filters on the recovery overview',()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
+ render(<AdminPage view="recovery"/>);
+ expect(screen.getByRole('combobox',{name:'장애 원인'})).toBeInTheDocument();
+ expect(screen.getByRole('combobox',{name:'클러스터'})).toBeInTheDocument();
+ expect(screen.queryByRole('combobox',{name:'사건'})).not.toBeInTheDocument();
+ expect(screen.queryByRole('combobox',{name:'결과'})).not.toBeInTheDocument();
 });
 
 it('combines location and KST time inputs and rejects reversed ranges',async()=>{
@@ -218,7 +194,7 @@ it('combines location and KST time inputs and rejects reversed ranges',async()=>
  render(<AdminPage view="recovery" />);
  await screen.findByText('inside-a');
  const user=userEvent.setup();
- await selectFilter(user,'위치','eks-a');
+ await selectFilter(user,'클러스터','eks-a');
  expect(screen.queryByText('inside-b')).not.toBeInTheDocument();
  fireEvent.change(screen.getByLabelText('발생 시각 시작'),{target:{value:'2026-12-08T09:00:00'}});
  fireEvent.change(screen.getByLabelText('발생 시각 종료'),{target:{value:'2026-12-08T09:10:00'}});
@@ -246,18 +222,6 @@ it('places a labeled job search in the main filter row',()=>{
  expect(screen.getByText('작업 ID')).toBeInTheDocument();
  expect(screen.queryByText('작업 ID 필터')).not.toBeInTheDocument();
  expect(search.parentElement?.querySelector('svg')).toHaveAttribute('aria-hidden','true');
-});
-
-it('keeps filter titles inert while the selector control remains clickable',async()=>{
- vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
- const user=userEvent.setup();
- render(<AdminPage view="recovery" />);
- const control=screen.getByRole('combobox',{name:'사건'});
- await user.click(screen.getByText('사건',{selector:'.admin-incident-select > span'}));
- expect(control).not.toHaveFocus();
- await user.selectOptions(control, '장애 감지');
- expect(control).toHaveValue('장애 감지');
- expect(screen.queryByText('불러온 기록에서 필터링합니다. 이전 기록 더 보기로 조회 범위를 넓힐 수 있습니다.')).not.toBeInTheDocument();
 });
 
 it('uses the sidebar-selected view and preserves filters across view changes', async()=>{
