@@ -1,3 +1,12 @@
+export interface RecoveryReference {
+ id:string; jobId:string; sourceEventId:string; sourceCategory?:string; source?:string;
+ state?:string; stage?:string; reason?:string; relocationRequest?:string;
+ sourceGeneration:number; generation:number; cluster?:string;
+}
+export interface RecoveryContext {
+ observedAt:string; currentOwnerId?:string; currentOwnerStatus:string; currentOwner?:RecoveryReference;
+ relatedStatus:string; relatedRecoveryId?:string; relatedRecovery?:RecoveryReference; linkSource?:string;
+}
 export const HOLD_ACTIONS = {
   recheck_vpn: {
     label: 'VPN 상태 재확인',
@@ -36,6 +45,8 @@ export interface OperationError {
 export interface ErrorLocation { file: string; function: string; line: number }
 
 export interface CurrentHold {
+ relatedEventId?: string;
+ recoveryContext?: RecoveryContext;
  operationError?: OperationError;
   initFailureCode?: string;
   serviceInterruption?: { kind: 'vpn'; blocked: boolean };

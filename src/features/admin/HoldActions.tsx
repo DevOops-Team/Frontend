@@ -1,3 +1,4 @@
+import { RecoveryContextDetails } from './RecoveryContextDetails';
 import { OperationErrorDetails } from './OperationErrorDetails';
 import { useEffect, useRef, useState } from 'react';
 import { externalHoldGuidance, VPN_HOLD_GUIDANCE } from './holdGuidance';
@@ -210,6 +211,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
       </VStack>
       {!confirmed && loadError && <a href="/login">운영자 로그인</a>}
     </section>
+    {confirmed && <RecoveryContextDetails context={confirmed.recoveryContext} relatedEventId={confirmed.relatedEventId}/>}
     <section className="admin-hold-panel" aria-label={external ? "외부 조치 안내" : "재조회·재검토 요청"}>
       <VStack gap={3}>
         <Heading level={3}>{external ? '외부 조치 안내' : '재조회·재검토 요청'}</Heading>

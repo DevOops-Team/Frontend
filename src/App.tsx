@@ -1,3 +1,4 @@
+import { WorkspaceSwitch } from '@/shared/ui/WorkspaceSwitch';
 import { TrainingStats } from '@/features/training/TrainingStats';
 import { ThemeToggle } from '@/shared/ui/ThemeToggle';
 import { TopBar } from './shared/ui/TopBar';
@@ -169,12 +170,11 @@ function Overview({ jobs, pending, listError, reload }: { jobs: Job[]; pending: 
   </>;
 }
 
-// Operators keep the same training entry points as the regular workspace.
+// Training and administration have separate navigation menus.
 function WorkspaceMenuItems({ route, goHome }: { route: Route; goHome: () => void }) {
   return <>
     <SideNavItem label="개요" icon={GridIcon} isSelected={route.name === 'list'} onClick={goHome} />
     <SideNavItem label="학습 실행" icon={ChipIcon} isSelected={['create', 'run', 'upload'].includes(route.name)} onClick={() => navigate(PATHS.create)} />
-    <SideNavItem label="API 문서" icon={DocIcon} href="/swagger/" {...{ target: '_blank', rel: 'noreferrer' }} />
   </>;
 }
 
@@ -210,15 +210,15 @@ export function App() {
   if (route.name === 'register') return <RegisterPage />;
 
   if (route.name === 'admin') {
-    const adminSideNav = <SideNav aria-label="운영자 메뉴" footer={<VStack gap={3} paddingInline={2}><ThemeToggle /></VStack>}>
+    const adminSideNav = <SideNav aria-label="운영자 메뉴" footer={<VStack gap={3} paddingInline={2}><WorkspaceSwitch to="training" /><ThemeToggle /></VStack>}>
       <div className="workspace-menu-items">
-        <WorkspaceMenuItems route={route} goHome={() => { setAdminView('recovery'); navigate(PATHS.admin); }} />
         <SideNavItem label="장애복구 관리" icon={GridIcon} isSelected={adminView === 'recovery'} onClick={() => setAdminView('recovery')} />
         <SideNavItem label="사용자 관리" icon={<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>} isSelected={adminView === 'users'} onClick={() => setAdminView('users')} />
+        <SideNavItem label="API 문서" icon={DocIcon} href="/swagger/" {...{ target: '_blank', rel: 'noreferrer' }} />
       </div>
     </SideNav>;
     return <Theme theme={neutralTheme} mode={theme}>
-      <OperatorGate workspace><AppShell height="fill" sideNav={adminSideNav}>
+      <OperatorGate workspace><AppShell height="fill" className="admin-workspace-shell" sideNav={adminSideNav}>
         {adminView === 'recovery' ? <AdminPage /> : <UserManagementPage />}
       </AppShell></OperatorGate>
     </Theme>;
@@ -228,6 +228,7 @@ export function App() {
     aria-label="주 메뉴"
     
     footer={<VStack gap={3} paddingInline={2}>
+      <WorkspaceSwitch to="admin" />
       <ThemeToggle />
       
     </VStack>}>

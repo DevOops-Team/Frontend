@@ -318,21 +318,21 @@ export function CreatePipeline({ onSubmitted, onCancel }: { onSubmitted: (upload
 
   return <Layout
     height="fill"
-    header={<LayoutHeader hasDivider>
-      <VStack gap={4}>
+    header={<LayoutHeader padding={0}>
+      <header className="training-overview-header"><div className="training-overview-intro"><VStack gap={4}>
         <Heading level={1}>새 학습 만들기</Heading>
         <Stepper activeStep={step} label="새 학습 단계" onStepClick={go}>
           {STEPS.map((s, i) => <Step key={s.label} step={i} label={s.label} description={s.description} isDisabled={skipped(i)} status={i < step && stepIssues(i).length > 0 ? 'warning' : undefined} />)}
         </Stepper>
-      </VStack>
+      </VStack></div></header>
     </LayoutHeader>}
-    content={<LayoutContent label="단계 내용">{body}</LayoutContent>}
-    footer={<LayoutFooter hasDivider>
-      <HStack gap={2} vAlign="center">
+    content={<LayoutContent padding={0} label="단계 내용"><div className="training-overview-content">{body}</div></LayoutContent>}
+    footer={<LayoutFooter padding={0} hasDivider>
+      <div className="workspace-page-footer"><HStack gap={2} vAlign="center">
         <Button label={step === 0 ? '취소' : '이전'} variant="secondary" onClick={() => { if (step === 0) onCancel(); else setStep(named && step === 3 ? 0 : step - 1); }} />
         <StackItem size="fill" />
         <Button label={(named ? ['다음: 학습 방식', '', '', '다음: 최종 확인', '학습 시작'] : ['다음: 학습 데이터', '다음: 학습 코드', '다음: 학습 방식', '다음: 최종 확인', '업로드하고 학습 시작'])[step]} variant="primary" isDisabled={step === 4 && missing.length > 0} onClick={next} />
-      </HStack>
+      </HStack></div>
     </LayoutFooter>}
     end={isWide ? <LayoutPanel hasDivider width={300} label="실행 전 요약">
       <VStack gap={3}>
