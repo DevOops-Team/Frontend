@@ -87,6 +87,7 @@ it('filters cards independently and keeps root status and management as dashes',
   expect(screen.queryByText(/로그인:/)).not.toBeInTheDocument();
   const root = within(operators).getByText('admin').closest('tr')!;
   expect(within(root).getAllByText('-')).toHaveLength(2);
+  expect(within(root).queryByText('root', { exact: true })).not.toBeInTheDocument();
   await userEvent.type(within(operators).getByLabelText('아이디 검색'), 'songyi');
   expect(within(operators).queryByText('admin', { exact: true })).not.toBeInTheDocument();
   expect(within(users).getByText('learner')).toBeInTheDocument();

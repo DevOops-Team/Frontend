@@ -39,7 +39,7 @@ function AccountRow({ account, canManage, pending, onSave }: { account: ManagedA
   const [permission, setPermission] = useState(account.permission);
   const [disabled, setDisabled] = useState(account.disabled);
   const locked = !canManage || account.isRoot || pending;
-  return <tr><th scope="row"><code>{account.username}</code>{account.isRoot && <span className="account-root-badge">root</span>}</th>
+  return <tr><th scope="row"><code>{account.username}</code></th>
     <td>{account.isRoot ? '운영자' : <select aria-label={`${account.username} 역할`} value={role} disabled={locked}
       onChange={e => { setRole(e.target.value as Role); setPermission('read'); }}><option value="user">사용자</option><option value="operator">관리자</option></select>}</td>
     <td>{account.isRoot ? 'root · 계정·권한 관리 포함' : role === 'user' ? '사용자' : <select aria-label={`${account.username} 권한`} value={permission} disabled={locked}
