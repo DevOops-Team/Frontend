@@ -259,8 +259,8 @@ describe('admin workspace',()=>{
   expect(within(nav).queryByText('개요')).not.toBeInTheDocument();
   expect(within(nav).queryByText('학습 실행')).not.toBeInTheDocument();
   await userEvent.click(within(nav).getByText('사용자 관리'));
-  expect(await screen.findByRole('heading',{name:'사용자 관리'})).toBeInTheDocument();
-  expect(screen.getByRole('heading',{name:'사용자·운영자 계정'})).toBeInTheDocument();
+  expect(await screen.findByRole('heading',{name:'사용자 관리',level:1})).toBeInTheDocument();
+  expect(screen.getByRole('heading',{name:'운영자 관리',level:2})).toBeInTheDocument();
   const banner=document.querySelector('.site-topbar')!;
   const scroll=document.querySelector('.training-workspace-content')!;
   Object.defineProperty(scroll,'scrollTop',{configurable:true,value:60});
@@ -280,7 +280,7 @@ describe('admin workspace',()=>{
   expect(within(nav).queryByText('개요')).not.toBeInTheDocument();
   expect(within(nav).queryByText('학습 실행')).not.toBeInTheDocument();
   await userEvent.click(within(nav).getByText('사용자 관리'));
-  expect(await screen.findByRole('heading',{name:'사용자 관리'})).toBeInTheDocument();
+  expect(await screen.findByRole('heading',{name:'사용자 관리',level:1})).toBeInTheDocument();
   await userEvent.click(within(nav).getByText('장애복구 관리'));
   expect(await screen.findByRole('heading',{name:'장애복구 관리'})).toBeInTheDocument();
   expect(window.location.pathname).toBe('/admin');
