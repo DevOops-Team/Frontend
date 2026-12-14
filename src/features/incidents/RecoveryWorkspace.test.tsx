@@ -69,3 +69,13 @@ it('defaults to newest events and allows oldest first without changing the curre
  await userEvent.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'newest');
  expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T09:00:00Z');
 });
+
+it('groups each generation under its heading and reverses generations with the sort control',async()=>{
+ render(<RecoveryWorkspace events={[sample({id:'g1',generation:1}),sample({id:'g2',generation:2,time:'2026-12-10T09:00:00Z'}),sample({id:'g1-later',generation:1,time:'2026-12-10T10:00:00Z'})]}/>);
+ const history=screen.getByRole('list',{name:'job 사건 이력'});
+ expect(within(history).getAllByRole('heading').map(e=>e.textContent)).toEqual(['세대 2','세대 1']);
+ expect(within(history).getAllByRole('listitem')).toHaveLength(3);
+ await userEvent.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'oldest');
+ expect(within(history).getAllByRole('heading').map(e=>e.textContent)).toEqual(['세대 1','세대 2']);
+ expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T08:00:00Z');
+});

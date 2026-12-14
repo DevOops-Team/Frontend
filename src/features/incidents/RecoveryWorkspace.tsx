@@ -19,9 +19,10 @@ interface Props extends IncidentRangeFilter {
   onSelect?: (event: IncidentEvent) => void;
 }
 
-function EventRow({ event, onSelect }: { event: IncidentEvent; onSelect?: Props['onSelect'] }) {
+function EventRow({ event, onSelect, generationHeading }: { event: IncidentEvent; onSelect?: Props['onSelect']; generationHeading?: string }) {
   const display = describeIncident(event, { recoverySummary: true });
   return <li className="recovery-flow-entry">
+    {generationHeading && <h5 className="recovery-generation-heading">{generationHeading}</h5>}
     <time dateTime={event.time}>{formatDateTime(event.time)}</time>
     <div className="recovery-flow-event">
       <div className="recovery-flow-event-title"><strong>{display.type}</strong>
@@ -35,6 +36,13 @@ function EventRow({ event, onSelect }: { event: IncidentEvent; onSelect?: Props[
       aria-label={`${event.id} ${event.type === 'recovery.held' ? '상세 조치' : '자세히 보기'}`}
       onClick={() => onSelect(event)}>{event.type === 'recovery.held' ? '상세 조치' : '자세히 보기'}</button>}
   </li>;
+}
+
+function GenerationEvents({events,sortOrder,onSelect}:{events:IncidentEvent[];sortOrder:'newest'|'oldest';onSelect?:Props['onSelect']}) {
+ const groups=new Map<number|null,IncidentEvent[]>();
+ for(const event of events){const key=event.generation??null;groups.set(key,[...(groups.get(key)||[]),event]);}
+ const generations=[...groups.keys()].sort((a,b)=>a===null?1:b===null?-1:sortOrder==='newest'?b-a:a-b);
+ return generations.flatMap(generation=>(groups.get(generation)||[]).map((event,index)=><EventRow key={event.id} event={event} onSelect={onSelect} generationHeading={index===0?(generation===null?'세대 미기록':`세대 ${generation}`):undefined}/>));
 }
 
 export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, unavailable, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, jobFilter, onSelect }: Props) {
@@ -108,9 +116,9 @@ export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, un
         <div className="recovery-history-toolbar"><p className="recovery-history-scope">해당 작업에 발행된 사건 · 전체 세대{scopedRecovery && ' · 선택한 복구 ID만 표시'}</p>
           <select className="recovery-history-sort" aria-label="사건 흐름 정렬" value={sortOrder} onChange={e=>setSortOrder(e.target.value as 'newest'|'oldest')}><option value="newest">최신순</option><option value="oldest">오래된 순</option></select>
         </div>
-        <ol className="recovery-flow-timeline" aria-label={`${label} 사건 이력`}>{activeEvents.map(e => <EventRow key={e.id} event={e} onSelect={onSelect} />)}</ol>
+        <ol className="recovery-flow-timeline" aria-label={`${label} 사건 이력`}>{<GenerationEvents events={activeEvents} sortOrder={sortOrder} onSelect={onSelect} />}</ol>
         {references.length > 0 && <details className="recovery-reference-events"><summary>연결·이전 세대·관찰 사건 {references.length}건</summary>
-          <ol className="recovery-flow-timeline">{references.map(e => <EventRow key={e.id} event={e} onSelect={onSelect} />)}</ol>
+          <ol className="recovery-flow-timeline">{<GenerationEvents events={references} sortOrder={sortOrder} onSelect={onSelect} />}</ol>
         </details>}
         <details className="recovery-flow-technical"><summary>최근 판정의 기술 상세</summary>
           <dl><dt>이벤트 ID</dt><dd><code>{current.id}</code></dd><dt>복구 ID</dt><dd><code>{current.recoveryId || '미기록'}</code></dd>

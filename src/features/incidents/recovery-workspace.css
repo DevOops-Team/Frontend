@@ -83,3 +83,5 @@
 .recovery-history-toolbar { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; margin:.75rem 0 1rem; }
 .recovery-history-toolbar .recovery-history-scope { margin:0; }
 .recovery-history-sort { font:inherit; font-size:.8125rem; color:inherit; background:light-dark(#fff,#262e3b); border:1px solid light-dark(#d4dae4,#566174); border-radius:.375rem; padding:.375rem .5rem; }
+
+.recovery-generation-heading { grid-column:1/-1; margin:0 0 .25rem; padding:.625rem .75rem; border-radius:.375rem; background:light-dark(#f2f3f5,#303640); color:inherit; font-size:.875rem; font-weight:650; }
