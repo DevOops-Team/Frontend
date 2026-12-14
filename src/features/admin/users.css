@@ -27,3 +27,5 @@
 .account-load-more { margin-block-start:1rem; }
 
 .account-table thead { background:light-dark(#f2f3f5,#303640); }
+
+.account-table tbody tr:nth-child(even) { background:color-mix(in srgb, currentColor 3%, transparent); }
