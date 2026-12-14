@@ -44,7 +44,7 @@
 .recovery-flow-event { min-inline-size:0; font-size:.8125rem; overflow-wrap:anywhere; }
 .recovery-flow-event-title { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
 .recovery-flow-event-title strong { font-weight:600; }
-.recovery-flow-generation,.recovery-flow-context { font-size:.75rem; color:light-dark(#667286,#b0bdcf); }
+.recovery-flow-context { font-size:.75rem; color:light-dark(#667286,#b0bdcf); }
 .recovery-flow-event p { margin:.5rem 0; }
 .recovery-flow-context { display:block; overflow-wrap:anywhere; }
 .recovery-flow-raw-result { font-size:.75rem; color:light-dark(#536075,#bec9d9); }

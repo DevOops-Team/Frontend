@@ -26,7 +26,6 @@ function EventRow({ event, onSelect, generationHeading }: { event: IncidentEvent
     <time dateTime={event.time}>{formatDateTime(event.time)}</time>
     <div className="recovery-flow-event">
       <div className="recovery-flow-event-title"><strong>{display.type}</strong>
-        <span className="recovery-flow-generation">{event.generation == null ? '세대 미기록' : `세대 ${event.generation}`}</span>
         {display.phase && <span className="recovery-flow-raw-result" data-tone={display.phase.tone}>{display.phase.label}</span>}
       </div>
       {!display.hideListReason && display.reason !== '—' && <p>{display.reason}</p>}

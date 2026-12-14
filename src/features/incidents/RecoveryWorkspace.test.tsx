@@ -75,6 +75,7 @@ it('groups each generation under its heading and reverses generations with the s
  const history=screen.getByRole('list',{name:'job 사건 이력'});
  expect(within(history).getAllByRole('heading').map(e=>e.textContent)).toEqual(['세대 2','세대 1']);
  expect(within(history).getAllByRole('listitem')).toHaveLength(3);
+ expect(history.querySelector('.recovery-flow-generation')).toBeNull();
  await userEvent.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'oldest');
  expect(within(history).getAllByRole('heading').map(e=>e.textContent)).toEqual(['세대 1','세대 2']);
  expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T08:00:00Z');
