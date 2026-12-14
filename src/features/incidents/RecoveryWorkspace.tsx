@@ -82,9 +82,10 @@ export function RecoveryWorkspace({ events, filters, rangeError, unavailable, ev
           <span className="recovery-overview-badge" data-status={selected.status}>{statusLabel}</span>
         </header>
         <div className="recovery-current-summary" data-status={selected.status}>
-          <strong>{selected.hint}</strong><p>{display.reason !== '—' ? display.reason : selected.hint}</p>
+          <div className="recovery-summary-copy"><strong>{selected.hint}</strong><p>{display.reason !== '—' ? display.reason : selected.hint}</p>
           {display.origin && display.origin !== '미확정' && <p className="recovery-summary-note">{display.origin}</p>}
           {selected.status === 'attention' && <p className="recovery-summary-note">확인 필요는 학습 중단을 뜻하지 않습니다. 실제 실행·중단 여부는 상세 증거를 확인해 주세요.</p>}
+          </div>
           {onSelect && <button type="button" className="incident-event-action" data-hold={current.type === 'recovery.held' || undefined}
             aria-label={`${label} ${current.type === 'recovery.held' ? '상세 조치' : '자세히 보기'}`}
             onClick={() => onSelect(current)}>{current.type === 'recovery.held' ? '상세 조치' : '자세히 보기'}</button>}
