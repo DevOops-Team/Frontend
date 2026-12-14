@@ -23,7 +23,7 @@
 .recovery-flow-header h3 { margin:0; font-size:1rem; font-weight:600; overflow-wrap:anywhere; }
 .recovery-flow-header p { margin:.375rem 0 0; font-size:.8125rem; color:light-dark(#667286,#b0bcd0); }
 .recovery-current-summary { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem; background:light-dark(#f2f5fa,#2a3443); border-radius:.5rem; font-size:.875rem; overflow-wrap:anywhere; }
-.recovery-current-summary[data-status=attention] { background:light-dark(#fff7e7,#3c321f); }
+.recovery-current-summary[data-status=attention] { background:light-dark(#fffbf2,#332e23); }
 .recovery-current-summary p { margin:.5rem 0 0; }
 .recovery-summary-copy { min-inline-size:0; }
 .recovery-current-summary .incident-event-action { flex-shrink:0; margin-inline-start:auto; }
