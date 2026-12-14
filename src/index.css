@@ -133,3 +133,6 @@ body :is(code, pre, kbd, samp) * {
 .training-workspace .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"]:hover { background:light-dark(#d1d6dd,#483168); }
 .training-workspace .admin-workspace-shell .workspace-switch-button { border-color:light-dark(#cbd0d7,#685087); color:light-dark(#374151,#e9d5ff); background:light-dark(#fff,#281d39); }
 .training-workspace .admin-workspace-shell .workspace-switch-button:hover { background:light-dark(#e3e6ea,#382650); }
+
+.admin-workspace-shell .api-docs-external-icon { opacity:0; }
+.admin-workspace-shell .astryx-side-nav-item:is(:hover,:focus-visible) .api-docs-external-icon { opacity:1; }
