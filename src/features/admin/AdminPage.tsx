@@ -85,7 +85,7 @@ export function AdminPage({view='gpu'}:{view?:'gpu'|'recovery'}){
      <div className="admin-incident-job-field">
       <span id={`${tabsId}-job-search-label`}>작업 ID</span>
       <div className="admin-incident-job-search">
-       <input type="text" aria-labelledby={`${tabsId}-job-search-label`} placeholder="작업 id 검색" value={jobId} onChange={event=>{setJobId(event.target.value);clearDetail();}} />
+       <input type="text" aria-labelledby={`${tabsId}-job-search-label`} placeholder="작업 ID 검색" value={jobId} onChange={event=>{setJobId(event.target.value);clearDetail();}} />
        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
       </div>
      </div>

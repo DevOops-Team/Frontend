@@ -241,7 +241,7 @@ it('places a labeled job search in the main filter row',()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
  render(<AdminPage view="recovery" />);
  const search=screen.getByRole('textbox',{name:'작업 ID'});
- expect(search).toHaveAttribute('placeholder','작업 id 검색');
+ expect(search).toHaveAttribute('placeholder','작업 ID 검색');
  expect(search.closest('.admin-incident-filters')).not.toBeNull();
  expect(screen.getByText('작업 ID')).toBeInTheDocument();
  expect(screen.queryByText('작업 ID 필터')).not.toBeInTheDocument();
