@@ -36,3 +36,5 @@
 .account-search-field { position:relative; display:block; }
 .account-search-field svg { position:absolute; inset-inline-start:.625rem; inset-block-start:50%; transform:translateY(-50%); pointer-events:none; color:light-dark(#657186,#b0bdd0); }
 .user-management-page .account-search-field .account-id-search { inline-size:100%; padding-inline-start:2rem; box-sizing:border-box; }
+
+.account-button.account-create-toggle { font-weight:700; }
