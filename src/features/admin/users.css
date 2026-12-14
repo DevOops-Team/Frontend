@@ -25,3 +25,5 @@
 .account-management-controls { margin-block-end:1.5rem; }
 .account-management-sections { display:grid; gap:1.5rem; }
 .account-load-more { margin-block-start:1rem; }
+
+.account-table thead { background:light-dark(#f2f3f5,#303640); }
