@@ -45,8 +45,8 @@ function JobFlow({job,refreshKey}: {job:GPUJobSelection;refreshKey:number}) {
   </div>} />;
 }
 
-export function AdminPage(){
- const [activeTab,setActiveTab]=useState<'gpu'|'recovery'>('gpu');
+export function AdminPage({view='gpu'}:{view?:'gpu'|'recovery'}){
+ const activeTab=view;
  const tabsId=useId();
  const [flowRefresh,setFlowRefresh]=useState(0);
  const [origin,setOrigin]=useState('');
@@ -65,15 +65,10 @@ export function AdminPage(){
  return <div className="training-overview-page admin-recovery-page">
   <header className="training-overview-header"><div className="training-overview-intro"><h1>장애복구 관리</h1><p>GPU 자원과 학습 작업의 장애·복구 상태를 확인합니다.</p></div></header>
   <main className="training-overview-content"><div className="admin-dashboard">
-  <div className="admin-recovery-tabs" role="tablist" aria-label="장애복구 관리 보기">
-   {([{id:'gpu',label:'GPU 현황'},{id:'recovery',label:'장애복구'}] as const).map(tab=><button key={tab.id} type="button" role="tab" id={`${tabsId}-tab-${tab.id}`} aria-controls={`${tabsId}-panel-${tab.id}`} aria-selected={activeTab===tab.id} tabIndex={activeTab===tab.id?0:-1}
-    onClick={()=>{setActiveTab(tab.id);clearDetail();}}
-    onKeyDown={event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?'gpu':event.key==='End'?'recovery':activeTab==='gpu'?'recovery':'gpu';setActiveTab(next);clearDetail();document.getElementById(`${tabsId}-tab-${next}`)?.focus();}}>{tab.label}</button>)}
-  </div>
-  <div role="tabpanel" id={`${tabsId}-panel-gpu`} aria-labelledby={`${tabsId}-tab-gpu`} hidden={activeTab!=='gpu'}>
+  <div role="region" aria-label="GPU 현황" hidden={activeTab!=='gpu'}>
   {activeTab==='gpu'&&<GPUOverview onClusterChange={()=>setGPUJob(null)} onOpenJob={job=>{setSelected(null);setGPUJob(job);}} />}
   </div>
-  <div role="tabpanel" id={`${tabsId}-panel-recovery`} aria-labelledby={`${tabsId}-tab-recovery`} hidden={activeTab!=='recovery'}>
+  <div role="region" aria-label="장애복구" hidden={activeTab!=='recovery'}>
   {activeTab==='recovery'&&<section className="admin-section" aria-label="장애·복구 사건">
    <IncidentFeed admin recoveryOverview includeLifecycle locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} eventFilter={eventFilter} resultFilter={resultFilter} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
     filters={<div className="admin-incident-filter-layout" role="group" aria-label="장애·복구 필터"

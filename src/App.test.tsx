@@ -281,7 +281,12 @@ describe('admin workspace',()=>{
   expect(within(nav).queryByText('학습 실행')).not.toBeInTheDocument();
   await userEvent.click(within(nav).getByText('사용자 관리'));
   expect(await screen.findByRole('heading',{name:'사용자 관리',level:1})).toBeInTheDocument();
-  await userEvent.click(within(nav).getByText('장애복구 관리'));
+  const accordion=within(nav).getByRole('button',{name:'장애복구 관리'});
+  expect(accordion).toHaveAttribute('aria-expanded','true');
+  await userEvent.click(accordion);
+  expect(accordion).toHaveAttribute('aria-expanded','false');
+  await userEvent.click(accordion);
+  await userEvent.click(within(nav).getByRole('button',{name:'GPU 현황'}));
   expect(await screen.findByRole('heading',{name:'장애복구 관리'})).toBeInTheDocument();
   expect(window.location.pathname).toBe('/admin');
   expect(screen.getByText('GPU 자원과 학습 작업의 장애·복구 상태를 확인합니다.')).toBeInTheDocument();
