@@ -49,6 +49,7 @@ export function RecoveryWorkspace({ events, filters, rangeError, unavailable, ev
   const selected = visible.find(group => group.key === selectedKey) || visible[0];
   const current = selected?.current;
   const display = current ? describeIncident(current, { recoverySummary: true }) : null;
+  const stalledSeconds = current ? /train_current_step:\s*no progress for (\d+)s while trainer is running/i.exec([current.reason, current.message].filter(Boolean).join(' '))?.[1] : undefined;
   const recoveries = selected ? [...new Set(selected.events.filter(e => e.type.startsWith('recovery.') && e.recoveryId).map(e => e.recoveryId))] : [];
   const scopedRecovery = selected?.key === selectedKey && recoveries.includes(recoveryId) ? recoveryId : '';
   const scoped = selected?.events.filter(e => !scopedRecovery || e.recoveryId === scopedRecovery || e.relatedRecoveryId === scopedRecovery) || [];
@@ -84,7 +85,7 @@ export function RecoveryWorkspace({ events, filters, rangeError, unavailable, ev
         <div className="recovery-current-summary" data-status={selected.status}>
           <div className="recovery-summary-copy"><strong>{selected.hint}</strong><p>{display.reason !== '—' ? display.reason : selected.hint}</p>
           {display.origin && display.origin !== '미확정' && <p className="recovery-summary-note">{display.origin}</p>}
-          {selected.status === 'attention' && <p className="recovery-summary-note">확인 필요는 학습 중단을 뜻하지 않습니다. 실제 실행·중단 여부는 상세 증거를 확인해 주세요.</p>}
+          {stalledSeconds && <p className="recovery-summary-note">학습 프로세스는 실행 중이지만, {stalledSeconds}초 동안 완료한 학습 단계(step)가 늘지 않았습니다.</p>}
           </div>
           {onSelect && <button type="button" className="incident-event-action" data-hold={current.type === 'recovery.held' || undefined}
             aria-label={`${label} ${current.type === 'recovery.held' ? '상세 조치' : '자세히 보기'}`}

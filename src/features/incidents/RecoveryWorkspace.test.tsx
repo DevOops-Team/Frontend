@@ -38,3 +38,9 @@ it('selects a recovery ID without mixing the steps of different recoveries', asy
   await userEvent.selectOptions(screen.getByRole('combobox', { name: '복구 ID' }), 'rr2');
   expect(within(screen.getByRole('list', { name: 'job 사건 이력' })).getAllByRole('listitem')).toHaveLength(1);
 });
+
+it('explains the reported stall duration in Korean and removes the generic attention notice', () => {
+ render(<RecoveryWorkspace events={[sample({type:'fault.detected', phase:'', message:'train_current_step: no progress for 90s while trainer is running'})]} />);
+ expect(screen.getByText('학습 프로세스는 실행 중이지만, 90초 동안 완료한 학습 단계(step)가 늘지 않았습니다.')).toBeInTheDocument();
+ expect(screen.queryByText(/확인 필요는 학습 중단을 뜻하지 않습니다/)).not.toBeInTheDocument();
+});
