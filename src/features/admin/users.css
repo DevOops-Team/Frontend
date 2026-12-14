@@ -1,5 +1,5 @@
 .user-management-page h1,.user-management-page h2,.user-management-page h3 { margin:0; font-weight:600; }
-.user-management-page h1 { font-size:1.5rem; }.user-management-page h2 { font-size:1rem; }.user-management-page h3 { font-size:.9375rem; }
+.user-management-page h1 { font-size:1.5rem; }.user-management-page h3 { font-size:.9375rem; }
 .account-management-panel { min-inline-size:0; padding:1.5rem; border:1px solid light-dark(#dfe5ee,#3b4555); border-radius:.875rem; background:light-dark(#fff,#20242b); }
 .account-heading,.account-heading-actions,.account-filters { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; }
 .account-heading { justify-content:space-between; }.account-policy,.account-note { color:light-dark(#657186,#b0bdd0); font-size:.8125rem; }

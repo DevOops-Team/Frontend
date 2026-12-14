@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core/Text';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PasswordInput } from '../auth/PasswordInput';
 import './users.css';
@@ -109,7 +110,7 @@ export function UserManagementPage() {
     <header className="training-overview-header"><div className="training-overview-intro"><h1>사용자 관리</h1><p>일반 사용자와 운영자의 계정·접근 권한을 확인합니다.</p></div></header>
     <main className="training-overview-content">
       <section className="account-management-panel">
-        <div className="account-heading"><div><h2>사용자·운영자 계정</h2>{page && <p className="account-note">로그인: {page.viewer.username} · {page.viewer.isRoot ? '최상위 root' : '하위 운영자'}</p>}</div>
+        <div className="account-heading"><div><Heading level={2}>사용자·운영자 계정</Heading>{page && <p className="account-note">로그인: {page.viewer.username} · {page.viewer.isRoot ? '최상위 root' : '하위 운영자'}</p>}</div>
           <div className="account-heading-actions"><button type="button" className="account-button" disabled={loading || pending} onClick={() => { setLoading(true); setReload(v => v + 1); }}>새로고침</button>
           {page?.canManage && <button type="button" className="account-button account-primary" disabled={pending} onClick={() => { setCreating(v => !v); setPassword(''); setConfirmation(''); }}>계정 추가</button>}</div>
         </div>
