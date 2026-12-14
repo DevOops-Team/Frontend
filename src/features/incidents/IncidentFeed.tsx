@@ -79,7 +79,7 @@ function Feed({admin,recoveryOverview,eventFilter,resultFilter,locationFilter,ti
   finally{if(!signal.aborted)setBusy(false);}
  }
  // Defence against stale/misconfigured servers: training renders only the classifier's explicit app/refuse contract.
- const items=(page?.items??[]).filter(e=>admin ? true : (e.jobId===jobId&&e.origin==='user'&&e.topic==='gpu.fault'&&e.type==='fault.detected'&&e.category==='app'&&e.suggestedAction==='refuse'));
+ const items=(page?.items??[]).filter(e=>admin ? !e.type.startsWith('checkpoint.') && e.type !== 'job.progress' : (e.jobId===jobId&&e.origin==='user'&&e.topic==='gpu.fault'&&e.type==='fault.detected'&&e.category==='app'&&e.suggestedAction==='refuse'));
  const range={locationFilter,timeFrom,timeTo,jobFilter};
  const rangeError=incidentRangeError(range);
  const matchingItems=items.filter(event=>matchesIncident(event,eventFilter,resultFilter,range));

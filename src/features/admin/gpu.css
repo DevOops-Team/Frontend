@@ -584,3 +584,7 @@
 .admin-recovery-tabs [role="tab"][aria-selected="true"] { color:light-dark(#175cd3,#a9c6ff); border-block-end-color:currentColor; }
 .admin-recovery-tabs [role="tab"]:hover { color:light-dark(#175cd3,#a9c6ff); }
 .admin-recovery-tabs [role="tab"]:focus-visible { outline:2px solid light-dark(#175cd3,#a9c6ff); outline-offset:3px; }
+
+.admin-incident-job-field { display:grid; gap:.5rem; font-size:.875rem; font-weight:500; }
+.admin-incident-filters > .admin-incident-job-field { flex-basis:var(--incident-search-width); }
+.admin-incident-job-field input { height:40px; font-weight:400; }
