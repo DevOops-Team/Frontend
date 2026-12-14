@@ -64,8 +64,18 @@
 .recovery-job-choice[data-status=attention]:hover { background:light-dark(#fff1d5,#4b3a1c); }
 .recovery-job-choice[data-status=attention][aria-pressed=true] { background:light-dark(#fff7e7,#3c321f); border-color:light-dark(#e8c78e,#8c6a35); }
 
-.recovery-job-choice[data-status=running] { background:light-dark(#edf9f1,#24382c); }
-.recovery-job-choice[data-status=running]:hover { background:light-dark(#dcf3e5,#2d4836); }
-.recovery-job-choice[data-status=running][aria-pressed=true] { background:light-dark(#edf9f1,#24382c); border-color:light-dark(#9cd3ae,#4b805c); }
+.recovery-job-choice[data-status=running] { background:light-dark(#f5fcf7,#263128); }
+.recovery-job-choice[data-status=running]:hover { background:light-dark(#f5fcf7,#263128); }
+.recovery-job-choice[data-status=running][aria-pressed=true] { background:light-dark(#f5fcf7,#263128); border-color:light-dark(#9cd3ae,#4b805c); }
 .recovery-current-summary[data-status=running] { background:light-dark(#f5fcf7,#263128); }
 .recovery-flow-panel:has(.recovery-current-summary[data-status=running]) .recovery-flow-steps li[data-state=current] { border-color:light-dark(#23834b,#8bd5a4); }
+
+.recovery-job-choice[data-status=recovered],
+.recovery-job-choice[data-status=recovered]:hover,
+.recovery-job-choice[data-status=recovered][aria-pressed=true],
+.recovery-current-summary[data-status=recovered] { background:light-dark(#f5fcf7,#263128); }
+.recovery-job-choice[data-status=recovered][aria-pressed=true] { border-color:light-dark(#9cd3ae,#4b805c); }
+.recovery-job-choice[data-status=inactive],
+.recovery-job-choice[data-status=inactive]:hover,
+.recovery-job-choice[data-status=inactive][aria-pressed=true] { background:light-dark(#f2f5fa,#2a3443); }
+.recovery-job-choice[data-status=inactive][aria-pressed=true] { border-color:light-dark(#c4cdd9,#637187); }
