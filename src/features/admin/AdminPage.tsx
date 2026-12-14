@@ -46,6 +46,8 @@ function JobFlow({job,refreshKey}: {job:GPUJobSelection;refreshKey:number}) {
 }
 
 export function AdminPage(){
+ const [activeTab,setActiveTab]=useState<'gpu'|'recovery'>('gpu');
+ const tabsId=useId();
  const [flowRefresh,setFlowRefresh]=useState(0);
  const [origin,setOrigin]=useState('');
  const [eventFilter,setEventFilter]=useState('');
@@ -63,8 +65,16 @@ export function AdminPage(){
  return <div className="training-overview-page admin-recovery-page">
   <header className="training-overview-header"><div className="training-overview-intro"><h1>장애복구 관리</h1><p>GPU 자원과 학습 작업의 장애·복구 상태를 확인합니다.</p></div></header>
   <main className="training-overview-content"><div className="admin-dashboard">
-  <GPUOverview onClusterChange={()=>setGPUJob(null)} onOpenJob={job=>{setSelected(null);setGPUJob(job);}} />
-  <section className="admin-section" aria-label="장애·복구 사건">
+  <div className="admin-recovery-tabs" role="tablist" aria-label="장애복구 관리 보기">
+   {([{id:'gpu',label:'GPU 현황'},{id:'recovery',label:'장애복구'}] as const).map(tab=><button key={tab.id} type="button" role="tab" id={`${tabsId}-tab-${tab.id}`} aria-controls={`${tabsId}-panel-${tab.id}`} aria-selected={activeTab===tab.id} tabIndex={activeTab===tab.id?0:-1}
+    onClick={()=>{setActiveTab(tab.id);clearDetail();}}
+    onKeyDown={event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?'gpu':event.key==='End'?'recovery':activeTab==='gpu'?'recovery':'gpu';setActiveTab(next);clearDetail();document.getElementById(`${tabsId}-tab-${next}`)?.focus();}}>{tab.label}</button>)}
+  </div>
+  <div role="tabpanel" id={`${tabsId}-panel-gpu`} aria-labelledby={`${tabsId}-tab-gpu`} hidden={activeTab!=='gpu'}>
+  {activeTab==='gpu'&&<GPUOverview onClusterChange={()=>setGPUJob(null)} onOpenJob={job=>{setSelected(null);setGPUJob(job);}} />}
+  </div>
+  <div role="tabpanel" id={`${tabsId}-panel-recovery`} aria-labelledby={`${tabsId}-tab-recovery`} hidden={activeTab!=='recovery'}>
+  {activeTab==='recovery'&&<section className="admin-section" aria-label="장애·복구 사건">
    <IncidentFeed admin recoveryOverview includeLifecycle locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} eventFilter={eventFilter} resultFilter={resultFilter} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
     filters={<div className="admin-incident-filter-layout" role="group" aria-label="장애·복구 필터"
      onClickCapture={event=>{if((event.target as HTMLElement).closest('label')?.closest('.admin-incident-filters')){event.preventDefault();event.stopPropagation();}}}><div className="admin-incident-filters">
@@ -87,7 +97,8 @@ export function AdminPage(){
      </div>
     </div>
     </div>} />
-  </section>
+  </section>}
+  </div>
   <div ref={detail} className="admin-details">
   {gpuJob&&<Dialog purpose="info" isOpen onOpenChange={open=>{if(!open)setGPUJob(null);}} width={1200}>
    <Layout header={<DialogHeader title={`${gpuJob.jobId} 작업 흐름 상세`} endContent={<button type="button" className="incident-refresh" aria-label={`${gpuJob.jobId} 작업 전체 흐름 새로고침`} title="새로고침" onClick={()=>setFlowRefresh(n=>n+1)}>

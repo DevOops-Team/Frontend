@@ -578,3 +578,9 @@
 .admin-hold-title { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 
 .admin-hold-resume-guidance { margin-block-start: 1.25rem; display: grid; gap: .5rem; }
+
+.admin-recovery-tabs { display:flex; gap:1.5rem; border-block-end:1px solid light-dark(#dfe5ee,#3b4555); }
+.admin-recovery-tabs [role="tab"] { padding:.75rem .25rem; margin-block-end:-1px; border:0; border-block-end:2px solid transparent; background:transparent; color:light-dark(#657186,#b0bdd0); font:inherit; font-weight:600; cursor:pointer; }
+.admin-recovery-tabs [role="tab"][aria-selected="true"] { color:light-dark(#175cd3,#a9c6ff); border-block-end-color:currentColor; }
+.admin-recovery-tabs [role="tab"]:hover { color:light-dark(#175cd3,#a9c6ff); }
+.admin-recovery-tabs [role="tab"]:focus-visible { outline:2px solid light-dark(#175cd3,#a9c6ff); outline-offset:3px; }

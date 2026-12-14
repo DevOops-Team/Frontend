@@ -105,7 +105,7 @@ export function UserManagementPage() {
     void mutate('POST', '/api/admin/users', { username, password, role: creating, permission: creating === 'user' ? 'read' : permission });
   }
   const sections: { role: Role; title: string; description: string }[] = [
-    { role: 'operator', title: '운영자 관리', description: '운영자와 관리자의 운영 권한·활성 상태를 관리합니다.' },
+    { role: 'operator', title: '운영자 관리', description: 'root: 계정·권한 관리까지 가능 · read: 조회 · write: 조회·조치·수정 · all: 삭제까지 포함한 운영 기능. 관리자의 all은 root 권한이 아닙니다.' },
     { role: 'user', title: '사용자 관리', description: '사용자의 계정·활성 상태를 관리합니다.' },
   ];
   return <div className="training-overview-page user-management-page">
@@ -123,15 +123,14 @@ export function UserManagementPage() {
           return <section key={section.role} className="account-management-panel" aria-labelledby={`account-section-${section.role}`}>
             <div className="account-heading"><Heading level={2} id={`account-section-${section.role}`}>{section.title}</Heading></div>
             <p className="account-note">{section.description}</p>
-            {section.role === 'operator' && <p className="account-policy">root: 계정·권한 관리까지 가능 · read: 조회 · write: 조회·조치·수정 · all: 삭제까지 포함한 운영 기능. 관리자의 all은 root 권한이 아닙니다.</p>}
             <div className="account-filters">
-              <label>계정 구분<select value={filters[section.role]} onChange={e => setFilters(prior => ({ ...prior, [section.role]: e.target.value }))}>
+              {section.role === 'operator' && <label>계정 구분<select value={filters[section.role]} onChange={e => setFilters(prior => ({ ...prior, [section.role]: e.target.value }))}>
                 <option value="all">전체</option>{section.role === 'operator' ? <><option value="root">운영자</option><option value="manager">관리자</option></> : <option value="user">사용자</option>}
-              </select></label>
-              <label>아이디 검색<input className="account-id-search" value={queries[section.role]} onChange={e => setQueries(prior => ({ ...prior, [section.role]: e.target.value }))} placeholder="아이디 검색" /></label>
+              </select></label>}
+              <label>아이디<span className="account-search-field"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input className="account-id-search" value={queries[section.role]} onChange={e => setQueries(prior => ({ ...prior, [section.role]: e.target.value }))} placeholder="아이디 검색" /></span></label>
               {page?.canManage && <button type="button" className="account-button account-primary account-create-toggle" disabled={pending} onClick={() => { setCreating(creating === section.role ? null : section.role); setUsername(''); setPassword(''); setConfirmation(''); setPermission('read'); }}>+ 계정 추가</button>}
             </div>
-        {creating === section.role && page?.canManage && <form className="account-create" onSubmit={create}>
+        {creating === section.role && page?.canManage && <form className="account-create" aria-label={section.role === 'operator' ? '관리자 계정 추가' : '사용자 계정 추가'} onSubmit={create}>
           <h3>{section.role === 'operator' ? '관리자 계정 추가' : '사용자 계정 추가'}</h3><div className="account-form-grid"><label>아이디<input value={username} onChange={e => setUsername(e.target.value)} autoComplete="off" maxLength={64} required /></label>
           <label>운영 권한<select value={section.role === 'user' ? 'read' : permission} disabled={section.role === 'user'} onChange={e => setPermission(e.target.value as Permission)}>{Object.entries(PERMISSIONS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
           <label>비밀번호<PasswordInput id="managed-account-password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" /></label>
