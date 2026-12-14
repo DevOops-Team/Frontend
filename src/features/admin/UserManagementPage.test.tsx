@@ -41,7 +41,7 @@ it('does not let an all-permission subordinate manage other accounts', async () 
   const fetchMock = vi.fn(async () => Response.json({ ...page, canManage: false, viewer: { username: 'admin_songyi', role: 'operator', permission: 'all', isRoot: false } }));
   vi.stubGlobal('fetch', fetchMock); render(<UserManagementPage />);
   await screen.findByText('learner');
-  expect(screen.queryByRole('button', { name: '계정 추가' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '+ 계정 추가' })).not.toBeInTheDocument();
   expect(screen.getByRole('combobox', { name: 'admin_songyi 권한' })).toBeDisabled();
   expect(screen.queryByRole('button', { name: '권한 저장' })).not.toBeInTheDocument();
   expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -56,7 +56,8 @@ it('creates an operator through the server without a root flag or exposing the p
     return Response.json(page);
   }));
   render(<UserManagementPage />);
-  await userEvent.click(await screen.findByRole('button', { name: '계정 추가' }));
+  const operators = await screen.findByRole('region', { name: '운영자 관리' });
+  await userEvent.click(within(operators).getByRole('button', { name: '+ 계정 추가' }));
   await userEvent.type(screen.getByLabelText('아이디', { exact: true }), 'new_operator');
   await userEvent.selectOptions(screen.getByLabelText('운영 권한'), 'all');
   await userEvent.type(screen.getByLabelText('비밀번호', { exact: true }), 'test-password');
@@ -75,4 +76,50 @@ it('shows conflicts without pretending that the server accepted the requested pe
   await userEvent.click(within(screen.getByText('admin_songyi').closest('tr')!).getByRole('button', { name: '권한 저장' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('새로고침');
   expect(screen.queryByText(/계정을 저장했습니다/)).not.toBeInTheDocument();
+});
+
+it('filters cards independently and keeps root status and management as dashes', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(page)));
+  render(<UserManagementPage />);
+  await screen.findByText('learner');
+  const operators = screen.getByRole('region', { name: '운영자 관리' });
+  const users = screen.getByRole('region', { name: '사용자 관리' });
+  expect(screen.queryByText(/로그인:/)).not.toBeInTheDocument();
+  const root = within(operators).getByText('admin').closest('tr')!;
+  expect(within(root).getAllByText('-')).toHaveLength(2);
+  expect(within(root).queryByText('root', { exact: true })).not.toBeInTheDocument();
+  await userEvent.type(within(operators).getByLabelText('아이디 검색'), 'songyi');
+  expect(within(operators).queryByText('admin', { exact: true })).not.toBeInTheDocument();
+  expect(within(users).getByText('learner')).toBeInTheDocument();
+  await userEvent.clear(within(operators).getByLabelText('아이디 검색'));
+  await userEvent.selectOptions(within(operators).getByLabelText('계정 구분'), 'root');
+  expect(within(operators).queryByText('admin_songyi')).not.toBeInTheDocument();
+  expect(within(operators).getByText('admin')).toBeInTheDocument();
+  expect(within(users).getByText('learner')).toBeInTheDocument();
+});
+it('creates only a user from the user card and clears credentials when switching cards', async () => {
+  const sent: Record<string, unknown>[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      const body = JSON.parse(String(init.body)); sent.push(body);
+      return Response.json({ ...body, password: undefined, isRoot: false, disabled: false, version: 1 });
+    }
+    return Response.json(page);
+  }));
+  render(<UserManagementPage />);
+  const operators = await screen.findByRole('region', { name: '운영자 관리' });
+  const users = screen.getByRole('region', { name: '사용자 관리' });
+  await userEvent.click(within(operators).getByRole('button', { name: '+ 계정 추가' }));
+  await userEvent.type(screen.getByLabelText('비밀번호', { exact: true }), 'discarded-password');
+  await userEvent.click(within(users).getByRole('button', { name: '+ 계정 추가' }));
+  expect(screen.getByLabelText('비밀번호', { exact: true })).toHaveValue('');
+  expect(within(operators).queryByRole('button', { name: '계정 생성' })).not.toBeInTheDocument();
+  expect(within(users).queryByLabelText('역할')).not.toBeInTheDocument();
+  expect(within(users).getByLabelText('운영 권한')).toBeDisabled();
+  await userEvent.type(within(users).getByLabelText('아이디', { exact: true }), 'new_user');
+  await userEvent.type(within(users).getByLabelText('비밀번호', { exact: true }), 'test-password');
+  await userEvent.type(within(users).getByLabelText('비밀번호 확인', { exact: true }), 'test-password');
+  await userEvent.click(within(users).getByRole('button', { name: '계정 생성' }));
+  expect(await within(users).findByText('new_user')).toBeInTheDocument();
+  expect(sent).toEqual([{ username: 'new_user', password: 'test-password', role: 'user', permission: 'read' }]);
 });

@@ -305,7 +305,7 @@ it('training navigation has overview and execution without API documentation',as
  expect(within(nav).queryByRole('link',{name:'API 문서'})).not.toBeInTheDocument();
 });
 
-it.each(['admin','admin_songyi'])('lets operator %s switch workspaces from the sidebar footer',async(username)=>{
+it.each(['admin','admin_songyi'])('lets operator %s switch workspaces below the sidebar tabs',async(username)=>{
  vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
   if(url.includes('/auth/session'))return Response.json({username,role:'operator',isRoot:username==='admin'});
   if(url.includes('/admin/gpus'))return Response.json({cluster:'eks-a',inventoryStatus:'no_data',observedAt:new Date().toISOString(),metricsStatus:'no_data',nodes:[],devices:[]});
@@ -313,7 +313,7 @@ it.each(['admin','admin_songyi'])('lets operator %s switch workspaces from the s
  }));
  render(<App/>);
  const training=screen.getByRole('navigation',{name:'주 메뉴'});
- const enter=await within(training).findByRole('button',{name:'관리자 페이지로 가기'});
+ const enter=await within(training).findByRole('button',{name:'운영자 페이지로 가기'});
  expect(screen.queryByRole('link',{name:'운영자 관리'})).not.toBeInTheDocument();
  await userEvent.click(enter);
  const admin=await screen.findByRole('navigation',{name:'운영자 메뉴'});
@@ -325,5 +325,5 @@ it('does not expose the administrator workspace switch to regular users',async()
  vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.includes('/auth/session')?Response.json({username:'learner',role:'user'}):Response.json({items:[]})));
  render(<App/>);
  await screen.findByRole('button',{name:'learner 프로필'});
- expect(screen.queryByRole('button',{name:'관리자 페이지로 가기'})).not.toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:'운영자 페이지로 가기'})).not.toBeInTheDocument();
 });
