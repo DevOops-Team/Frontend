@@ -8,10 +8,11 @@ import { formatDateTime } from '../training/lib/format';
 import './incidents.css';
 import { matchesIncident, incidentRangeError, type IncidentRangeFilter } from './presentation';
 import { IncidentTable } from './IncidentTable';
+import { RecoveryWorkspace } from './RecoveryWorkspace';
 import type { IncidentEvent } from './types';
 
 interface Page { items: IncidentEvent[]; nextCursor: string | null }
-interface Props extends IncidentRangeFilter { refreshKey?: number; hideRefresh?: boolean; admin?: boolean; eventFilter?: string; resultFilter?: string; jobId?: string; origin?: string; recoveryId?: string; jobFilter?: string; includeLifecycle?: boolean; timeline?: boolean; hideTitle?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
+interface Props extends IncidentRangeFilter { refreshKey?: number; hideRefresh?: boolean; admin?: boolean; recoveryOverview?: boolean; eventFilter?: string; resultFilter?: string; jobId?: string; origin?: string; recoveryId?: string; jobFilter?: string; includeLifecycle?: boolean; timeline?: boolean; hideTitle?: boolean; title: string; filters?: ReactNode; onSelect?: (event: IncidentEvent) => void }
 
 
 async function readPage(url: string, signal: AbortSignal): Promise<Page> {
@@ -31,7 +32,7 @@ export function IncidentFeed(props: Props) {
  if (props.includeLifecycle) params.set('includeLifecycle','true');
  const base = props.admin ? '/api/admin/incidents' : `/api/jobs/${encodeURIComponent(props.jobId ?? '')}/incidents`;
  const url = `${base}${params.size ? `?${params}` : ''}`;
- const feed = <Feed key={`${url}/${reload}/${props.refreshKey??0}`} {...props} url={url} />;
+ const feed = <Feed key={`${reload}/${props.refreshKey??0}`} {...props} url={url} />;
  if (!props.filters) return feed;
  return <div className="incident-feed"><VStack gap={3}>
   {!(props.hideTitle&&props.hideRefresh)&&<HStack vAlign="center" gap={3}><StackItem size="fill">{!props.hideTitle&&<Heading level={2}>{props.title}</Heading>}</StackItem>
@@ -41,13 +42,14 @@ export function IncidentFeed(props: Props) {
     </svg>
    </button>
   </HStack>}
-  {props.filters}
+  {!props.recoveryOverview&&props.filters}
   {feed}
  </VStack></div>;
 }
 
-function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,jobId,jobFilter,includeLifecycle,timeline,hideTitle,title,filters,onSelect,url}: Props & {url:string}) {
- const [page,setPage] = useState<Page | null>(null);
+function Feed({admin,recoveryOverview,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,jobId,jobFilter,includeLifecycle,timeline,hideTitle,title,filters,onSelect,url}: Props & {url:string}) {
+ const [loaded,setPage] = useState<(Page & {url:string}) | null>(null);
+ const page=loaded?.url===url?loaded:null;
  const [error,setError] = useState('');
  const [busy,setBusy] = useState(true);
  const [refresh,setRefresh] = useState(0);
@@ -55,9 +57,10 @@ function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,job
  const expanded = useRef(false);
  const controller = useRef<AbortController | null>(null);
  useEffect(()=>{
+  expanded.current=false;
   const abort = new AbortController(); controller.current=abort;
   const load = async()=>{
-   try { const result=await readPage(url,abort.signal); if(!abort.signal.aborted&&!expanded.current){setPage(result);setError('');} }
+   try { const result=await readPage(url,abort.signal); if(!abort.signal.aborted&&!expanded.current){setPage({...result,url});setViewingHistory(false);setError('');} }
    catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:'기록을 불러오지 못했습니다.');}
    finally{if(!abort.signal.aborted&&!expanded.current)setBusy(false);}
   };
@@ -71,7 +74,7 @@ function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,job
   const signal=controller.current.signal;
   try{
    const result=await readPage(`${url}${url.includes('?')?'&':'?'}cursor=${encodeURIComponent(page.nextCursor)}`,signal);
-   if(!signal.aborted){setPage(previous=>({items:[...new Map([...(previous?.items??[]),...result.items].map(item=>[item.id,item])).values()],nextCursor:result.nextCursor}));setError('');}
+   if(!signal.aborted){setPage(previous=>({url,items:[...new Map([...(previous?.url===url?previous.items:[]),...result.items].map(item=>[item.id,item])).values()],nextCursor:result.nextCursor}));setError('');}
   }catch(e){if(!signal.aborted)setError(e instanceof Error?e.message:'기록을 불러오지 못했습니다.');}
   finally{if(!signal.aborted)setBusy(false);}
  }
@@ -91,17 +94,19 @@ function Feed({admin,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,job
    </button>
   </HStack>}
   {error&&<Banner status="error" role="alert" title="기록을 불러오지 못했습니다" description={error} />}
-  {!page&&busy&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
+  {!page&&!error&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
   {rangeError&&<p role="alert">{rangeError}</p>}
-  {admin&&!rangeError&&ordered.length>0&&<IncidentTable events={ordered} title={title}
+  {admin&&recoveryOverview&&<RecoveryWorkspace events={items} filters={filters} rangeError={rangeError} unavailable={!page}
+    eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} jobFilter={jobFilter} onSelect={onSelect} />}
+  {admin&&!recoveryOverview&&!rangeError&&ordered.length>0&&<IncidentTable events={ordered} title={title}
     includeLifecycle={includeLifecycle} eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} jobFilter={jobFilter} onSelect={onSelect} />}
-  {page&&!rangeError&&matchingItems.length===0&&<Text color="secondary">{admin
+  {page&&!recoveryOverview&&!rangeError&&matchingItems.length===0&&<Text color="secondary">{admin
     ? page.nextCursor ? '불러온 범위에 선택한 조건과 일치하는 사건이 없습니다. 이전 기록을 더 볼 수 있습니다.'
       : eventFilter||resultFilter||locationFilter||timeFrom||timeTo ? '선택한 조건과 일치하는 사건이 없습니다.' : '해당하는 장애·복구 기록이 없습니다.'
     : '분류기가 app/refuse로 판정한 사용자 오류가 없습니다.'}</Text>}
   {!admin&&ordered.length>0&&<ol className="incident-refusals">{ordered.map(e=><li key={e.id}><strong>{e.message}</strong><p>세대 {e.generation??'-'} · <time dateTime={e.time}>{formatDateTime(e.time)}</time></p>{e.reason&&e.reason!==e.message&&<code>{e.reason}</code>}</li>)}</ol>}
   {page?.nextCursor&&<Button label="이전 기록 더 보기" variant="secondary" isDisabled={busy} onClick={()=>{void more();}} />}
-  {viewingHistory&&<Text type="supporting">이전 기록을 보는 동안 자동 갱신을 멈춥니다. 새로고침하면 최신 기록으로 돌아갑니다.</Text>}
+  {page&&viewingHistory&&<Text type="supporting">이전 기록을 보는 동안 자동 갱신을 멈춥니다. 새로고침하면 최신 기록으로 돌아갑니다.</Text>}
  </VStack>;
  return filters || hideTitle ? content : admin ? <div className="incident-feed">{content}</div> : <Card padding={5}>{content}</Card>;
 }

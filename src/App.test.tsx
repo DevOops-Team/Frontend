@@ -260,14 +260,14 @@ describe('admin workspace',()=>{
   expect(within(nav).getByText('학습 실행')).toBeInTheDocument();
   await userEvent.click(within(nav).getByText('사용자 관리'));
   expect(await screen.findByRole('heading',{name:'사용자 관리'})).toBeInTheDocument();
-  expect(screen.getByText('사용자 조회·권한 변경 기능은 준비 중입니다.')).toBeInTheDocument();
+  expect(screen.getByRole('heading',{name:'사용자·운영자 계정'})).toBeInTheDocument();
   const banner=document.querySelector('.site-topbar')!;
   const scroll=document.querySelector('.training-workspace-content')!;
   Object.defineProperty(scroll,'scrollTop',{configurable:true,value:60});
   scroll.dispatchEvent(new Event('scroll',{bubbles:true}));
   await waitFor(()=>expect(banner).toHaveAttribute('data-scrolled','true'));
  });
- it('lets an operator move from admin to trainings and retain the route back to admin',async()=>{
+ it('keeps operator overview in admin while training execution remains available',async()=>{
   window.history.replaceState(null,'','/admin');
   vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
    if(url.endsWith('/options')) return Response.json({checkpoint:{bytesPerParam:2,writeBytesPerSecond:1e8,mtbfSeconds:3600,minIntervalSeconds:60},datasetFormat:'jsonl',strategies:[],defaultStrategy:'ddp',gpus:{min:1,max:4,default:1,options:[1,2,4]},hyperparameters:[],limits:{maxModelBytes:1024,maxDataBytes:1024,maxTrainBytes:1024,maxFiles:10}});
@@ -278,11 +278,10 @@ describe('admin workspace',()=>{
   render(<App/>);
   const nav=await screen.findByRole('navigation',{name:'운영자 메뉴'});
   await userEvent.click(within(nav).getByText('개요'));
-  await waitFor(()=>expect(window.location.pathname).toBe('/trainings'));
-  const trainingNav=screen.getByRole('navigation',{name:'주 메뉴'});
+  await waitFor(()=>expect(window.location.pathname).toBe('/admin'));
+  const trainingNav=screen.getByRole('navigation',{name:'운영자 메뉴'});
   expect(within(trainingNav).getByText('개요')).toBeInTheDocument();
   expect(await screen.findByRole('button',{name:'admin 프로필'})).toBeInTheDocument();
-  expect(screen.getByRole('link',{name:'운영자 관리'})).toHaveAttribute('href','/admin');
   await userEvent.click(within(trainingNav).getByText('학습 실행'));
   await waitFor(()=>expect(window.location.pathname).toBe('/trainings/new'));
   expect(await screen.findByRole('heading',{name:'새 학습 만들기'})).toBeInTheDocument();

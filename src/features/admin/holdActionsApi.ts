@@ -71,7 +71,8 @@ export class HoldRequestError extends Error {
   readonly status: number;
 
   constructor(status: number, code = '') {
-    super(status === 401 || status === 403 ? '운영자 인증이 필요합니다.'
+    super(status === 403 && code === 'OPERATOR_PERMISSION_REQUIRED' ? '조회 전용 운영자는 조치를 요청할 수 없습니다. root 운영자에게 write 또는 all 권한을 요청해 주세요.'
+      : status === 401 || status === 403 ? '운영자 인증이 필요합니다.'
       : status === 503 ? code === 'HOLD_PROJECTION_UNAVAILABLE' ? '복구 상태가 PostgreSQL에 아직 반영되지 않았거나 조회할 수 없습니다.' : '운영자 조치 API 연결을 확인할 수 없습니다.'
       : status === 404 ? '현재 복구 기록을 찾을 수 없습니다.'
       : status === 409 ? 'HOLD 상태가 바뀌었거나 이미 요청이 진행 중입니다.'

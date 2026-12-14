@@ -65,7 +65,7 @@ export function AdminPage(){
  </LayoutHeader>} content={<LayoutContent><div className="admin-dashboard">
   <GPUOverview onClusterChange={()=>setGPUJob(null)} onOpenJob={job=>{setSelected(null);setGPUJob(job);}} />
   <section className="admin-section" aria-label="장애·복구 사건">
-   <IncidentFeed admin locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} eventFilter={eventFilter} resultFilter={resultFilter} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
+   <IncidentFeed admin recoveryOverview includeLifecycle locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} eventFilter={eventFilter} resultFilter={resultFilter} origin={origin} jobId={jobId.trim()} title="전체 장애·복구 사건" onSelect={event=>{setGPUJob(null);setSelected(event);}}
     filters={<div className="admin-incident-filter-layout" role="group" aria-label="장애·복구 필터"
      onClickCapture={event=>{if((event.target as HTMLElement).closest('label')?.closest('.admin-incident-filters')){event.preventDefault();event.stopPropagation();}}}><div className="admin-incident-filters">
      <IncidentFilter label="사건" value={eventFilter} onChange={value=>{setEventFilter(value);clearDetail();}} options={EVENT_FILTER_OPTIONS} />
