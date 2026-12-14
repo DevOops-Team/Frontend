@@ -58,7 +58,7 @@ it('keeps the incident filter focused while the request changes', async () => {
  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({items:[],nextCursor:null}))));
  const user = userEvent.setup();
  render(<AdminPage />); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
- const filter=screen.getByRole('textbox',{name:'작업 ID 필터'});
+ const filter=screen.getByRole('textbox',{name:'작업 ID'});
  await user.type(filter,'abc123');
  expect(filter).toHaveFocus();
  expect(filter).toHaveValue('abc123');
@@ -237,11 +237,13 @@ it('shows selection placeholders with date labels that omit the timezone suffix'
  expect(screen.queryByLabelText('발생 시각 시작 (KST)')).not.toBeInTheDocument();
 });
 
-it('uses an accessible placeholder-only job search without a visible field title',()=>{
+it('places a labeled job search in the main filter row',()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:[],nextCursor:null})));
  render(<AdminPage/>); fireEvent.click(screen.getByRole('tab',{name:'장애복구'}));
- const search=screen.getByRole('textbox',{name:'작업 ID 필터'});
- expect(search).toHaveAttribute('placeholder','작업 ID 필터');
+ const search=screen.getByRole('textbox',{name:'작업 ID'});
+ expect(search).toHaveAttribute('placeholder','작업 id 검색');
+ expect(search.closest('.admin-incident-filters')).not.toBeNull();
+ expect(screen.getByText('작업 ID')).toBeInTheDocument();
  expect(screen.queryByText('작업 ID 필터')).not.toBeInTheDocument();
  expect(search.parentElement?.querySelector('svg')).toHaveAttribute('aria-hidden','true');
 });
@@ -266,16 +268,16 @@ it('separates GPU and incident views with keyboard accessible tabs', async()=>{
  const recovery=screen.getByRole('tab',{name:'장애복구'});
  expect(gpu).toHaveAttribute('aria-selected','true');
  expect(screen.getByRole('tabpanel',{name:'GPU 현황'})).toBeVisible();
- expect(screen.queryByRole('textbox',{name:'작업 ID 필터'})).not.toBeInTheDocument();
+ expect(screen.queryByRole('textbox',{name:'작업 ID'})).not.toBeInTheDocument();
  expect(mock.mock.calls.some(call=>String(call[0]).includes('/api/admin/incidents'))).toBe(false);
  fireEvent.keyDown(gpu,{key:'ArrowRight'});
  expect(recovery).toHaveFocus();
  expect(recovery).toHaveAttribute('aria-selected','true');
- expect(screen.getByRole('textbox',{name:'작업 ID 필터'})).toBeInTheDocument();
- await userEvent.type(screen.getByRole('textbox',{name:'작업 ID 필터'}),'abc123');
+ expect(screen.getByRole('textbox',{name:'작업 ID'})).toBeInTheDocument();
+ await userEvent.type(screen.getByRole('textbox',{name:'작업 ID'}),'abc123');
  fireEvent.keyDown(recovery,{key:'Home'});
  expect(gpu).toHaveFocus();
- expect(screen.queryByRole('textbox',{name:'작업 ID 필터'})).not.toBeInTheDocument();
+ expect(screen.queryByRole('textbox',{name:'작업 ID'})).not.toBeInTheDocument();
  await userEvent.click(recovery);
- expect(screen.getByRole('textbox',{name:'작업 ID 필터'})).toHaveValue('abc123');
+ expect(screen.getByRole('textbox',{name:'작업 ID'})).toHaveValue('abc123');
 });
