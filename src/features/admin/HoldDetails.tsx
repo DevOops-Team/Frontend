@@ -47,7 +47,7 @@ export function HoldDetails({ event, onClose }: { event: IncidentEvent; onClose:
         </dl>
         <IncidentRawDetails event={event}/><section className="admin-hold-raw"><Heading level={4}>원본 사유·메시지</Heading>
          <div className="admin-hold-raw-content">
-          {event.reason&&<div><Text type="supporting">원본 사유</Text><div className="admin-hold-copy"><code>{event.reason}</code></div></div>}
+          {event.reason&&<div><Text type="supporting">원본 사유</Text><div className="admin-hold-copy"><code>{event.reason === 'other' ? hold.label : event.reason}</code></div></div>}
           {event.message&&event.message!==event.reason&&<div><Text type="supporting">원본 메시지</Text><p>{event.message}</p></div>}
          </div>
         </section>
