@@ -39,10 +39,10 @@ function AccountRow({ account, canManage, pending, onSave }: { account: ManagedA
   const [permission, setPermission] = useState(account.permission);
   const [disabled, setDisabled] = useState(account.disabled);
   const locked = !canManage || account.isRoot || pending;
-  return <tr><th scope="row"><code>{account.username}</code>{account.isRoot && <span className="account-root-badge">최상위 root</span>}</th>
-    <td>{account.isRoot ? '최상위 운영자' : <select aria-label={`${account.username} 역할`} value={role} disabled={locked}
-      onChange={e => { setRole(e.target.value as Role); setPermission('read'); }}><option value="user">일반 사용자</option><option value="operator">하위 운영자</option></select>}</td>
-    <td>{account.isRoot ? 'root · 계정·권한 관리 포함' : role === 'user' ? '일반 사용자' : <select aria-label={`${account.username} 권한`} value={permission} disabled={locked}
+  return <tr><th scope="row"><code>{account.username}</code>{account.isRoot && <span className="account-root-badge">root</span>}</th>
+    <td>{account.isRoot ? '운영자' : <select aria-label={`${account.username} 역할`} value={role} disabled={locked}
+      onChange={e => { setRole(e.target.value as Role); setPermission('read'); }}><option value="user">사용자</option><option value="operator">관리자</option></select>}</td>
+    <td>{account.isRoot ? 'root · 계정·권한 관리 포함' : role === 'user' ? '사용자' : <select aria-label={`${account.username} 권한`} value={permission} disabled={locked}
       onChange={e => setPermission(e.target.value as Permission)}>{Object.entries(PERMISSIONS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>}</td>
     <td><label className="account-enabled"><input type="checkbox" aria-label={`${account.username} 사용 가능`} checked={!disabled} disabled={locked} onChange={e => setDisabled(!e.target.checked)} />{disabled ? '비활성' : '활성'}</label></td>
     <td>{canManage && !account.isRoot ? <button type="button" className="account-button" disabled={pending || (role === account.role && permission === account.permission && disabled === account.disabled)}
@@ -106,19 +106,19 @@ export function UserManagementPage() {
   }
   const items = page?.items.filter(a => (filter === 'all' || a.role === filter) && a.username.toLowerCase().includes(query.toLowerCase())) || [];
   const sections: { role: Role; title: string; description: string }[] = [
-    { role: 'operator', title: '운영자 관리', description: 'root와 하위 운영자의 운영 권한·활성 상태를 관리합니다.' },
-    { role: 'user', title: '사용자 관리', description: '일반 사용자의 계정·활성 상태를 관리합니다.' },
+    { role: 'operator', title: '운영자 관리', description: '운영자와 관리자의 운영 권한·활성 상태를 관리합니다.' },
+    { role: 'user', title: '사용자 관리', description: '사용자의 계정·활성 상태를 관리합니다.' },
   ];
   return <div className="training-overview-page user-management-page">
-    <header className="training-overview-header"><div className="training-overview-intro"><h1>사용자 관리</h1><p>일반 사용자와 운영자의 계정·접근 권한을 확인합니다.</p></div></header>
+    <header className="training-overview-header"><div className="training-overview-intro"><h1>사용자 관리</h1><p>사용자·운영자·관리자의 계정·접근 권한을 확인합니다.</p></div></header>
     <main className="training-overview-content">
       <div className="account-management-controls">
-        {page && <p className="account-note">로그인: {page.viewer.username} · {page.viewer.isRoot ? '최상위 root' : '하위 운영자'}</p>}
+        {page && <p className="account-note">로그인: {page.viewer.username} · {page.viewer.isRoot ? '운영자' : '관리자'}</p>}
         {error && <p role="alert" className="account-error">{error}</p>}{notice && <p role="status" className="account-success">{notice}</p>}
-        <div className="account-filters"><label>계정 구분<select value={filter} onChange={e => setFilter(e.target.value as typeof filter)}><option value="all">전체</option><option value="user">일반 사용자</option><option value="operator">운영자</option></select></label><label>아이디 검색<input className="account-id-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="아이디 검색" /></label>{page?.canManage && <button type="button" className="account-button account-primary account-create-toggle" disabled={pending} onClick={() => { setCreating(v => !v); setPassword(''); setConfirmation(''); }}>계정 추가</button>}</div>
+        <div className="account-filters"><label>계정 구분<select value={filter} onChange={e => setFilter(e.target.value as typeof filter)}><option value="all">전체</option><option value="user">사용자</option><option value="operator">운영자·관리자</option></select></label><label>아이디 검색<input className="account-id-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="아이디 검색" /></label>{page?.canManage && <button type="button" className="account-button account-primary account-create-toggle" disabled={pending} onClick={() => { setCreating(v => !v); setPassword(''); setConfirmation(''); }}>계정 추가</button>}</div>
         {creating && page?.canManage && <form className="account-create" onSubmit={create}>
           <h3>계정 추가</h3><div className="account-form-grid"><label>아이디<input value={username} onChange={e => setUsername(e.target.value)} autoComplete="off" maxLength={64} required /></label>
-          <label>역할<select value={role} onChange={e => { setRole(e.target.value as Role); setPermission('read'); }}><option value="user">일반 사용자</option><option value="operator">하위 운영자</option></select></label>
+          <label>역할<select value={role} onChange={e => { setRole(e.target.value as Role); setPermission('read'); }}><option value="user">사용자</option><option value="operator">관리자</option></select></label>
           <label>운영 권한<select value={role === 'user' ? 'read' : permission} disabled={role === 'user'} onChange={e => setPermission(e.target.value as Permission)}>{Object.entries(PERMISSIONS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
           <label>비밀번호<PasswordInput id="managed-account-password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" /></label>
           <label>비밀번호 확인<PasswordInput id="managed-account-confirmation" value={confirmation} onChange={e => setConfirmation(e.target.value)} autoComplete="new-password" /></label></div>
@@ -132,7 +132,7 @@ export function UserManagementPage() {
           return <section key={section.role} className="account-management-panel" aria-labelledby={`account-section-${section.role}`}>
             <div className="account-heading"><Heading level={2} id={`account-section-${section.role}`}>{section.title}</Heading></div>
             <p className="account-note">{section.description}</p>
-            {section.role === 'operator' && <p className="account-policy">root: 계정·권한 관리까지 가능 · read: 조회 · write: 조회·조치·수정 · all: 삭제까지 포함한 운영 기능. 하위 운영자의 all은 root 권한이 아닙니다.</p>}
+            {section.role === 'operator' && <p className="account-policy">root: 계정·권한 관리까지 가능 · read: 조회 · write: 조회·조치·수정 · all: 삭제까지 포함한 운영 기능. 관리자의 all은 root 권한이 아닙니다.</p>}
             {page && <>
               <div className="account-table-wrap"><table className="account-table"><caption className="admin-visually-hidden">{section.title} 계정 목록</caption>
                 <thead><tr>{['아이디', '역할', '권한', '상태', '관리'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
@@ -144,7 +144,7 @@ export function UserManagementPage() {
         })}
       </div>
       {page?.nextCursor && <button type="button" className="account-button account-load-more" disabled={pending} onClick={() => { void more(); }}>계정 더 보기</button>}
-      {page && !page.canManage && <p className="account-note">계정 생성·역할 변경·사용 중지는 최상위 root 운영자만 가능합니다.</p>}
+      {page && !page.canManage && <p className="account-note">계정 생성·역할 변경·사용 중지는 root 운영자만 가능합니다.</p>}
     </main>
   </div>;
 }
