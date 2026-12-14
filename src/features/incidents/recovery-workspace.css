@@ -1,9 +1,9 @@
 .recovery-workspace { min-inline-size:0; }
 .recovery-workspace > .admin-incident-filter-layout { margin-block-start:1rem; }
 .recovery-status-tabs { display:flex; flex-wrap:wrap; gap:.375rem; padding-block:.25rem; }
-.recovery-status-tabs button { display:inline-flex; align-items:center; gap:.625rem; padding:.625rem .875rem; border:1px solid transparent; border-radius:.5rem; background:transparent; color:light-dark(#647084,#b2bdce); font:inherit; font-size:.875rem; cursor:pointer; }
-.recovery-status-tabs button:hover { background:light-dark(#f2f5fa,#2b3443); }
-.recovery-status-tabs button[aria-pressed=true] { background:light-dark(#eef3fc,#263650); color:light-dark(#163c80,#c3d8ff); border-color:light-dark(#d1def4,#46628b); font-weight:600; }
+.recovery-status-tabs button { display:inline-flex; align-items:center; gap:.625rem; padding:.625rem .875rem; border:1px solid transparent; border-radius:.5rem; background:light-dark(#f2f3f5,#30343b); color:light-dark(#647084,#b2bdce); font:inherit; font-size:.875rem; cursor:pointer; }
+.recovery-status-tabs button:hover { background:light-dark(#e5e7eb,#3b4049); }
+.recovery-status-tabs button[aria-pressed=true] { background:#181818; color:#fff; border-color:light-dark(#181818,#737373); font-weight:600; }
 .recovery-status-tabs button span { font-size:.75rem; font-variant-numeric:tabular-nums; }
 .recovery-status-tabs button:focus-visible,.recovery-job-choice:focus-visible { outline:2px solid light-dark(#245ec0,#93b6f8); outline-offset:2px; }
 .recovery-workspace-scope,.recovery-history-scope { font-size:.75rem; color:light-dark(#606d80,#b1bdcf); margin:.75rem 0 1rem; }
