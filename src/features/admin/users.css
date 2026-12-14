@@ -13,3 +13,6 @@
 .account-create { padding:1.25rem; margin-block:1.25rem; border:1px solid light-dark(#dce4ef,#47556b); border-radius:.75rem; }.account-form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(12rem,1fr)); gap:1rem; margin-block:1rem; }.account-create .auth-password-field { position:relative; display:block; }.account-create .auth-password-field input { inline-size:100%; padding-inline-end:2.75rem; }.account-create .auth-password-toggle { position:absolute; inset-inline-end:.375rem; inset-block-start:50%; transform:translateY(-50%); border:0; background:transparent; color:inherit; padding:.375rem; cursor:pointer; }
 .account-error { color:light-dark(#a62923,#ffb2a9); font-size:.875rem; }.account-success { color:light-dark(#28643f,#a2dfb5); font-size:.875rem; }
 @media(max-width:680px) { .account-management-panel { padding:1rem; }.account-heading { align-items:flex-start; }.account-form-grid { grid-template-columns:1fr; } }
+
+.account-filters { align-items:flex-end; }
+.account-create-toggle { margin-inline-start:auto; min-block-size:2.25rem; white-space:nowrap; }
