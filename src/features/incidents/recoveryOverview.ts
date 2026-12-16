@@ -74,7 +74,7 @@ export function isUserStop(event: IncidentEvent) {
       'stop_requires_worker_cluster', 'stop_intent_or_identity_unverified'].includes(reason)));
 }
 
-function classify(event: IncidentEvent): Pick<RecoveryGroup, 'status' | 'hint' | 'statusLabel'> {
+export function classifyRecoveryEvent(event: IncidentEvent): Pick<RecoveryGroup, 'status' | 'hint' | 'statusLabel'> {
   const state = recoveryState(event);
   if (isUserCancellation(event)) return { status: 'inactive', hint: '사용자 취소', statusLabel: '사용자 취소' };
   if (isUserStop(event) || event.type === 'job.completed') {
@@ -109,19 +109,19 @@ export function recoveryGroups(events: IncidentEvent[]): RecoveryGroup[] {
     const generation = Math.max(...candidates.map(e => e.generation ?? 0));
     const latestGeneration = candidates.filter(e => (e.generation ?? 0) === generation);
     const latest = latestGeneration.at(-1)!;
-    const current = latest.jobId && latest.generation != null && classify(latest).status === 'recovered'
+    const current = latest.jobId && latest.generation != null && classifyRecoveryEvent(latest).status === 'recovered'
       ? latestGeneration.filter(isUserCancellation).at(-1) ?? latest
       : latest;
-    return { key, jobId: current.jobId, events: ordered, current, ...classify(current) };
+    return { key, jobId: current.jobId, events: ordered, current, ...classifyRecoveryEvent(current) };
   }).sort((a, b) => timestamp(b.events.at(-1)!) - timestamp(a.events.at(-1)!) || a.key.localeCompare(b.key));
 }
 
 export function recoverySteps(event: IncidentEvent) {
   const stage = event.phase;
   // A known stage positions the progress bar. Completion still requires a verified result.
-  const completed = classify(event).status === 'recovered';
+  const completed = classifyRecoveryEvent(event).status === 'recovered';
   const located = event.type.startsWith('recovery.') && !isReference(event)
-    && classify(event).status !== 'inactive'
+    && classifyRecoveryEvent(event).status !== 'inactive'
     && (ACTIVE.has(stage) || PAUSED.has(stage));
   const index = ['RESUMING', 'RESUME'].includes(stage) ? 3
     : ['OLD_RUN_STOPPED', 'NEW_RUN_SUBMITTED', 'SUBMITTED'].includes(stage) ? 2

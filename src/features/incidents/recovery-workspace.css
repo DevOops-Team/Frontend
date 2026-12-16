@@ -60,8 +60,20 @@
 .recovery-flow-steps li:is([data-state=previous],[data-state=current],[data-state=complete]) { border-block-start-color:var(--recovery-progress-color); }
 .recovery-flow-steps strong { font-weight:500; }
 .recovery-flow-steps span { color:light-dark(#677487,#b4bed0); }
-.recovery-flow-timeline { display:grid; gap:.375rem; list-style:none; padding:0; margin:0; }
-.recovery-flow-entry { display:grid; grid-template-columns:8.75rem minmax(0,1fr) auto; align-items:start; gap:1rem; padding:.875rem .75rem; border-radius:.5rem; background:light-dark(#f3f4f6,#2b3038); }
+.recovery-flow-timeline {
+  display:grid; gap:.875rem; list-style:none; margin:0 0 0 .375rem;
+  padding:0 0 0 1rem; border-inline-start:1px solid light-dark(#cbd5e1,#465063);
+}
+.recovery-flow-entry {
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  align-items:start; gap:.375rem 1rem; padding:0 0 .375rem;
+}
+.recovery-flow-entry::before {
+  content:""; position:absolute; inline-size:.5rem; block-size:.5rem; border-radius:50%;
+  inset-inline-start:calc(-1rem - .25rem - .5px); inset-block-start:.25rem;
+  background:light-dark(#64748b,#a7b6ca);
+}
+.recovery-flow-entry time { grid-column:1/-1; }
 .recovery-flow-entry time { font-size:.75rem; color:light-dark(#687488,#b0bbcd); font-variant-numeric:tabular-nums; }
 .recovery-flow-event { min-inline-size:0; font-size:.8125rem; overflow-wrap:anywhere; }
 .recovery-flow-event-title { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
@@ -70,7 +82,6 @@
 .recovery-flow-event p { margin:.5rem 0; }
 .recovery-flow-context { display:block; overflow-wrap:anywhere; }
 .recovery-workspace-empty { padding:1.5rem 0; font-size:.875rem; color:light-dark(#687488,#b0bbcd); }
-@media(max-width:1100px) { .recovery-flow-entry { grid-template-columns:minmax(0,1fr) auto; gap:.5rem; } .recovery-flow-entry time { grid-column:1/-1; } }
 @media(max-width:740px) { .recovery-workspace-split { grid-template-columns:minmax(0,1fr); } .recovery-job-list { max-block-size:14rem; display:grid; grid-template-columns:repeat(auto-fit,minmax(12rem,1fr)); align-content:start; } .recovery-flow-panel { padding:1rem; } .recovery-flow-steps { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:420px) { .recovery-flow-entry { grid-template-columns:1fr; } .recovery-flow-entry .incident-event-action { justify-self:start; } }
 

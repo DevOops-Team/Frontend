@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -50,7 +50,10 @@ export function IncidentFeed(props: Props) {
  if (props.includeLifecycle) params.set('includeLifecycle','true');
  const base = props.admin ? '/api/admin/incidents' : `/api/jobs/${encodeURIComponent(props.jobId ?? '')}/incidents`;
  const url = `${base}${params.size ? `?${params}` : ''}`;
- const feed = <Feed key={`${reload}/${props.refreshKey??0}`} {...props} url={url} />;
+ const feedKey = `${reload}/${props.refreshKey??0}`;
+ const feed = props.admin && props.recoveryOverview
+  ? <BatchedRecoveryFeed key={feedKey} {...props} url={url} />
+  : <Feed key={feedKey} {...props} url={url} />;
  if (!props.filters) return feed;
  return <div className="incident-feed"><VStack gap={3}>
   {!(props.hideTitle&&props.hideRefresh)&&<HStack vAlign="center" gap={3}><StackItem size="fill">{!props.hideTitle&&<Heading level={2}>{props.title}</Heading>}</StackItem>
@@ -63,6 +66,23 @@ export function IncidentFeed(props: Props) {
   {!props.recoveryOverview&&props.filters}
   {feed}
  </VStack></div>;
+}
+
+function BatchedRecoveryFeed(props: Props & {url: string}) {
+ const [legacy, setLegacy] = useState(false);
+ const onUnsupported = useCallback(() => setLegacy(true), []);
+ if (legacy) return <Feed {...props} />;
+ const rangeError = incidentRangeError(props);
+ const query = new URLSearchParams();
+ if (!rangeError) {
+  if (props.jobId) query.set('jobId', props.jobId);
+  if (props.locationFilter) query.set('cluster', props.locationFilter);
+  if (props.causeFilter) query.set('cause', props.causeFilter);
+  if (props.timeFrom) query.set('from', new Date(props.timeFrom + '+09:00').toISOString());
+  if (props.timeTo) query.set('until', new Date(props.timeTo + '+09:00').toISOString());
+ }
+ return <RecoveryWorkspace events={[]} remoteQuery={query.toString()}
+  rangeError={rangeError} filters={props.filters} onSelect={props.onSelect} onUnsupported={onUnsupported} />;
 }
 
 function Feed({admin,recoveryOverview,causeFilter,eventFilter,resultFilter,locationFilter,timeFrom,timeTo,jobId,jobFilter,includeLifecycle,timeline,hideTitle,title,filters,onSelect,url}: Props & {url:string}) {
