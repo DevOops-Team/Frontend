@@ -118,8 +118,7 @@ export function recoveryGroups(events: IncidentEvent[]): RecoveryGroup[] {
 
 export function recoverySteps(event: IncidentEvent) {
   const stage = event.phase;
-  // Only a confirmed completion implies all four checkpoints. A HOLD in a
-  // later phase does not prove that each earlier ACK/evidence was observed.
+  // A known stage positions the progress bar. Completion still requires a verified result.
   const completed = classify(event).status === 'recovered';
   const located = event.type.startsWith('recovery.') && !isReference(event)
     && classify(event).status !== 'inactive'
@@ -128,6 +127,8 @@ export function recoverySteps(event: IncidentEvent) {
     : ['OLD_RUN_STOPPED', 'NEW_RUN_SUBMITTED', 'SUBMITTED'].includes(stage) ? 2
     : ['FENCED', 'REQUESTED', 'GENERATION_ADVANCED', 'WAITING_FOR_STOP'].includes(stage) ? 1 : 0;
   return ['복구 판정', '종료 확인', '재배치·복원', '학습 진행 확인'].map((label, i) => ({
-    label, state: completed ? 'complete' : located && i === index ? 'current' : 'unknown',
+    label, state: completed ? 'complete'
+      : located && i === index ? 'current'
+      : located && i < index ? 'previous' : 'unknown',
   }));
 }

@@ -57,6 +57,7 @@
 .recovery-flow-steps[data-status=running] { --recovery-progress-color:light-dark(#23834b,#8bd5a4); }
 .recovery-flow-steps[data-status=attention] { --recovery-progress-color:light-dark(#a25d14,#f0b85f); }
 .recovery-flow-steps[data-status=inactive] { --recovery-progress-color:light-dark(#667286,#a9b6c9); }
+.recovery-flow-steps li[data-state=previous] { border-block-start-color:color-mix(in srgb,var(--recovery-progress-color) 48%,light-dark(#e5e9ef,#465063)); }
 .recovery-flow-steps li:is([data-state=current],[data-state=complete]) { border-block-start-color:var(--recovery-progress-color); }
 .recovery-flow-steps strong { font-weight:500; }
 .recovery-flow-steps span { color:light-dark(#677487,#b4bed0); }
