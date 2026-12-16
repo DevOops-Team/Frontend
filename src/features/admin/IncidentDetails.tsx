@@ -4,12 +4,19 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { describeIncident } from '../incidents/presentation';
 import type { IncidentEvent } from '../incidents/types';
 import { formatDateTime } from '../training/lib/format';
-import { IncidentRawDetails } from './IncidentRawDetails';
+import { hasIncidentRawDetails, IncidentRawDetails } from './IncidentRawDetails';
 
 export function IncidentDetails({ event, onClose }: { event: IncidentEvent; onClose: () => void }) {
-  const { type, phase, reason } = describeIncident(event);
+  const { type, phase } = describeIncident(event);
   const onOpenChange = (open: boolean) => { if (!open) onClose(); };
   const placement = event.placement?.generation === event.generation ? event.placement : undefined;
+  const message = event.message?.trim();
+  const reason = event.reason?.trim();
+  const eventLabels = ['-', '—', event.type, event.phase, type, phase?.label];
+  const diagnosticReason = reason && !eventLabels.includes(reason) && !/^[a-z0-9_.-]+$/i.test(reason)
+    ? reason : undefined;
+  const evidenceMessage = message && !eventLabels.includes(message) && (message !== reason || diagnosticReason)
+    ? message : diagnosticReason;
 
   return <Dialog purpose="info" isOpen onOpenChange={onOpenChange} width={960}>
     <Layout header={<DialogHeader title={`${type} 사건 상세`} onOpenChange={onOpenChange} />}
@@ -29,19 +36,15 @@ export function IncidentDetails({ event, onClose }: { event: IncidentEvent; onCl
             </dl>
           </VStack>
         </section>
-        <section className="admin-hold-panel admin-incident-evidence" aria-label="사건 메시지와 로그">
+        {(evidenceMessage || hasIncidentRawDetails(event)) &&
+        <section className="admin-hold-panel admin-incident-evidence" aria-label="사건 상세 근거">
           <VStack gap={3}>
-            <Heading level={3}>사건 메시지·로그</Heading>
-            {reason !== '—' && <Text>{reason}</Text>}
-            {event.message && event.message !== event.reason && event.message !== reason &&
-              <pre>{event.message}</pre>}
+            <Heading level={3}>사건 상세 근거</Heading>
+            {evidenceMessage && <pre>{evidenceMessage}</pre>}
             {event.rawStatus === 'unavailable' && <Text color="secondary">원본 로그를 불러오지 못했습니다.</Text>}
             <IncidentRawDetails event={event} />
-            {!event.message && reason === '—' && event.raw == null && event.initDetail == null &&
-              !event.initReason && event.rawStatus !== 'unavailable' &&
-              <Text color="secondary">기록된 메시지나 원본 로그가 없습니다.</Text>}
           </VStack>
-        </section>
+        </section>}
         <section className="admin-hold-panel" aria-label="사건 발행 정보">
           <VStack gap={3}>
             <Heading level={3}>사건 발행 정보</Heading>
