@@ -19,8 +19,18 @@ export function incidentCause(event: IncidentEvent): string {
  if (['infra','node'].includes(event.category) || event.source === 'node') return 'infra';
  return 'unknown';
 }
+function knownCauses(events: IncidentEvent[]) {
+ return new Set(events.map(incidentCause).filter(value => value !== 'unknown'));
+}
+
+export function causeLabels(events: IncidentEvent[]) {
+ const known = knownCauses(events);
+ return CAUSE_OPTIONS.filter(({ value }) => value === 'unknown' ? known.size === 0 : known.has(value))
+  .map(({ label }) => label);
+}
+
 export function matchesCause(events: IncidentEvent[], filter = '') {
  if (!filter) return true;
- const known = new Set(events.map(incidentCause).filter(value=>value !== 'unknown'));
+ const known = knownCauses(events);
  return filter === 'unknown' ? known.size === 0 : known.has(filter);
 }

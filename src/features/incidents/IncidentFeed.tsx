@@ -84,6 +84,9 @@ function Feed({admin,recoveryOverview,causeFilter,eventFilter,resultFilter,locat
  const rangeError=incidentRangeError(range);
  const matchingItems=items.filter(event=>matchesIncident(event,eventFilter,resultFilter,range));
  const ordered=(includeLifecycle||timeline)?[...items].reverse():items;
+ const pagination = page?.nextCursor
+  ? <Button label="이전 기록 더 보기" variant="secondary" isDisabled={busy} onClick={()=>{void more();}} />
+  : null;
  const content = <VStack gap={3}>
   {!filters&&<HStack vAlign="center" gap={3}><StackItem size="fill">{!hideTitle&&<Heading level={2}>{title}</Heading>}</StackItem>
    <button type="button" className="incident-refresh" aria-label={`${title} 새로고침`} title="새로고침"
@@ -96,7 +99,7 @@ function Feed({admin,recoveryOverview,causeFilter,eventFilter,resultFilter,locat
   {error&&<Banner status="error" role="alert" title="기록을 불러오지 못했습니다" description={error} />}
   {!page&&!error&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
   {rangeError&&<p role="alert">{rangeError}</p>}
-  {admin&&recoveryOverview&&<RecoveryWorkspace causeFilter={causeFilter} events={items} filters={filters} rangeError={rangeError} unavailable={!page}
+  {admin&&recoveryOverview&&<RecoveryWorkspace causeFilter={causeFilter} events={items} filters={filters} pagination={pagination} rangeError={rangeError} unavailable={!page}
     eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} jobFilter={jobFilter} onSelect={onSelect} />}
   {admin&&!recoveryOverview&&!rangeError&&ordered.length>0&&<IncidentTable events={ordered} title={title}
     includeLifecycle={includeLifecycle} eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} jobFilter={jobFilter} onSelect={onSelect} />}
@@ -105,7 +108,7 @@ function Feed({admin,recoveryOverview,causeFilter,eventFilter,resultFilter,locat
       : eventFilter||resultFilter||locationFilter||timeFrom||timeTo ? '선택한 조건과 일치하는 사건이 없습니다.' : '해당하는 장애·복구 기록이 없습니다.'
     : '분류기가 app/refuse로 판정한 사용자 오류가 없습니다.'}</Text>}
   {!admin&&ordered.length>0&&<ol className="incident-refusals">{ordered.map(e=><li key={e.id}><strong>{e.message}</strong><p>세대 {e.generation??'-'} · <time dateTime={e.time}>{formatDateTime(e.time)}</time></p>{e.reason&&e.reason!==e.message&&<code>{e.reason}</code>}</li>)}</ol>}
-  {page?.nextCursor&&<Button label="이전 기록 더 보기" variant="secondary" isDisabled={busy} onClick={()=>{void more();}} />}
+  {!(admin && recoveryOverview) && pagination}
   {page&&viewingHistory&&<Text type="supporting">이전 기록을 보는 동안 자동 갱신을 멈춥니다. 새로고침하면 최신 기록으로 돌아갑니다.</Text>}
  </VStack>;
  return filters || hideTitle ? content : admin ? <div className="incident-feed">{content}</div> : <Card padding={5}>{content}</Card>;

@@ -97,7 +97,7 @@ it('does not enable a VPN button from historical reason text alone', async () =>
 it.each(['IGNORED','RECOVERED','REJECTED'])('never offers a query on %s history', async (currentState) => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({...state, state:currentState, availableActions:[]})));
   render(<HoldActions sourceEventId={id} />);
-  await screen.findByText(`현재 상태 · ${currentState}`);
+  await screen.findByText(currentState);
   expect(screen.queryByRole('button', {name:'VPN 상태 재확인'})).not.toBeInTheDocument();
 });
 

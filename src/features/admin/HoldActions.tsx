@@ -131,7 +131,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
   const unavailableReason = !sourceEventId ? '복구 ID가 없어 현재 상태를 조회할 수 없습니다.'
     : loadError ? `현재 HOLD 여부 미확인 · ${loadError}`
     : !confirmed ? '현재 복구 상태를 확인하는 중입니다.'
-    : confirmed.state !== 'HOLD' ? '현재 보류 중인 사건에만 조치를 요청할 수 있습니다.'
+    : confirmed.state !== 'HOLD' ? null
     : '요청하면 서버가 현재 상태와 요청 가능 여부를 검증합니다.';
 
   function reload() {
@@ -193,20 +193,20 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
     <section className="admin-hold-panel" aria-label="현재 복구 상태">
       <VStack gap={3}>
         <div className="admin-hold-controls-header">
-          <div className="admin-hold-title"><Heading level={3}>현재 복구 상태</Heading>{confirmed&&<Badge variant={confirmed.state === 'HOLD' ? 'warning' : 'neutral'} label={confirmed.state === 'HOLD' ? 'HOLD' : `현재 상태 · ${confirmed.state}`} />}</div>
+          <div className="admin-hold-title"><Heading level={3}>현재 복구 상태</Heading>{confirmed&&<Badge variant={confirmed.state === 'HOLD' ? 'warning' : 'neutral'} label={confirmed.state} />}</div>
           <button type="button" className="incident-refresh" aria-label="최신 상태 조회" title="최신 상태 조회" aria-disabled={!sourceEventId || checking || sending} disabled={!sourceEventId || checking || sending} onClick={reload}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" /></svg></button>
         </div>
         {confirmed ? <>
-          <dl className="admin-hold-live-facts">
-            <div><dt>현재 단계</dt><dd>{confirmed.stage || '단계 미기록'}</dd></div>
-            <div><dt>이전 세대</dt><dd>{confirmed.generation ? `세대 ${confirmed.generation}` : '세대 미확인'}</dd></div>
-            {confirmed.reasonCode && <div className="admin-hold-full"><dt>현재 사유</dt><dd>{confirmed.state === 'HOLD' ? heldReasonText(holdReasonLabel(vpn && confirmed.reasonCode === 'collector_unhealthy' ? 'vpn_management_path_down' : confirmed.reasonCode, confirmed.stage, confirmed.initFailureCode) || confirmed.reasonCode) : holdReasonLabel(confirmed.reasonCode, confirmed.stage, confirmed.initFailureCode) || confirmed.reasonCode}</dd></div>}
-            {confirmed.blockingEvidence && <div className="admin-hold-full"><dt>확인할 증거</dt><dd>{Object.hasOwn(EVIDENCE, confirmed.blockingEvidence) ? EVIDENCE[confirmed.blockingEvidence] : confirmed.blockingEvidence}</dd></div>}
-            {confirmed.observedAt && <div className="admin-hold-full"><dt>상태 확인 시각</dt><dd>{formatDateTime(confirmed.observedAt)}{confirmed.projectionFresh === false && ' · 갱신 대기'}</dd></div>}
-            {confirmed.lastCheck && <div className="admin-hold-full"><dt>마지막 확인</dt><dd>{confirmed.lastCheck}</dd></div>}
+          <dl className="admin-hold-live-facts admin-hold-current-facts">
+            <div data-fact="stage"><dt>현재 단계</dt><dd>{confirmed.stage || '단계 미기록'}</dd></div>
+            <div data-fact="generation"><dt>이전 세대</dt><dd>{confirmed.generation ? `세대 ${confirmed.generation}` : '세대 미확인'}</dd></div>
+            {confirmed.reasonCode && <div data-fact="reason"><dt>현재 사유</dt><dd>{confirmed.state === 'HOLD' ? heldReasonText(holdReasonLabel(vpn && confirmed.reasonCode === 'collector_unhealthy' ? 'vpn_management_path_down' : confirmed.reasonCode, confirmed.stage, confirmed.initFailureCode) || confirmed.reasonCode) : holdReasonLabel(confirmed.reasonCode, confirmed.stage, confirmed.initFailureCode) || confirmed.reasonCode}</dd></div>}
+            {confirmed.observedAt && <div data-fact="observed"><dt>상태 확인 시각</dt><dd>{formatDateTime(confirmed.observedAt)}{confirmed.projectionFresh === false && ' · 갱신 대기'}</dd></div>}
+            {confirmed.lastCheck && <div data-fact="last-check"><dt>마지막 확인</dt><dd>{confirmed.lastCheck}</dd></div>}
+            {confirmed.blockingEvidence && <div data-fact="evidence"><dt>확인할 증거</dt><dd>{Object.hasOwn(EVIDENCE, confirmed.blockingEvidence) ? EVIDENCE[confirmed.blockingEvidence] : confirmed.blockingEvidence}</dd></div>}
           </dl>
           {['operation_error', 'api_attempts_exhausted'].includes(confirmed.reasonCode) && <OperationErrorDetails error={confirmed.operationError}/>}
-          {!external && actions.length === 0 && visibleActions.length === 0 && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}
+          {unavailableReason && !external && actions.length === 0 && visibleActions.length === 0 && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}
         </> : <Text color="secondary">{visibleActions.length ? '요청 시 최신 상태를 확인합니다.' : unavailableReason}</Text>}
       </VStack>
       {!confirmed && loadError && <a href="/login">운영자 로그인</a>}
@@ -243,7 +243,7 @@ export function HoldActions({ sourceEventId, historyReason = '' }: { sourceEvent
                 maxLength={250} rows={3} placeholder={repairControl?.placeholder || '수정·검증 결과를 입력해 주세요'} />
             </label>}
             <div className="admin-hold-action-footer"><button type="button" className="admin-hold-request-button" aria-busy={sending} onClick={() => void submit(action)}>{pendingPublish ? '같은 요청 다시 전송' : latest?.state === 'completed' && latest.retryable && latest.action === action ? '증거 재조회 다시 요청' : currentAction.label}</button></div>
-            {!allowed && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}
+            {!allowed && unavailableReason && <p role="status" className="admin-hold-feedback">{unavailableReason}</p>}
           </div>;
         })}
         {sendError && <p role="alert" className="admin-hold-feedback">{sendError}</p>}

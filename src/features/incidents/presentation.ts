@@ -9,7 +9,7 @@ const EVENTS: Record<string, string> = {
   'recovery.decided': '복구 판정',
   'recovery.held': '복구 보류',
   'recovery.action': '복구 조치',
-  'recovery.completed': '복구 판정',
+  'recovery.completed': '복구 완료',
   'job.submitted': '작업 제출',
   'job.placed': '클러스터 배치',
   'job.placement': '워커 배치 확인',
@@ -53,20 +53,20 @@ const PHASES: Record<string, { label: string; tone: Tone }> = {
 };
 
 const LIFECYCLE: Record<string,{result:string;origin:string;tone:Tone}> = {
- 'job.submitted':{result:'제출됨',origin:'학습 작업 제출',tone:'info'},
- 'job.placed':{result:'배치됨',origin:'클러스터 배치',tone:'info'},
- 'job.placement':{result:'배치 확인',origin:'워커 배치',tone:'info'},
- 'job.admitted':{result:'승인됨',origin:'실행 승인',tone:'info'},
- 'job.started':{result:'시작됨',origin:'학습 실행',tone:'info'},
- 'job.resumed':{result:'재개됨',origin:'학습 재개',tone:'success'},
- 'job.progress':{result:'진행 중',origin:'학습 진행',tone:'info'},
- 'job.fenced':{result:'차단됨',origin:'이전 실행 권한 차단',tone:'warning'},
- 'job.stopped':{result:'중단됨',origin:'학습 중단',tone:'neutral'},
- 'job.cancelled':{result:'취소됨',origin:'사용자 요청',tone:'neutral'},
+ 'job.submitted':{result:'제출',origin:'학습 작업 제출',tone:'neutral'},
+ 'job.placed':{result:'배치',origin:'클러스터 배치',tone:'neutral'},
+ 'job.placement':{result:'배치 확인',origin:'워커 배치',tone:'neutral'},
+ 'job.admitted':{result:'승인',origin:'실행 승인',tone:'neutral'},
+ 'job.started':{result:'시작',origin:'학습 실행',tone:'neutral'},
+ 'job.resumed':{result:'재개',origin:'학습 재개',tone:'success'},
+ 'job.progress':{result:'진행 중',origin:'학습 진행',tone:'neutral'},
+ 'job.fenced':{result:'차단',origin:'이전 실행 권한 차단',tone:'warning'},
+ 'job.stopped':{result:'중단',origin:'학습 중단',tone:'neutral'},
+ 'job.cancelled':{result:'취소',origin:'사용자 요청',tone:'neutral'},
  'job.completed':{result:'완료',origin:'학습 완료',tone:'success'},
  'job.failed':{result:'실패',origin:'학습 실패',tone:'error'},
  'job.init_failed':{result:'실패',origin:'학습 초기화 오류',tone:'error'},
- 'checkpoint.approved':{result:'승인됨',origin:'체크포인트 승인',tone:'success'},
+ 'checkpoint.approved':{result:'승인',origin:'체크포인트 승인',tone:'neutral'},
 };
 
 export const EVENT_FILTER_OPTIONS = [
@@ -77,7 +77,7 @@ export const EVENT_FILTER_OPTIONS = [
 ];
 export const RESULT_FILTER_OPTIONS = [
   { value: '', label: '전체' },
-  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), ...Object.values(LIFECYCLE).map(entry=>entry.result), '배치 전 취소', '중단 기록 완료', '중단 요청 연결', '실행 정보 불일치', '기존 복구에 연결됨', '정상화'])]
+  ...[...new Set([...Object.values(PHASES).map(phase => phase.label), ...Object.values(LIFECYCLE).map(entry=>entry.result), '배치 전 취소', '중단 기록 완료', '중단 요청 연결', '실행 정보 불일치', '기존 복구 연결', '정상화'])]
     .map(label => ({ value: label, label })),
 ];
 
@@ -125,7 +125,7 @@ const REASONS: Record<string, string> = {
 };
 
 
-const RECOVERY_ACTIONS: Record<string, string> = {
+const RECOVERY_RESTART_ACTIONS: Record<string, string> = {
   RETRY_GROUP: '학습 그룹 재시작',
   QUARANTINE_AND_RETRY: '문제 노드 제외 후 재배치',
   FENCE_AND_EVACUATE: '다른 클러스터로 대피',
@@ -133,6 +133,9 @@ const RECOVERY_ACTIONS: Record<string, string> = {
   moveToSpare: '문제 노드 제외 후 재배치',
   evacuateCluster: '다른 클러스터로 대피',
   moveToOtherCluster: '다른 클러스터로 이전',
+};
+const RECOVERY_ACTIONS: Record<string, string> = {
+  ...RECOVERY_RESTART_ACTIONS,
   HOLD: '복구 보류', NEEDS_CONFIG_FIX: '설정 수정 필요', NONE: '복구 실행 안 함',
 };
 const RECOVERY_EXECUTION: Record<string, string> = {
@@ -154,9 +157,12 @@ function recoveryDecision(event: IncidentEvent) {
   const state = event.recoveryState && terminal.includes(event.recoveryState) ? event.recoveryState
     : Object.hasOwn(RECOVERY_EXECUTION, event.phase) ? event.phase
       : event.recoveryState || (event.type === 'recovery.completed' ? 'COMPLETED' : '');
+  const label = Object.hasOwn(RECOVERY_ACTIONS, action) ? RECOVERY_ACTIONS[action] : '복구 종류 미기록';
+  const resumed = (state === 'RECOVERED' || state === 'COMPLETED') && Object.hasOwn(RECOVERY_RESTART_ACTIONS, action);
   return {
-    action: Object.hasOwn(RECOVERY_ACTIONS, action) ? RECOVERY_ACTIONS[action] : '복구 종류 미기록',
-    execution: Object.hasOwn(RECOVERY_EXECUTION, state) ? RECOVERY_EXECUTION[state] : '실행 상태 미기록',
+    action: label,
+    execution: resumed ? `${label} · 학습 재개 확인 완료`
+      : Object.hasOwn(RECOVERY_EXECUTION, state) ? RECOVERY_EXECUTION[state] : '실행 상태 미기록',
   };
 }
 
@@ -201,9 +207,11 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
   const normalized = ['fault.detected', 'fault.reclassified'].includes(event.type) && ['classifier', 'site'].includes(event.source)
     && event.category === 'site' && event.suggestedAction === 'none' && event.class === 'recovery';
   const userStop = userStopPresentation(event);
-  const type = normalized ? '정상화' : userStop?.type || (Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록');
   const resultPhase = event.type === 'recovery.held' || event.type === 'fault.held' ? 'HOLD' : (event.type === 'recovery.decided' || event.type === 'recovery.completed')
     ? event.recoveryState || event.phase : event.phase;
+  const completed = event.type === 'recovery.decided' && ['RECOVERED', 'COMPLETED'].includes(resultPhase);
+  const type = normalized ? '정상화' : userStop?.type || (completed ? '복구 완료'
+    : Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록');
   const lifecycle = LIFECYCLE[event.type];
   const phase = Object.hasOwn(PHASES, resultPhase) ? PHASES[resultPhase]
     : event.type === 'recovery.held' ? PHASES.HOLD
@@ -225,7 +233,7 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
   return {
     type,
     hideListReason: false,
-    phase: vpnClosed ? { label: '완료', tone: 'success' as const } : normalized ? { label: '정상화', tone: 'success' as const } : linked ? { label: '기존 복구에 연결됨', tone: 'neutral' as const } : userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
+    phase: vpnClosed ? { label: '완료', tone: 'success' as const } : normalized ? { label: '정상화', tone: 'success' as const } : linked ? { label: '기존 복구 연결', tone: 'neutral' as const } : userStop ? { label: userStop.result, tone: 'neutral' as const } : phase,
     origin: vpnClosed ? 'VPN 복구' : normalized ? '사이트 정상화' : userStop ? '사용자 요청' : decision ? decision.action : cancelledBeforePlacement || event.type === 'job.cancelled'
       ? '사용자 요청' : held && (!event.origin || event.origin === 'unknown') ? '복구 보류' : lifecycle?.origin || ORIGINS[event.origin] || '미확정',
     reason: vpnClosed ? 'VPN 복구(재시작 없이 해제)' : normalized ? '사이트 연결 정상화 신호 수신 · HOLD 해제 여부는 복구 컨트롤러 결과를 확인해 주세요.' : userStop ? userStop.reason || userStop.result : decision ? decision.execution : held ? heldReasonText(reasonText) : reasonText,

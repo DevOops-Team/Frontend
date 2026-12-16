@@ -123,16 +123,33 @@ body :is(code, pre, kbd, samp) * {
 .workspace-switch-button:hover { background:light-dark(#eaf0fb,#303d50); }
 .workspace-switch-button:focus-visible { outline:2px solid light-dark(#175cd3,#a9c6ff); outline-offset:3px; }
 
-/* Administration is visually distinct from the training workspace. */
-.training-workspace .admin-workspace-shell .astryx-app-shell-sidenav,
-.training-workspace .admin-workspace-shell .astryx-side-nav { background:light-dark(#eceef1,#171123); }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item { color:light-dark(#454b55,#d9ccf3); }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item > span { color:inherit; }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item:hover { background:light-dark(#e3e6ea,#2c2040); color:light-dark(#374151,#e5d5ff); }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"] { background:light-dark(#dce0e5,#382650); color:light-dark(#374151,#e9d5ff); }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"]:hover { background:light-dark(#d1d6dd,#483168); }
-.training-workspace .admin-workspace-shell .workspace-switch-button { border-color:light-dark(#cbd0d7,#685087); color:light-dark(#374151,#e9d5ff); background:light-dark(#fff,#281d39); }
-.training-workspace .admin-workspace-shell .workspace-switch-button:hover { background:light-dark(#e3e6ea,#382650); }
+/* Use a single translucent surface for the administrator navigation. */
+.training-workspace .admin-workspace-shell .astryx-app-shell-sidenav {
+  background: linear-gradient(160deg, rgb(15 19 28 / .94), rgb(23 28 38 / .9));
+  backdrop-filter: blur(12px);
+}
+.training-workspace .admin-workspace-shell .astryx-side-nav { background: transparent; }
+.training-workspace .admin-workspace-shell .astryx-side-nav-item { color: #e0e6f0; }
+.training-workspace .admin-workspace-shell .astryx-side-nav-item > span { color: inherit; }
+.training-workspace .admin-workspace-shell .astryx-side-nav-item:hover { background: rgb(255 255 255 / .09); color: #fff; }
+.training-workspace .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"] {
+  background: rgb(142 182 255 / .2);
+  color: #f4f8ff;
+  box-shadow: inset 2px 0 #9bbfff;
+}
+.training-workspace .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"]:hover { background: rgb(142 182 255 / .27); }
+.training-workspace .admin-workspace-shell .workspace-switch-button {
+  border-color: rgb(255 255 255 / .24);
+  background: rgb(255 255 255 / .06);
+  color: #e0e6f0;
+}
+.training-workspace .admin-workspace-shell .workspace-switch-button:hover { background: rgb(255 255 255 / .13); }
+.training-workspace .admin-workspace-shell .sidebar-theme-toggle { background: rgb(255 255 255 / .07); }
+.training-workspace .admin-workspace-shell .sidebar-theme-toggle button { color: #c6cfdd; }
+.training-workspace .admin-workspace-shell .sidebar-theme-toggle button[aria-pressed="true"] {
+  background: rgb(255 255 255 / .14);
+  color: #fff;
+}
 
 .admin-workspace-shell .api-docs-external-icon { opacity:0; }
 .admin-workspace-shell .astryx-side-nav-item:is(:hover,:focus-visible) .api-docs-external-icon { opacity:1; }
@@ -147,3 +164,6 @@ body :is(code, pre, kbd, samp) * {
  .admin-workspace-shell .training-overview-content { padding:16px 16px 32px; }
  .admin-workspace-shell .workspace-page-footer { padding-inline:16px; }
 }
+
+/* Space the nested GPU overview and recovery navigation items. */
+.admin-workspace-shell .workspace-menu-items [role="group"] > div > div + div { margin-block-start:8px; }

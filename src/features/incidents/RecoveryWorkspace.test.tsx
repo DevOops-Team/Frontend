@@ -7,6 +7,28 @@ function sample(changes: Partial<IncidentEvent> = {}): IncidentEvent {
  return {id:'event',type:'recovery.held',topic:'recovery.action',time:'2026-12-10T08:00:00Z',jobId:'job',generation:1,cluster:'eks-b',node:'',source:'recovery-controller',class:'recovery',origin:'platform',category:'',recoveryId:'rr1',phase:'RECEIVED',reason:'',message:'',suggestedAction:'',...changes};
 }
 
+it.each([
+  ['recovery.completed', 'RECOVERED', 'recovered'],
+  ['recovery.decided', 'RESUMING', 'running'],
+  ['recovery.held', 'HOLD', 'attention'],
+  ['recovery.decided', 'REJECTED', 'inactive'],
+])('uses the %s status for the progress colors', (type, phase, status) => {
+  render(<RecoveryWorkspace events={[sample({ type, phase })]} />);
+  expect(screen.getByRole('list', { name: '최근 복구 단계' })).toHaveAttribute('data-status', status);
+});
+
+it('shows the filter cause of an earlier fault in a completed recovery summary', () => {
+  render(<RecoveryWorkspace causeFilter="network" events={[
+    sample({ id: 'vpn', type: 'fault.detected', vpnIncident: true }),
+    sample({ id: 'done', generation: 2, time: '2026-12-10T08:20:00Z',
+    type: 'recovery.decided', phase: 'RECOVERED', recoveryAction: 'FENCE_AND_EVACUATE',
+    }),
+  ]} />);
+  const flow = within(screen.getByRole('region', { name: 'job 복구 흐름' }));
+  expect(flow.getByText('네트워크·VPN')).toBeVisible();
+  expect(flow.queryByText('클러스터 간 복구')).not.toBeInTheDocument();
+});
+
 it('filters a single count per task and changes the selected flow when a task is clicked', async () => {
   const user = userEvent.setup();
   render(<RecoveryWorkspace events={[sample(), sample({ id: 'done', jobId: 'done', type: 'recovery.completed', phase: 'RECOVERED' }), sample({ id: 'second-hold' })]} />);
@@ -20,7 +42,7 @@ it('filters a single count per task and changes the selected flow when a task is
 it('preserves the full task flow when an old HOLD matches the advanced filters', () => {
   render(<RecoveryWorkspace resultFilter="보류" events={[sample(), sample({ id: 'done', type: 'recovery.completed', generation: 2, phase: 'RECOVERED', time: '2026-12-10T08:10:00Z' })]} />);
   expect(screen.getByRole('button', { name: '복구 완료 1' })).toBeInTheDocument();
-  const timeline = screen.getByRole('list', { name: 'job 사건 이력' });
+  const timeline = screen.getByRole('region', { name: 'job 사건 이력' });
   expect(within(timeline).getAllByRole('listitem')).toHaveLength(2);
 });
 it('opens existing HOLD details and keeps reference events collapsed until expanded', async () => {
@@ -33,10 +55,39 @@ it('opens existing HOLD details and keeps reference events collapsed until expan
   await user.click(screen.getByText('연결·이전 세대·관찰 사건 1건'));
   expect(references).toHaveAttribute('open');
 });
-it('selects a recovery ID without mixing the steps of different recoveries', async () => {
+it('shows events from every recovery of the selected job', () => {
   render(<RecoveryWorkspace events={[sample(), sample({ id: 'two', recoveryId: 'rr2' })]} />);
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: '복구 ID' }), 'rr2');
-  expect(within(screen.getByRole('list', { name: 'job 사건 이력' })).getAllByRole('listitem')).toHaveLength(1);
+  expect(screen.queryByRole('combobox', { name: '복구 ID' })).not.toBeInTheDocument();
+  expect(within(screen.getByRole('region', { name: 'job 사건 이력' })).getAllByRole('listitem')).toHaveLength(2);
+});
+
+it('hides repeated result text in event rows while keeping separate explanations', () => {
+  render(<RecoveryWorkspace events={[
+    sample({ id: 'stop', type: 'recovery.decided', phase: 'IGNORED', reason: 'user_stop_recorded_without_active_rr' }),
+    sample({ id: 'failed', type: 'job.failed', message: 'trainer exited' }),
+  ]} />);
+  const history = screen.getByRole('region', { name: 'job 사건 이력' });
+  expect(history).toHaveTextContent('사용자 중단');
+  expect(history).not.toHaveTextContent('중단 기록 완료');
+  expect(history).toHaveTextContent('trainer exited');
+});
+
+it('shows the verified destination alone for a late recovery completion row', () => {
+  render(<RecoveryWorkspace events={[
+    sample({ id: 'placed', type: 'job.placed', generation: 2, cluster: 'eks-a', recoveryId: 'rr1' }),
+    sample({ id: 'other-placement', type: 'job.placed', generation: 2, cluster: 'eks-c', recoveryId: 'other' }),
+    sample({ id: 'stop', type: 'job.cancelled', generation: 2, cluster: 'eks-a', time: '2026-12-10T08:04:10Z' }),
+    sample({ id: 'done', type: 'recovery.decided', phase: 'RECOVERED', generation: 2,
+      cluster: 'eks-b', node: 'old-node', time: '2026-12-10T08:04:32Z' }),
+  ]} />);
+  const history = within(screen.getByRole('region', { name: 'job 사건 이력' }));
+  const row = history.getByText('복구 완료').closest('li');
+  expect(row?.querySelector('.recovery-flow-context')).toHaveTextContent(/^eks-a$/);
+  const flow = screen.getByRole('region', { name: 'job 복구 흐름' });
+  expect(flow.querySelector('.recovery-flow-header .recovery-overview-badge')).toHaveTextContent('사용자 취소');
+  const jobs = screen.getByRole('navigation', { name: '작업별 복구 목록' });
+  expect(within(jobs).getByTitle('현재 상태의 사건 발생 시각')).toHaveAttribute('datetime', '2026-12-10T08:04:10Z');
+  expect(within(flow).getByTitle('현재 상태의 사건 발생 시각')).toHaveAttribute('datetime', '2026-12-10T08:04:10Z');
 });
 
 it('explains the reported stall duration in Korean and removes the generic attention notice', () => {
@@ -49,7 +100,7 @@ it('combines cause and current state without hiding the selected task history',a
  const events=[sample({id:'vpn',jobId:'vpn',type:'fault.detected',vpnIncident:true}),sample({id:'vpn-done',jobId:'vpn',type:'recovery.completed',phase:'RECOVERED',time:'2026-12-10T09:00:00Z'}),sample({id:'unknown',jobId:'unknown'}),sample({id:'s3',jobId:'s3',initFailureCode:'init_s3_access_denied'})];
  const {rerender}=render(<RecoveryWorkspace causeFilter="network" events={events}/>);
  expect(screen.getByRole('heading',{name:'vpn 작업 복구 흐름'})).toBeInTheDocument();
- expect(within(screen.getByRole('list',{name:'vpn 사건 이력'})).getAllByRole('listitem')).toHaveLength(2);
+ expect(within(screen.getByRole('region',{name:'vpn 사건 이력'})).getAllByRole('listitem')).toHaveLength(2);
  await userEvent.click(screen.getByRole('button',{name:'확인 필요 0'}));
  expect(screen.queryByRole('heading',{name:'vpn 작업 복구 흐름'})).not.toBeInTheDocument();
  rerender(<RecoveryWorkspace causeFilter="unknown" events={events}/>);
@@ -61,7 +112,7 @@ it('combines cause and current state without hiding the selected task history',a
 
 it('defaults to newest events and allows oldest first without changing the current summary', async()=>{
  render(<RecoveryWorkspace events={[sample({id:'old',message:'old-event'}),sample({id:'new',message:'new-event',time:'2026-12-10T09:00:00Z',type:'recovery.completed',phase:'RECOVERED'})]} />);
- const history=screen.getByRole('list',{name:'job 사건 이력'});
+ const history=screen.getByRole('region',{name:'job 사건 이력'});
  expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T09:00:00Z');
  await userEvent.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'oldest');
  expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T08:00:00Z');
@@ -70,13 +121,20 @@ it('defaults to newest events and allows oldest first without changing the curre
  expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T09:00:00Z');
 });
 
-it('groups each generation under its heading and reverses generations with the sort control',async()=>{
- render(<RecoveryWorkspace events={[sample({id:'g1',generation:1}),sample({id:'g2',generation:2,time:'2026-12-10T09:00:00Z'}),sample({id:'g1-later',generation:1,time:'2026-12-10T10:00:00Z'})]}/>);
- const history=screen.getByRole('list',{name:'job 사건 이력'});
- expect(within(history).getAllByRole('heading').map(e=>e.textContent)).toEqual(['세대 2','세대 1']);
- expect(within(history).getAllByRole('listitem')).toHaveLength(3);
- expect(history.querySelector('.recovery-flow-generation')).toBeNull();
- await userEvent.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'oldest');
- expect(within(history).getAllByRole('heading').map(e=>e.textContent)).toEqual(['세대 1','세대 2']);
- expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime','2026-12-10T08:00:00Z');
+it('shows every generation and keeps all events visible when the sort order changes', async () => {
+  const user = userEvent.setup();
+  render(<RecoveryWorkspace events={[
+    sample({ id: 'g1', generation: 1 }),
+    sample({ id: 'g2', generation: 2, time: '2026-12-10T09:00:00Z' }),
+    sample({ id: 'g1-later', generation: 1, time: '2026-12-10T10:00:00Z' }),
+  ]} />);
+  const history = screen.getByRole('region', { name: 'job 사건 이력' });
+  expect(within(history).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['세대 2', '세대 1']);
+  expect(within(history).getAllByRole('list').map(list => list.getAttribute('aria-label'))).toEqual(['세대 2 사건', '세대 1 사건']);
+  expect(within(history).getAllByRole('listitem')).toHaveLength(3);
+  expect(history.querySelector('summary')).toBeNull();
+  await user.selectOptions(screen.getByRole('combobox', { name: '사건 흐름 정렬' }), 'oldest');
+  expect(within(history).getAllByRole('listitem')).toHaveLength(3);
+  expect(within(history).getAllByRole('list').map(list => list.getAttribute('aria-label'))).toEqual(['세대 1 사건', '세대 2 사건']);
+  expect(within(history).getAllByRole('listitem')[0].querySelector('time')).toHaveAttribute('datetime', '2026-12-10T08:00:00Z');
 });

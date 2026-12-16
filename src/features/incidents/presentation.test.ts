@@ -14,10 +14,12 @@ it.each([
  ['RETRY_GROUP','학습 그룹 재시작'],
  ['QUARANTINE_AND_RETRY','문제 노드 제외 후 재배치'],
  ['FENCE_AND_EVACUATE','다른 클러스터로 대피'],
+ ['moveToOtherCluster','다른 클러스터로 이전'],
 ])('shows the controller decision %s and verified execution separately',(recoveryAction,label)=>{
  const display=summarize({...event,recoveryAction,recoveryState:'RECOVERED'});
+ expect(display.type).toBe('복구 완료');
  expect(display.origin).toBe(label);
- expect(display.reason).toBe('복원 후 학습 재개 확인 완료');
+ expect(display.reason).toBe(`${label} · 학습 재개 확인 완료`);
  expect(display.phase?.label).toBe('완료');
  expect(display.hideListReason).toBe(false);
 });
@@ -68,7 +70,7 @@ it('does not relabel unrelated IGNORED decisions as user stops',()=>{
 
 it('matches displayed event and result on the same event, including user stop outcomes',()=>{
  const completed={...event,phase:'RECOVERED'};
- expect(matchesIncident(completed,'복구 판정','완료')).toBe(true);
+ expect(matchesIncident(completed,'복구 완료','완료')).toBe(true);
  expect(matchesIncident(completed,'복구 보류','완료')).toBe(false);
  expect(matchesIncident(completed,'복구 판정','미실행')).toBe(false);
  expect(matchesIncident({...event,type:'recovery.held',phase:'RECEIVED'},'복구 보류','보류')).toBe(true);
@@ -136,7 +138,7 @@ it.each(['recovery.held','fault.held','recovery.decided'])('keeps unrecognized H
 });
 
 it.each([
- ['IGNORED','existing_recovery_linked','기존 복구에 연결됨'],
+ ['IGNORED','existing_recovery_linked','기존 복구 연결'],
  ['STALE','execution_generation_superseded','이전 세대 사건'],
 ])('excludes resolved HOLD history from pending filter: %s', (state,reason,label) => {
  const value={...event,type:'recovery.held',phase:'HOLD',recoveryState:'HOLD',reason:'another recovery holds job lock',
@@ -153,7 +155,7 @@ it('keeps unverified lock conflicts pending',()=>{
 });
 it('displays a new linked terminal decision separately from generic ignored',()=>{
  const value={...event,phase:'IGNORED',recoveryState:'IGNORED',reason:'existing_recovery_linked'};
- expect(matchesIncident(value,'','기존 복구에 연결됨')).toBe(true);
+ expect(matchesIncident(value,'','기존 복구 연결')).toBe(true);
  expect(matchesIncident(value,'','미실행')).toBe(false);
 });
 
@@ -258,10 +260,10 @@ it('keeps Korean reason endings readable',()=>{
 
 it('shows lifecycle results and descriptions using the same presentation as the admin list',()=>{
  const started={...event,type:'job.started',phase:'job.started'};
- expect(summarize(started)).toMatchObject({origin:'학습 실행',phase:{label:'시작됨'}});
+ expect(summarize(started)).toMatchObject({origin:'학습 실행',phase:{label:'시작'}});
  expect(EVENT_FILTER_OPTIONS.some(option=>option.value==='학습 시작')).toBe(true);
- expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='시작됨')).toBe(true);
- expect(matchesIncident(started,'학습 시작','시작됨',{jobFilter:'job',locationFilter:'eks-a',timeFrom:'2026-12-07T09:00',timeTo:'2026-12-07T09:01'})).toBe(true);
+ expect(RESULT_FILTER_OPTIONS.some(option=>option.value==='시작')).toBe(true);
+ expect(matchesIncident(started,'학습 시작','시작',{jobFilter:'job',locationFilter:'eks-a',timeFrom:'2026-12-07T09:00',timeTo:'2026-12-07T09:01'})).toBe(true);
  expect(matchesIncident(started,'','',{jobFilter:'other'})).toBe(false);
  expect(matchesIncident(started,'','완료')).toBe(false);
 });

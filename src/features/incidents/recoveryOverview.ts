@@ -6,7 +6,7 @@ export const RECOVERY_VIEWS = [
   { key: 'attention', label: '확인 필요' },
   { key: 'running', label: '복구 중' },
   { key: 'recovered', label: '복구 완료' },
-  { key: 'inactive', label: '자동 복구 안 함' },
+  { key: 'inactive', label: '복구 미실행' },
 ] as const;
 export type RecoveryView = typeof RECOVERY_VIEWS[number]['key'];
 export type RecoveryStatus = Exclude<RecoveryView, 'all'>;
@@ -16,6 +16,7 @@ export interface RecoveryGroup {
   events: IncidentEvent[];
   current: IncidentEvent;
   status: RecoveryStatus;
+  statusLabel?: string;
   hint: string;
 }
 
@@ -30,6 +31,22 @@ export function recoveryState(event: IncidentEvent) {
   if (event.type === 'recovery.held') return 'HOLD';
   if (event.type === 'recovery.completed') return 'RECOVERED';
   return event.phase || '';
+}
+
+export function recoveryResultCluster(event: IncidentEvent, history: IncidentEvent[]) {
+  const completed = ['recovery.decided', 'recovery.completed'].includes(event.type)
+    && ['RECOVERED', 'COMPLETED'].includes(event.recoveryState || event.phase
+      || (event.type === 'recovery.completed' ? 'COMPLETED' : ''));
+  if (!completed) return event.cluster;
+  if (event.placement?.generation === event.generation && event.placement.cluster) return event.placement.cluster;
+  if (!event.jobId || !event.recoveryId || event.generation == null) return '';
+
+  const clusters = new Set(history.filter(entry =>
+    entry.jobId === event.jobId && entry.generation === event.generation
+    && entry.recoveryId === event.recoveryId && entry.cluster
+    && ['job.placement', 'job.placed', 'job.resumed'].includes(entry.type)
+  ).map(entry => entry.cluster));
+  return clusters.size === 1 ? [...clusters][0] : '';
 }
 
 export function isReference(event: IncidentEvent) {
@@ -47,8 +64,13 @@ export function chronological(events: IncidentEvent[]) {
   return [...events].sort((a, b) => timestamp(a) - timestamp(b) || a.id.localeCompare(b.id));
 }
 
-function classify(event: IncidentEvent): Pick<RecoveryGroup, 'status' | 'hint'> {
+function isUserCancellation(event: IncidentEvent) {
+  return event.type === 'job.cancelled' || event.reason === 'user_cancelled_before_placement';
+}
+
+function classify(event: IncidentEvent): Pick<RecoveryGroup, 'status' | 'hint' | 'statusLabel'> {
   const state = recoveryState(event);
+  if (isUserCancellation(event)) return { status: 'inactive', hint: '사용자 취소', statusLabel: '사용자 취소' };
   if (['job.cancelled', 'job.stopped', 'job.completed'].includes(event.type)
       || event.reason?.startsWith('user_stop') || event.reason === 'user_cancelled_before_placement') {
     return { status: 'inactive', hint: event.type === 'job.completed' ? '학습 완료' : '사용자 취소·중단' };
@@ -80,7 +102,11 @@ export function recoveryGroups(events: IncidentEvent[]): RecoveryGroup[] {
     const fallback = ordered.filter(e => e.type !== 'fault.injected');
     const candidates = relevant.length ? relevant : fallback.length ? fallback : ordered;
     const generation = Math.max(...candidates.map(e => e.generation ?? 0));
-    const current = candidates.filter(e => (e.generation ?? 0) === generation).at(-1)!;
+    const latestGeneration = candidates.filter(e => (e.generation ?? 0) === generation);
+    const latest = latestGeneration.at(-1)!;
+    const current = latest.jobId && latest.generation != null && classify(latest).status === 'recovered'
+      ? latestGeneration.filter(isUserCancellation).at(-1) ?? latest
+      : latest;
     return { key, jobId: current.jobId, events: ordered, current, ...classify(current) };
   }).sort((a, b) => timestamp(b.events.at(-1)!) - timestamp(a.events.at(-1)!) || a.key.localeCompare(b.key));
 }
