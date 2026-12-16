@@ -1,13 +1,16 @@
 import { causeLabel, matchesCause } from './causes';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { describeIncident, matchesIncident, type IncidentRangeFilter } from './presentation';
 import { formatDateTime } from '../training/lib/format';
-import { RECOVERY_VIEWS, isReference, isUserStop, recoveryGroups, recoveryResultCluster, recoveryState, recoverySteps, type RecoveryView } from './recoveryOverview';
+import { RECOVERY_VIEWS, classifyRecoveryEvent, isReference, isUserStop, recoveryGroups, recoveryResultCluster, recoveryState, recoverySteps, type RecoveryView } from './recoveryOverview';
 import type { IncidentEvent } from './types';
+import { RECOVERY_BATCH_SIZE, useRecoveryBatches, useRecoveryHistory } from './useRecoveryBatches';
 import './recovery-workspace.css';
 
 interface Props extends IncidentRangeFilter {
   events: IncidentEvent[];
+  remoteQuery?: string;
+  onUnsupported?: () => void;
   causeFilter?: string;
   filters?: ReactNode;
   rangeError?: string;
@@ -102,33 +105,63 @@ function GenerationEvents({ events, history, eventsById, explain, onSelect }: {
   });
 }
 
-export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, unavailable, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, jobFilter, onSelect }: Props) {
+export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFilter, filters, rangeError, unavailable, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, jobFilter, onSelect }: Props) {
   const [view, setView] = useState<RecoveryView>('all');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const id = useId();
   const jobList = useRef<HTMLElement>(null);
-  const filterKey = JSON.stringify([view, causeFilter, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, jobFilter]);
+  const filterKey = JSON.stringify([view, remoteQuery, causeFilter, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, jobFilter]);
   const [page, setPage] = useState({ filterKey, index: 0 });
-  if (page.filterKey !== filterKey) setPage({ filterKey, index: 0 });
+  if (page.filterKey !== filterKey) {
+    setPage({ filterKey, index: 0 });
+    setSelectedKey(null);
+  }
+  const remote = remoteQuery !== undefined;
+  const requestedPage = page.filterKey === filterKey ? page.index : 0;
+  const [remoteRefresh, setRemoteRefresh] = useState(0);
+  useEffect(() => {
+    if (!remote || requestedPage !== 0) return;
+    const interval = window.setInterval(() => {
+      if (!document.hidden) setRemoteRefresh(refresh => refresh + 1);
+    }, 20000);
+    return () => window.clearInterval(interval);
+  }, [remote, requestedPage]);
+  const batchOffset = Math.floor(requestedPage * JOBS_PER_PAGE / RECOVERY_BATCH_SIZE) * RECOVERY_BATCH_SIZE;
   const groups = recoveryGroups(events);
   // Filters select a whole task; they never hide the other generations or
   // evidence needed to understand its recovery.
   const matching = groups.filter(group => matchesCause(group.events, causeFilter) && group.events.some(e => matchesIncident(e, eventFilter, resultFilter, { locationFilter, timeFrom, timeTo, jobFilter })));
   const visible = matching.filter(group => view === 'all' || group.status === view);
-  const pageCount = Math.ceil(visible.length / JOBS_PER_PAGE);
-  const pageIndex = Math.max(0, Math.min(page.filterKey === filterKey ? page.index : 0, pageCount - 1));
-  const pageStart = pageIndex * JOBS_PER_PAGE;
-  const currentPage = visible.slice(pageStart, pageStart + JOBS_PER_PAGE);
+  const filterStatus = remote ? view : 'all';
+  // The batch offset only changes when the screen advances beyond ten 10-job pages.
+  const batch = useRecoveryBatches(rangeError ? undefined : remoteQuery, filterStatus, batchOffset, onUnsupported, remoteRefresh);
+  const counts = batch.counts?.data?.counts;
+  const pageCount = Math.ceil((remote ? counts?.[view] ?? 0 : visible.length) / JOBS_PER_PAGE);
+  const pageIndex = remote ? requestedPage : Math.max(0, Math.min(requestedPage, pageCount - 1));
+  const pageStart = pageIndex * JOBS_PER_PAGE - (remote ? batchOffset : 0);
+  const currentPage = remote
+    ? (batch.jobs?.data?.jobs ?? []).slice(pageStart, pageStart + JOBS_PER_PAGE)
+       .map(job => ({ ...classifyRecoveryEvent(job.current), ...job, events: [] as IncidentEvent[] }))
+    : visible.slice(pageStart, pageStart + JOBS_PER_PAGE);
   const selected = currentPage.find(group => group.key === selectedKey) || currentPage[0];
+  const history = useRecoveryHistory(remote ? selected?.key ?? '' : '', remoteRefresh);
+  const loadedHistory = history?.data?.items;
+  const pageLabel = !remote || counts ? `${pageIndex + 1} / ${Math.max(pageCount, 1)}` : String(pageIndex + 1);
+  const canAdvance = remote && !counts
+    ? (batch.jobs?.data?.jobs.length ?? 0) > pageStart + JOBS_PER_PAGE || batch.jobs?.data?.jobs.length === RECOVERY_BATCH_SIZE
+    : pageIndex + 1 < pageCount;
+  const loadingJobs = remote && !batch.jobs?.data && !batch.jobs?.error;
   function navigatePage(index: number) {
     setSelectedKey(null);
     setPage({ filterKey, index });
     if (jobList.current) jobList.current.scrollTop = 0;
   }
   const current = selected?.current;
-  const display = current ? describeIncident(current, { recoverySummary: true }) : null;
   const stalledSeconds = current ? /train_current_step:\s*no progress for (\d+)s while trainer is running/i.exec([current.reason, current.message].filter(Boolean).join(' '))?.[1] : undefined;
-  const eventsForJob = selected?.events ?? [];
+  const eventsForJob = remote ? loadedHistory ?? [] : selected?.events ?? [];
+  const historyLoading = remote && !loadedHistory && !history?.error;
+  const displayCurrent = current && (eventsForJob.find(event => event.id === current.id) ?? current);
+  const display = displayCurrent ? describeIncident(displayCurrent, { recoverySummary: true }) : null;
   const hold = current && (recoveryState(current) === 'HOLD' || current.type === 'fault.held');
   const missingHoldReason = hold && ![current.reason?.trim(), current.message?.trim()]
     .some(reason => reason && reason !== current.type && !['hold', 'other', '-', '—'].includes(reason.toLowerCase()));
@@ -147,15 +180,20 @@ export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, un
     {current.generation == null ? '세대 미기록' : `세대 ${current.generation}`} · {current.cluster || '-'}
   </span>;
   const hasFlow = !rangeError && selected && current && display;
+  const countFor = (key: RecoveryView) => remote ? counts?.[key] : unavailable ? undefined
+    : key === 'all' ? matching.length : matching.filter(group => group.status === key).length;
   return <div className="recovery-workspace">
     <div className="recovery-status-tabs" role="group" aria-label="복구 상태 필터">
       {RECOVERY_VIEWS.map(item => <button type="button" key={item.key} aria-pressed={view === item.key}
-        aria-label={`${item.label} ${unavailable ? '조회 대기' : item.key === 'all' ? matching.length : matching.filter(g => g.status === item.key).length}`}
-        onClick={() => setView(item.key)}>
-        {item.label}<span>{unavailable ? '—' : item.key === 'all' ? matching.length : matching.filter(g => g.status === item.key).length}</span>
+        aria-label={`${item.label} ${countFor(item.key) ?? '조회 대기'}`}
+        onClick={() => { setView(item.key); setSelectedKey(null); }}>
+        {item.label}<span>{countFor(item.key) ?? '—'}</span>
       </button>)}
     </div>
     {filters}
+    {loadingJobs && <p role="status">작업 목록을 불러오는 중입니다.</p>}
+    {batch.jobs?.error && <p role="alert">작업 목록을 불러오지 못했습니다.</p>}
+    {batch.counts?.error && <p role="status">상태별 건수를 불러오지 못했습니다.</p>}
     {unavailable && <p className="recovery-workspace-scope">기록 조회 후 작업별 상태를 집계합니다.</p>}
     {groups.some(g => !g.jobId) && <p className="recovery-workspace-scope">작업 미연결 사건은 명시적인 연결 키로만 묶어 별도 집계합니다.</p>}
     {hasFlow ? <div className="recovery-workspace-split">
@@ -176,8 +214,8 @@ export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, un
         <button type="button" aria-label="이전 페이지" disabled={pageIndex === 0} onClick={() => navigatePage(pageIndex - 1)}>
          <span aria-hidden="true">‹</span>
         </button>
-        <span role="status" aria-label={`${pageIndex + 1} / ${pageCount} 페이지`}>{pageIndex + 1} / {pageCount}</span>
-        <button type="button" aria-label="다음 페이지" disabled={pageIndex + 1 === pageCount} onClick={() => navigatePage(pageIndex + 1)}>
+        <span role="status" aria-label={`${pageLabel} 페이지`}>{pageLabel}</span>
+        <button type="button" aria-label="다음 페이지" disabled={!canAdvance} onClick={() => navigatePage(pageIndex + 1)}>
          <span aria-hidden="true">›</span>
         </button>
        </nav>
@@ -196,8 +234,6 @@ export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, un
           {stalledSeconds && <p className="recovery-summary-note">학습 프로세스는 실행 중이지만, {stalledSeconds}초 동안 완료한 학습 단계(step)가 늘지 않았습니다.</p>}
           </div>
           <div className="recovery-summary-side">
-            {onSelect && current.type === 'recovery.held' && <button type="button" className="incident-event-action" data-hold
-              aria-label={`${label} 상세 조치`} onClick={() => onSelect(current)}>상세 조치</button>}
             <time className="recovery-summary-time" dateTime={current.time} title="현재 상태의 사건 발생 시각">
               {formatDateTime(current.time)}
             </time>
@@ -210,6 +246,8 @@ export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, un
         </ol>
         <section className="recovery-history-section" aria-label={`${label} 사건 이력`}>
           <h4>복구 흐름</h4>
+          {historyLoading && <p role="status">선택한 작업의 이력을 불러오는 중입니다.</p>}
+          {history?.error && <p role="alert">선택한 작업의 이력을 불러오지 못했습니다.</p>}
           <div className="recovery-generations">
             <GenerationEvents key={selected.key} history={eventsForJob} eventsById={eventsById} events={activeEvents} onSelect={onSelect} />
           </div>
@@ -224,7 +262,7 @@ export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, un
         </section>}
       </section>
     </div> : <>
-      {!unavailable && <p className="recovery-workspace-empty">선택한 상태와 조건에 해당하는 작업이 없습니다.</p>}
+      {!unavailable && !loadingJobs && !batch.jobs?.error && <p className="recovery-workspace-empty">선택한 상태와 조건에 해당하는 작업이 없습니다.</p>}
     </>}
   </div>;
 }
