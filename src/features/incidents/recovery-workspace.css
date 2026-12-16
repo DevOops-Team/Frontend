@@ -1,7 +1,7 @@
 .recovery-workspace { min-inline-size:0; }
 .recovery-workspace > .admin-incident-filter-layout { margin-block:1rem 1.25rem; }
 .recovery-status-tabs { display:flex; flex-wrap:wrap; gap:.375rem; padding-block:.25rem; }
-.recovery-status-tabs button { display:inline-flex; align-items:center; gap:.625rem; padding:.625rem .875rem; border:1px solid transparent; border-radius:999px; background:light-dark(#f2f3f5,#30343b); color:light-dark(#647084,#b2bdce); font:inherit; font-size:.875rem; cursor:pointer; }
+.recovery-status-tabs button { display:inline-flex; align-items:center; gap:.625rem; padding:.375rem .875rem; border:1px solid transparent; border-radius:999px; background:light-dark(#f2f3f5,#30343b); color:light-dark(#647084,#b2bdce); font:inherit; font-size:.875rem; cursor:pointer; }
 .recovery-status-tabs button:hover { background:light-dark(#e5e7eb,#3b4049); }
 .recovery-status-tabs button[aria-pressed=true] { background:light-dark(#dce0e5,#382650); color:light-dark(#374151,#e9d5ff); border-color:transparent; font-weight:600; }
 .recovery-status-tabs button span { font-size:.75rem; font-variant-numeric:tabular-nums; }
