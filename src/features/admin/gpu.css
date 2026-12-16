@@ -209,7 +209,7 @@
   border-collapse: separate;
 }
 
-.admin-table caption { padding: .625rem .75rem; }
+.gpu-table caption { padding-block: .625rem; text-align: start; }
 
 .admin-table th[scope="col"] {
   z-index: 1;
