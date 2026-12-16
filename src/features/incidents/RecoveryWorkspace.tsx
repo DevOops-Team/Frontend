@@ -2,7 +2,7 @@ import { causeLabels, matchesCause } from './causes';
 import { useId, useState, type ReactNode } from 'react';
 import { describeIncident, matchesIncident, type IncidentRangeFilter } from './presentation';
 import { formatDateTime } from '../training/lib/format';
-import { RECOVERY_VIEWS, isReference, recoveryGroups, recoveryResultCluster, recoverySteps, type RecoveryView } from './recoveryOverview';
+import { RECOVERY_VIEWS, isReference, isUserStop, recoveryGroups, recoveryResultCluster, recoverySteps, type RecoveryView } from './recoveryOverview';
 import type { IncidentEvent } from './types';
 import './recovery-workspace.css';
 
@@ -78,12 +78,16 @@ export function RecoveryWorkspace({ events, causeFilter, filters, pagination, ra
   const display = current ? describeIncident(current, { recoverySummary: true }) : null;
   const stalledSeconds = current ? /train_current_step:\s*no progress for (\d+)s while trainer is running/i.exec([current.reason, current.message].filter(Boolean).join(' '))?.[1] : undefined;
   const eventsForJob = selected?.events ?? [];
-  const summaryCause = causeLabels(eventsForJob).join(', ');
+  const summaryCause = current && !isUserStop(current) ? causeLabels(eventsForJob).join(', ') : '';
   const sorted = sortOrder === 'newest' ? [...eventsForJob].reverse() : eventsForJob;
   const activeEvents = sorted.filter(e => !isReference(e));
   const references = sorted.filter(isReference);
   const label = selected?.jobId || '작업 미연결';
   const statusLabel = selected?.statusLabel ?? RECOVERY_VIEWS.find(v => v.key === selected?.status)?.label;
+  const inactive = selected?.status === 'inactive';
+  const summaryContext = current && <span className="recovery-summary-context">
+    {current.generation == null ? '세대 미기록' : `세대 ${current.generation}`} · {current.cluster || '-'}
+  </span>;
   const hasFlow = !rangeError && selected && current && display;
   return <div className="recovery-workspace">
     <div className="recovery-status-tabs" role="group" aria-label="복구 상태 필터">
@@ -117,14 +121,16 @@ export function RecoveryWorkspace({ events, causeFilter, filters, pagination, ra
           <span className="recovery-overview-badge" data-status={selected.status}>{statusLabel}</span>
         </header>
         <div className="recovery-current-summary" data-status={selected.status}>
-          <div className="recovery-summary-copy"><strong>{selected.hint}</strong><p>{display.reason !== '—' ? display.reason : selected.hint}</p>
-          <p className="recovery-summary-note">{summaryCause}</p>
+          <div className="recovery-summary-copy"><strong>{selected.hint}</strong>
+          <div className="recovery-summary-result">
+            <p>{display.reason !== '—' ? display.reason : selected.hint}</p>
+            {inactive && summaryContext}
+          </div>
+          {summaryCause && <p className="recovery-summary-note">{summaryCause}</p>}
           {stalledSeconds && <p className="recovery-summary-note">학습 프로세스는 실행 중이지만, {stalledSeconds}초 동안 완료한 학습 단계(step)가 늘지 않았습니다.</p>}
           </div>
           <div className="recovery-summary-side">
-            <span className="recovery-summary-context">
-              {current.generation == null ? '세대 미기록' : `세대 ${current.generation}`} · {current.cluster || '-'}
-            </span>
+            {!inactive && summaryContext}
             {onSelect && current.type === 'recovery.held' && <button type="button" className="incident-event-action" data-hold
               aria-label={`${label} 상세 조치`} onClick={() => onSelect(current)}>상세 조치</button>}
             <time className="recovery-summary-time" dateTime={current.time} title="현재 상태의 사건 발생 시각">
