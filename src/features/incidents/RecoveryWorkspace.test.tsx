@@ -1,11 +1,37 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { RecoveryWorkspace } from './RecoveryWorkspace';
 import type { IncidentEvent } from './types';
 function sample(changes: Partial<IncidentEvent> = {}): IncidentEvent {
  return {id:'event',type:'recovery.held',topic:'recovery.action',time:'2026-12-10T08:00:00Z',jobId:'job',generation:1,cluster:'eks-b',node:'',source:'recovery-controller',class:'recovery',origin:'platform',category:'',recoveryId:'rr1',phase:'RECEIVED',reason:'',message:'',suggestedAction:'',...changes};
 }
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('keeps the two panels mounted with skeletons while the batch and selected history load', async () => {
+  const current = sample();
+  let finishJobs!: (response: Response) => void;
+  let finishHistory!: (response: Response) => void;
+  const jobs = new Promise<Response>(resolve => { finishJobs = resolve; });
+  const history = new Promise<Response>(resolve => { finishHistory = resolve; });
+  vi.stubGlobal('fetch', vi.fn((url: string) => {
+    if (url.includes('view=jobs')) return jobs;
+    if (url.includes('view=history')) return history;
+    return Promise.resolve(Response.json({ counts: {all:1, attention:1, running:0, recovered:0, inactive:0} }));
+  }));
+  render(<RecoveryWorkspace events={[]} remoteQuery="" />);
+  const sidebar = screen.getByRole('navigation', { name: '작업별 복구 목록' });
+  expect(within(sidebar).getByRole('status', { name: /작업 목록을 불러오는 중/ })).toBeVisible();
+  expect(screen.getByRole('region', { name: '작업 복구 흐름 불러오는 중' })).toBeVisible();
+  await act(async () => finishJobs(Response.json({ jobs: [{ key:'job:job', jobId:'job', current, status:'attention' }] })));
+  expect(screen.getByRole('navigation', { name: '작업별 복구 목록' })).toBe(sidebar);
+  const timeline = screen.getByRole('region', { name: 'job 사건 이력' });
+  expect(within(timeline).getByRole('status', { name: /선택한 작업의 이력을 불러오는 중/ })).toBeVisible();
+  await act(async () => finishHistory(Response.json({ items:[current] })));
+  expect(within(timeline).getByRole('list', { name: '세대 1 사건' })).toBeVisible();
+  expect(within(timeline).queryByRole('status', { name: /선택한 작업의 이력을 불러오는 중/ })).not.toBeInTheDocument();
+});
 
 it.each([
   ['recovery.completed', 'RECOVERED', 'recovered'],

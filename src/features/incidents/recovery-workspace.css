@@ -23,6 +23,11 @@
 .recovery-job-list::-webkit-scrollbar { display: none; }
 .recovery-job-list:focus-visible { outline: 2px solid light-dark(#245ec0,#93b6f8); outline-offset: -2px; }
 .recovery-job-list > .recovery-job-choice { flex-shrink: 0; }
+.recovery-job-skeletons { display:grid; gap:.375rem; }
+.recovery-skeleton-lines { display:grid; gap:.5rem; }
+.recovery-job-skeletons .recovery-job-choice { display:grid; }
+.recovery-job-skeletons .recovery-job-choice:hover { background:transparent; cursor:default; }
+.recovery-history-skeleton > div { display:grid; gap:1rem; padding:.25rem 0 .375rem 1rem; }
 .recovery-job-pagination { display:flex; align-items:center; justify-content:center; gap:.75rem; margin-block-start:.75rem; padding:0 .625rem .625rem; font-size:.8125rem; font-variant-numeric:tabular-nums; }
 .recovery-job-pagination button { display:grid; place-items:center; inline-size:2rem; block-size:2rem; padding:0; border:1px solid light-dark(#d4dae4,#566174); border-radius:.375rem; background:transparent; color:inherit; font-size:1.25rem; line-height:1; cursor:pointer; }
 .recovery-job-pagination button:hover:not(:disabled) { background:light-dark(#edf3ff,#263650); }
