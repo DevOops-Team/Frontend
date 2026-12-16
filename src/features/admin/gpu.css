@@ -329,13 +329,6 @@
 }
 
 
-.admin-incident-raw summary {
-  cursor: pointer;
-  width: fit-content;
-}
-
-.admin-incident-raw dl { margin-block-start: .75rem; }
-
 .incident-group-toggle,
 .incident-event-action {
   font: inherit;

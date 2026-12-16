@@ -40,17 +40,20 @@ export function IncidentDetails({ event, onClose }: { event: IncidentEvent; onCl
             {!event.message && reason === '—' && event.raw == null && event.initDetail == null &&
               !event.initReason && event.rawStatus !== 'unavailable' &&
               <Text color="secondary">기록된 메시지나 원본 로그가 없습니다.</Text>}
-            <details className="admin-incident-raw"><summary>원본 기록</summary>
-              <dl className="admin-hold-facts">
-                <dt>사건 ID</dt><dd><code>{event.id}</code></dd>
-                <dt>이벤트 유형</dt><dd><code>{event.type}</code></dd>
-                {event.source && <><dt>발행 주체</dt><dd><code>{event.source}</code></dd></>}
-                {event.topic && <><dt>토픽</dt><dd><code>{event.topic}</code></dd></>}
-                {event.phase && <><dt>원본 단계</dt><dd><code>{event.phase}</code></dd></>}
-                {event.reason && <><dt>원본 사유</dt><dd><code>{event.reason}</code></dd></>}
-                {event.recoveryId && <><dt>복구 ID</dt><dd><code>{event.recoveryId}</code></dd></>}
-              </dl>
-            </details>
+          </VStack>
+        </section>
+        <section className="admin-hold-panel" aria-label="원본 기록">
+          <VStack gap={3}>
+            <Heading level={3}>원본 기록</Heading>
+            <dl className="admin-hold-facts">
+              <dt>사건 ID</dt><dd><code>{event.id}</code></dd>
+              <dt>이벤트 유형</dt><dd><code>{event.type}</code></dd>
+              {event.source && <><dt>발행 주체</dt><dd><code>{event.source}</code></dd></>}
+              {event.topic && <><dt>토픽</dt><dd><code>{event.topic}</code></dd></>}
+              {event.phase && <><dt>원본 단계</dt><dd><code>{event.phase}</code></dd></>}
+              {event.reason && <><dt>원본 사유</dt><dd><code>{event.reason}</code></dd></>}
+              {event.recoveryId && <><dt>복구 ID</dt><dd><code>{event.recoveryId}</code></dd></>}
+            </dl>
           </VStack>
         </section>
       </VStack></LayoutContent>} />
