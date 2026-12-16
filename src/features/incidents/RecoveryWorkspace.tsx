@@ -1,5 +1,5 @@
 import { causeLabel, matchesCause } from './causes';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { describeIncident, matchesIncident, type IncidentRangeFilter } from './presentation';
 import { formatDateTime } from '../training/lib/format';
@@ -141,7 +141,6 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
   const [view, setView] = useState<RecoveryView>('all');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const id = useId();
-  const jobList = useRef<HTMLElement>(null);
   const filterKey = JSON.stringify([view, remoteQuery, causeFilter, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, jobFilter]);
   const [page, setPage] = useState({ filterKey, index: 0 });
   if (page.filterKey !== filterKey) {
@@ -183,10 +182,12 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
     ? (batch.jobs?.data?.jobs.length ?? 0) > pageStart + JOBS_PER_PAGE || batch.jobs?.data?.jobs.length === RECOVERY_BATCH_SIZE
     : pageIndex + 1 < pageCount;
   const loadingJobs = remote && !rangeError && !batch.jobs?.data && !batch.jobs?.error;
+  const skeletonCount = counts
+    ? Math.min(JOBS_PER_PAGE, Math.max(0, counts[view] - pageIndex * JOBS_PER_PAGE))
+    : JOBS_PER_PAGE;
   function navigatePage(index: number) {
     setSelectedKey(null);
     setPage({ filterKey, index });
-    if (jobList.current) jobList.current.scrollTop = 0;
   }
   const current = selected?.current;
   const stalledSeconds = current ? /train_current_step:\s*no progress for (\d+)s while trainer is running/i.exec([current.reason, current.message].filter(Boolean).join(' '))?.[1] : undefined;
@@ -229,9 +230,9 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
     {groups.some(g => !g.jobId) && <p className="recovery-workspace-scope">작업 미연결 사건은 명시적인 연결 키로만 묶어 별도 집계합니다.</p>}
     {(hasFlow || loadingJobs) ? <div className="recovery-workspace-split">
       <div className="recovery-job-sidebar">
-       <nav ref={jobList} className="recovery-job-list" aria-label="작업별 복구 목록" aria-busy={loadingJobs} tabIndex={0}>
+       <nav className="recovery-job-list" aria-label="작업별 복구 목록" aria-busy={loadingJobs}>
         {loadingJobs && <div className="recovery-job-skeletons" role="status" aria-label="작업 목록을 불러오는 중입니다.">
-          {Array.from({ length: JOBS_PER_PAGE }, (_, index) =>
+          {Array.from({ length: skeletonCount }, (_, index) =>
             <div aria-hidden="true" className="recovery-job-choice recovery-skeleton-lines" key={index}>
               <Skeleton width="45%" height={14} />
               <Skeleton width="65%" height={12} />

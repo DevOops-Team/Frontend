@@ -18,14 +18,21 @@ it('keeps the two panels mounted with skeletons while the batch and selected his
   vi.stubGlobal('fetch', vi.fn((url: string) => {
     if (url.includes('view=jobs')) return jobs;
     if (url.includes('view=history')) return history;
-    return Promise.resolve(Response.json({ counts: {all:1, attention:1, running:0, recovered:0, inactive:0} }));
+    return Promise.resolve(Response.json({ counts: {all:9, attention:9, running:0, recovered:0, inactive:0} }));
   }));
   render(<RecoveryWorkspace events={[]} remoteQuery="" />);
   const sidebar = screen.getByRole('navigation', { name: '작업별 복구 목록' });
   expect(within(sidebar).getByRole('status', { name: /작업 목록을 불러오는 중/ })).toBeVisible();
   expect(screen.getByRole('region', { name: '작업 복구 흐름 불러오는 중' })).toBeVisible();
-  await act(async () => finishJobs(Response.json({ jobs: [{ key:'job:job', jobId:'job', current, status:'attention' }] })));
+  await screen.findByRole('button', { name: '전체 9' });
+  expect(sidebar.querySelectorAll('.recovery-job-choice')).toHaveLength(9);
+  const rows = Array.from({ length: 9 }, (_, index) => {
+    const jobId = index === 0 ? 'job' : `job${index}`;
+    return { key:`job:${jobId}`, jobId, current:{ ...current, jobId }, status:'attention' };
+  });
+  await act(async () => finishJobs(Response.json({ jobs: rows })));
   expect(screen.getByRole('navigation', { name: '작업별 복구 목록' })).toBe(sidebar);
+  expect(within(sidebar).getAllByRole('button')).toHaveLength(9);
   const timeline = screen.getByRole('region', { name: 'job 사건 이력' });
   expect(within(timeline).getByRole('status', { name: /선택한 작업의 이력을 불러오는 중/ })).toBeVisible();
   await act(async () => finishHistory(Response.json({ items:[current] })));
