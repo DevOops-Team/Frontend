@@ -17,7 +17,7 @@ it.each([
   expect(screen.getByRole('list', { name: '최근 복구 단계' })).toHaveAttribute('data-status', status);
 });
 
-it('shows the filter cause of an earlier fault in a completed recovery summary', () => {
+it('keeps history-based filtering while showing only the current event cause', () => {
   render(<RecoveryWorkspace causeFilter="network" events={[
     sample({ id: 'vpn', type: 'fault.detected', vpnIncident: true }),
     sample({ id: 'done', generation: 2, time: '2026-12-10T08:20:00Z',
@@ -25,8 +25,29 @@ it('shows the filter cause of an earlier fault in a completed recovery summary',
     }),
   ]} />);
   const flow = within(screen.getByRole('region', { name: 'job 복구 흐름' }));
-  expect(flow.getByText('네트워크·VPN')).toBeVisible();
+  expect(flow.getByText('미확정')).toBeVisible();
+  expect(flow.queryByText('네트워크·VPN')).not.toBeInTheDocument();
   expect(flow.queryByText('클러스터 간 복구')).not.toBeInTheDocument();
+});
+
+it.each([
+  { reason: 'vpn_management_path_down', label: '네트워크·VPN' },
+  { reason: '', label: '미확정' },
+])('summarizes the latest current-generation HOLD with cause $label', ({ reason, label }) => {
+  render(<RecoveryWorkspace events={[
+    sample({ id: 'earlier-hold', generation: 2, time: '2026-12-10T08:10:00Z',
+      phase: 'HOLD', reason: 'config_mismatch' }),
+    sample({ id: 'current-hold', generation: 2, time: '2026-12-10T08:15:00Z',
+      phase: 'HOLD', category: 'network', reason, message: 'recovery.held' }),
+    sample({ id: 'old-generation-hold', generation: 1, time: '2026-12-10T08:20:00Z',
+      phase: 'HOLD', reason: 'config_mismatch' }),
+  ]} />);
+  const flow = screen.getByRole('region', { name: 'job 복구 흐름' });
+  const summary = flow.querySelector('.recovery-current-summary')!;
+  expect(summary.querySelector('.recovery-summary-note')).toHaveTextContent(new RegExp(`^${label}$`));
+  expect(summary.querySelector('time')).toHaveAttribute('datetime', '2026-12-10T08:15:00Z');
+  expect(summary).toHaveTextContent('세대 2');
+  expect(summary).not.toHaveTextContent('학습·설정 오류');
 });
 
 it('filters a single count per task and changes the selected flow when a task is clicked', async () => {

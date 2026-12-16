@@ -1,4 +1,4 @@
-import { causeLabels, matchesCause } from './causes';
+import { causeLabel, matchesCause } from './causes';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { describeIncident, matchesIncident, type IncidentRangeFilter } from './presentation';
 import { formatDateTime } from '../training/lib/format';
@@ -112,8 +112,7 @@ export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, un
   if (page.filterKey !== filterKey) setPage({ filterKey, index: 0 });
   const groups = recoveryGroups(events);
   // Filters select a whole task; they never hide the other generations or
-  // evidence needed to understand its recovery. Summary always uses all loaded
-  // records for that task, not just the matching historical HOLD.
+  // evidence needed to understand its recovery.
   const matching = groups.filter(group => matchesCause(group.events, causeFilter) && group.events.some(e => matchesIncident(e, eventFilter, resultFilter, { locationFilter, timeFrom, timeTo, jobFilter })));
   const visible = matching.filter(group => view === 'all' || group.status === view);
   const pageCount = Math.ceil(visible.length / JOBS_PER_PAGE);
@@ -130,7 +129,11 @@ export function RecoveryWorkspace({ events, causeFilter, filters, rangeError, un
   const display = current ? describeIncident(current, { recoverySummary: true }) : null;
   const stalledSeconds = current ? /train_current_step:\s*no progress for (\d+)s while trainer is running/i.exec([current.reason, current.message].filter(Boolean).join(' '))?.[1] : undefined;
   const eventsForJob = selected?.events ?? [];
-  const summaryCause = current && !isUserStop(current) ? causeLabels(eventsForJob).join(', ') : '';
+  const hold = current && (recoveryState(current) === 'HOLD' || current.type === 'fault.held');
+  const missingHoldReason = hold && ![current.reason?.trim(), current.message?.trim()]
+    .some(reason => reason && reason !== current.type && !['hold', 'other', '-', '—'].includes(reason.toLowerCase()));
+  const summaryCause = current && !isUserStop(current)
+    ? causeLabel(missingHoldReason ? undefined : current) : '';
   const eventsById = new Map(eventsForJob.map(event => [event.id, event]));
   const sorted = [...eventsForJob].reverse();
   const activeEvents = sorted.filter(e => !isReference(e));

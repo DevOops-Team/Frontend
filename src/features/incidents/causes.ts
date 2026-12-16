@@ -23,10 +23,9 @@ function knownCauses(events: IncidentEvent[]) {
  return new Set(events.map(incidentCause).filter(value => value !== 'unknown'));
 }
 
-export function causeLabels(events: IncidentEvent[]) {
- const known = knownCauses(events);
- return CAUSE_OPTIONS.filter(({ value }) => value === 'unknown' ? known.size === 0 : known.has(value))
-  .map(({ label }) => label);
+export function causeLabel(event?: IncidentEvent) {
+ const cause = event ? incidentCause(event) : 'unknown';
+ return CAUSE_OPTIONS.find(({ value }) => value === cause)?.label ?? '미확정';
 }
 
 export function matchesCause(events: IncidentEvent[], filter = '') {
