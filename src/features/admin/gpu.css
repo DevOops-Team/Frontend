@@ -628,6 +628,8 @@
 .admin-incident-log-code {
   max-height: 24rem;
   overflow: auto;
+  scrollbar-width: none;
   padding: .875rem 1rem;
   font: .8125rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
 }
+.admin-incident-log-code::-webkit-scrollbar { display:none; }
