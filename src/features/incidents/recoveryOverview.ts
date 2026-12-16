@@ -50,8 +50,7 @@ export function recoveryResultCluster(event: IncidentEvent, history: IncidentEve
 }
 
 export function isReference(event: IncidentEvent) {
-  if (['job.cancelled', 'job.stopped', 'job.completed'].includes(event.type)
-      || event.reason?.startsWith('user_stop') || event.reason === 'user_cancelled_before_placement') return false;
+  if (event.type === 'job.completed' || isUserStop(event)) return false;
   return REFERENCE.has(recoveryState(event)) || (event.suggestedAction === 'none' && event.category === 'site');
 }
 
@@ -69,7 +68,10 @@ function isUserCancellation(event: IncidentEvent) {
 }
 
 export function isUserStop(event: IncidentEvent) {
-  return isUserCancellation(event) || event.type === 'job.stopped' || event.reason?.startsWith('user_stop') === true;
+  const reason = event.reason || event.message;
+  return isUserCancellation(event) || event.type === 'job.stopped' || (event.type === 'recovery.decided'
+    && (reason?.startsWith('user_stop') || ['stop_execution_identity_mismatch', 'stop_recovery_identity_changed',
+      'stop_requires_worker_cluster', 'stop_intent_or_identity_unverified'].includes(reason)));
 }
 
 function classify(event: IncidentEvent): Pick<RecoveryGroup, 'status' | 'hint' | 'statusLabel'> {
@@ -116,8 +118,7 @@ export function recoveryGroups(events: IncidentEvent[]): RecoveryGroup[] {
 
 export function recoverySteps(event: IncidentEvent) {
   const stage = event.phase;
-  // Only a confirmed completion implies all four checkpoints. A HOLD in a
-  // later phase does not prove that each earlier ACK/evidence was observed.
+  // A known stage positions the progress bar. Completion still requires a verified result.
   const completed = classify(event).status === 'recovered';
   const located = event.type.startsWith('recovery.') && !isReference(event)
     && classify(event).status !== 'inactive'
@@ -126,6 +127,8 @@ export function recoverySteps(event: IncidentEvent) {
     : ['OLD_RUN_STOPPED', 'NEW_RUN_SUBMITTED', 'SUBMITTED'].includes(stage) ? 2
     : ['FENCED', 'REQUESTED', 'GENERATION_ADVANCED', 'WAITING_FOR_STOP'].includes(stage) ? 1 : 0;
   return ['복구 판정', '종료 확인', '재배치·복원', '학습 진행 확인'].map((label, i) => ({
-    label, state: completed ? 'complete' : located && i === index ? 'current' : 'unknown',
+    label, state: completed ? 'complete'
+      : located && i === index ? 'current'
+      : located && i < index ? 'previous' : 'unknown',
   }));
 }

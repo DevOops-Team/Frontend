@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminPage } from './AdminPage';
@@ -14,8 +14,13 @@ async function selectFilter(user: ReturnType<typeof userEvent.setup>, label: str
 }
 
 it('loads real incidents of every origin and opens the selected job flow', async () => {
+ const user = userEvent.setup();
  const event = { id:'fault1',type:'fault.detected',time:'2026-12-04T01:00:00Z',jobId:'abc123',generation:1,cluster:'eks-a',node:'node-1',source:'classifier',class:'failure',origin:'platform',category:'infra',recoveryId:'r1',phase:'isolate_migrate',reason:'',message:'node lost' };
- const fetchMock = vi.fn(async (url:string) => new Response(JSON.stringify({items:url.includes('includeLifecycle')&&url.includes('jobId=abc123')?[{...event,id:'resume',type:'job.resumed',generation:2,message:'resumed from checkpoint'}]:[event],nextCursor:null})));
+ const fetchMock = vi.fn(async (url: string) => url === '/api/admin/incidents/fault1/logs'
+  ? Response.json({status:'available',lines:[{
+   time:event.time,cluster:'eks-a',pod:'job-abc123-g0001-workers-0-0',container:'trainer',message:'trainer exited with code 1',
+  }]})
+  : Response.json({items:[event],nextCursor:null}));
  vi.stubGlobal('fetch', fetchMock);
  render(<AdminPage view="recovery" />);
  expect((await screen.findAllByText('node lost')).length).toBeGreaterThan(0);
@@ -25,13 +30,32 @@ it('loads real incidents of every origin and opens the selected job flow', async
  const eventRow=within(screen.getByRole('list',{name:'세대 1 사건'})).getByRole('listitem');
  expect(eventRow).toHaveTextContent('eks-a');
  expect(eventRow).not.toHaveTextContent('node-1');
- await userEvent.click(detailsButton);
+ await user.click(detailsButton);
  const dialog=within(screen.getByRole('dialog',{name:'장애 감지 사건 상세'}));
  expect(dialog.getByText('node lost')).toBeVisible();
  expect(dialog.getByText('node-1')).toBeVisible();
- await userEvent.click(dialog.getByText('관련 사건 이력'));
- expect(await screen.findByText('resumed from checkpoint')).toBeInTheDocument();
- expect(fetchMock.mock.calls.some(([url])=>url.includes('jobId=abc123')&&url.includes('includeLifecycle=true'))).toBe(true);
+ expect(dialog.queryByText('관련 사건 이력')).not.toBeInTheDocument();
+ const logBlock = await within(dialog.getByRole('region',{name:'학습 Pod 로그'})).findByLabelText('Loki 로그');
+ expect(logBlock.querySelector('code')?.textContent).toContain('job-abc123-g0001-workers-0-0 · trainer\ntrainer exited with code 1');
+ expect(dialog.getAllByRole('region').map(section => section.getAttribute('aria-label'))).toEqual([
+  '선택한 사건', '사건 상세 근거', '사건 발행 정보', '학습 Pod 로그',
+ ]);
+ expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+  '/api/admin/incidents?includeLifecycle=true', '/api/admin/incidents/fault1/logs',
+ ]);
+ const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+ vi.useFakeTimers();
+ try {
+  await act(async () => fireEvent.click(dialog.getByRole('button', {name:'로그 복사'})));
+  expect(writeText).toHaveBeenCalledWith(logBlock.querySelector('code')?.textContent);
+  act(() => vi.advanceTimersByTime(2999));
+  expect(dialog.getByRole('button', {name:'복사 완료'})).toBeVisible();
+  act(() => vi.advanceTimersByTime(1));
+  expect(dialog.getByRole('button', {name:'로그 복사'})).toBeVisible();
+ } finally {
+  vi.useRealTimers();
+  writeText.mockRestore();
+ }
 });
 it('shows a data error without generating a simulated recovery', async () => {
  vi.stubGlobal('fetch', vi.fn(async()=>new Response('{}',{status:502})));
@@ -73,7 +97,7 @@ it('keeps the incident filter focused while the request changes', async () => {
  expect(filter).toHaveValue('abc123');
 });
 
-it('filters HOLD history, keeps pagination usable, and opens the matching recovery details', async () => {
+it('loads older HOLD history automatically and opens the matching recovery details', async () => {
  const event = {
   id:'held-1',type:'recovery.held',time:'2026-12-04T01:02:03Z',jobId:'abc123',generation:1,
   cluster:'eks-a',node:'node-1',source:'recovery-controller',class:'recovery',origin:'unknown',
@@ -94,9 +118,10 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
  expect(await screen.findByText('abc123')).toBeInTheDocument();
 
  const jobs = screen.getByRole('navigation', { name: '작업별 복구 목록' });
- const loadMore = within(jobs.parentElement!).getByRole('button', { name: '이전 기록 더 보기' });
- expect(jobs).not.toContainElement(loadMore);
- await user.click(loadMore);
+ const pagination = within(jobs.parentElement!).getByRole('navigation', { name: '복구 작업 목록 페이지' });
+ expect(jobs).not.toContainElement(pagination);
+ expect(within(pagination).getByRole('status')).toHaveTextContent('1 / 1');
+ expect(fetchMock.mock.calls.some(([url]) => url.includes('cursor=older'))).toBe(true);
  expect((await screen.findAllByText('새 JobSet 제출 단계의 복구 확인 정보 부족으로 인해 복구 작업 보류')).length).toBeGreaterThan(0);
  await user.click(screen.getByRole('button',{name:'abc123 상세 조치'}));
 
@@ -114,7 +139,7 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
   id:'cancel-result',type:'recovery.decided',time:'2026-12-07T06:50:00Z',jobId:'878e7ffa',generation:1,
   cluster:'',node:'',source:'recovery-controller',class:'recovery',origin:'unknown',topic:'recovery.decisions',
   suggestedAction:'',category:'',recoveryId:'job-878e7ffa-g0001-end',phase:'IGNORED',
-  reason:'user_cancelled_before_placement',message:'user_cancelled_before_placement',
+  reason:'user_cancelled_before_placement',message:'user_cancelled_before_placement',rawStatus:'unavailable',
  };
  vi.stubGlobal('fetch', vi.fn(async (url:string) =>
   url.startsWith('/api/admin/gpus') ? new Response('{}',{status:502}) : Response.json({items:[event],nextCursor:null}),
@@ -128,8 +153,10 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
  await userEvent.click(within(timeline).getByRole('button',{name:'cancel-result 자세히 보기'}));
  const dialog=within(screen.getByRole('dialog'));
  expect(dialog.getByLabelText('선택한 사건')).toHaveTextContent('배치 전 취소');
- await userEvent.click(dialog.getByText('원본 기록'));
- const raw=within(dialog.getByText('원본 기록').closest('details')!);
+ const raw=within(dialog.getByRole('region',{name:'사건 발행 정보'}));
+ expect(raw.getByRole('heading',{name:'사건 발행 정보'})).toBeVisible();
+ expect(dialog.queryByRole('region',{name:'사건 상세 근거'})).not.toBeInTheDocument();
+ expect(dialog.queryByText('원본 로그를 불러오지 못했습니다.')).not.toBeInTheDocument();
  expect(raw.getByText('IGNORED')).toBeVisible();
  expect(raw.getByText('user_cancelled_before_placement')).toBeVisible();
  expect(screen.queryByRole('button',{name:/상세 조치/})).not.toBeInTheDocument();
@@ -141,8 +168,10 @@ it('opens only the selected row in a dialog and exposes its linked original log'
  const events = [
   {...common,id:'submitted-row',type:'job.submitted',generation:1,cluster:'',time:'2026-12-16T02:00:35Z',message:'submission metadata'},
   {...common,id:'resumed-row',type:'job.resumed',generation:2,cluster:'eks-b',time:'2026-12-16T02:03:10Z',
-   message:'restored checkpoint step 100',raw:{log_line:'trainer resumed in generation 2'},rawSourceEventId:'resumed-row'},
+   message:'',raw:{log_line:'trainer resumed in generation 2'},rawSourceEventId:'resumed-row'},
   {...common,id:'decision-row',type:'recovery.decided',generation:2,cluster:'eks-b',time:'2026-12-16T02:04:32Z',phase:'RECOVERED',message:''},
+  {...common,id:'cancelled-row',type:'job.cancelled',generation:2,cluster:'eks-b',time:'2026-12-16T02:05:00Z',
+   reason:'user',message:'user',raw:null,rawStatus:'not_recorded'},
  ];
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:events,nextCursor:null})));
  const user=userEvent.setup();
@@ -153,15 +182,22 @@ it('opens only the selected row in a dialog and exposes its linked original log'
  expect(resumed.getByLabelText('선택한 사건')).toHaveTextContent('세대2');
  expect(resumed.getByLabelText('선택한 사건')).toHaveTextContent('eks-b');
  expect(resumed.queryByText('submission metadata')).not.toBeInTheDocument();
- await user.click(resumed.getByText('원본 raw · init 오류 상세'));
- expect(resumed.getByText(/trainer resumed in generation 2/)).toBeVisible();
+ const evidence = within(resumed.getByRole('region',{name:'사건 상세 근거'}));
+ await user.click(evidence.getByText('원본 raw · init 오류 상세'));
+ expect(evidence.getByText(/trainer resumed in generation 2/)).toBeVisible();
  await user.keyboard('{Escape}');
 
  await user.click(screen.getByRole('button',{name:'submitted-row 자세히 보기'}));
  const submitted=within(screen.getByRole('dialog',{name:'작업 제출 사건 상세'}));
  expect(submitted.getByLabelText('선택한 사건')).toHaveTextContent('세대1');
- expect(submitted.getByText('submission metadata')).toBeVisible();
+ expect(within(submitted.getByRole('region',{name:'사건 상세 근거'})).getByText('submission metadata')).toBeVisible();
  expect(submitted.queryByText(/trainer resumed in generation 2/)).not.toBeInTheDocument();
+ await user.keyboard('{Escape}');
+
+ await user.click(screen.getByRole('button',{name:'cancelled-row 자세히 보기'}));
+ const cancelled=within(screen.getByRole('dialog',{name:'사용자 취소 사건 상세'}));
+ expect(cancelled.queryByRole('region',{name:'사건 상세 근거'})).not.toBeInTheDocument();
+ expect(cancelled.getByRole('region',{name:'사건 발행 정보'})).toHaveTextContent('job.cancelled');
 });
 
 it('shows an unknown cause and verified execution for a legacy recovery result', async () => {
@@ -180,10 +216,11 @@ it('shows an unknown cause and verified execution for a legacy recovery result',
  expect(flow).toHaveTextContent('미확정');
  expect(flow).toHaveTextContent('복원 후 학습 재개 확인 완료');
  await userEvent.click(screen.getByRole('button',{name:'recovered-result 자세히 보기'}));
- expect(await screen.findByText('배치·체크포인트 복원·첫 완료 step 확인')).toBeInTheDocument();
+ const evidence = within(screen.getByRole('region',{name:'사건 상세 근거'}));
+ expect(evidence.getByText('verified placement, restore and first completed step')).toBeVisible();
 });
 
-it('groups the same job across generations and lists its events chronologically after expansion', async () => {
+it('groups the same job across generations and lists the newest events after loading its history', async () => {
  const common = {
   jobId:'f3c5825a',cluster:'eks-a',node:'node-a',source:'recovery-controller',class:'recovery',
   origin:'unknown',topic:'recovery.decisions',suggestedAction:'',category:'',reason:'',recoveryId:'recovery-1',
@@ -200,20 +237,53 @@ it('groups the same job across generations and lists its events chronologically 
   return Response.json({items:[newest,detected],nextCursor:'older'});
  });
  vi.stubGlobal('fetch',fetchMock);
- const user = userEvent.setup();
  render(<AdminPage view="recovery" />);
 
  await screen.findByRole('heading',{name:'f3c5825a 작업 복구 흐름'});
- await user.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'oldest');
  const history=screen.getByRole('region',{name:'f3c5825a 사건 이력'});
- expect(within(history).getAllByRole('listitem')).toHaveLength(2);
- expect(within(history).getAllByRole('list').map(list => list.getAttribute('aria-label'))).toEqual(['세대 1 사건', '세대 2 사건']);
+ expect(within(history).getAllByRole('list').map(list => list.getAttribute('aria-label'))).toEqual(['세대 2 사건', '세대 1 사건']);
  expect(screen.getByRole('button',{name:'복구 완료 1'})).toBeInTheDocument();
- await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
- await screen.findByText('jobset failed');
+ expect(fetchMock.mock.calls.some(([url]) => url.includes('cursor=older'))).toBe(true);
  expect(within(history).getAllByRole('listitem')).toHaveLength(3);
- expect(within(history).getAllByRole('listitem')[0]).toHaveTextContent('학습 실패');
+ expect(within(history).getAllByRole('listitem').at(-1)).toHaveTextContent('학습 실패');
  expect(screen.getByRole('button',{name:'전체 1'})).toBeInTheDocument();
+});
+
+it('uses all cursor pages for counts and shows ten jobs per page', async () => {
+ const events = Array.from({length: 12}, (_, index) => ({
+  id: `event-${index}`, jobId: `job-${index}`, type: 'fault.detected', generation: 1,
+  time: new Date(Date.UTC(2026, 11, 7, 1, 0, 12 - index)).toISOString(),
+  origin: 'platform', category: index === 0 ? 'gpu' : 'infra', cluster: 'eks-a',
+  recoveryId: '', phase: '', reason: '', message: '',
+ }));
+ const fetchMock = vi.fn(async (url: string) => url.includes('cursor=older')
+  ? Response.json({items: [events[6], ...events.slice(7)], nextCursor: null})
+  : Response.json({items: events.slice(0, 7), nextCursor: 'older'}));
+ vi.stubGlobal('fetch', fetchMock);
+ const user = userEvent.setup();
+ render(<AdminPage view="recovery" />);
+
+ const jobs = within(await screen.findByRole('navigation', {name: '작업별 복구 목록'}));
+ const pages = within(screen.getByRole('navigation', {name: '복구 작업 목록 페이지'}));
+ expect(jobs.getAllByRole('button')).toHaveLength(10);
+ expect(pages.getByRole('status')).toHaveTextContent('1 / 2');
+ expect(pages.getByRole('button', {name: '이전 페이지'})).toBeDisabled();
+ expect(screen.getByRole('button', {name: '전체 12'})).toBeInTheDocument();
+
+ await user.click(pages.getByRole('button', {name: '다음 페이지'}));
+ expect(jobs.getAllByRole('button')).toHaveLength(2);
+ expect(pages.getByRole('status')).toHaveTextContent('2 / 2');
+ expect(pages.getByRole('button', {name: '다음 페이지'})).toBeDisabled();
+ expect(screen.getByRole('heading', {name: 'job-10 작업 복구 흐름'})).toBeInTheDocument();
+ await user.click(pages.getByRole('button', {name: '이전 페이지'}));
+ expect(pages.getByRole('status')).toHaveTextContent('1 / 2');
+ expect(jobs.getAllByRole('button')).toHaveLength(10);
+ expect(fetchMock).toHaveBeenCalledTimes(2);
+
+ await user.click(pages.getByRole('button', {name: '다음 페이지'}));
+ await selectFilter(user, '장애 원인', 'gpu');
+ expect(pages.getByRole('status')).toHaveTextContent('1 / 1');
+ expect(jobs.getAllByRole('button')).toHaveLength(1);
 });
 
 it('shows only cause, cluster, time and job filters on the recovery overview',()=>{

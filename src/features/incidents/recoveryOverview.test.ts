@@ -39,10 +39,11 @@ it('does not guess an unlinked job from cluster, node or time', () => {
   expect(recoveryGroups([a, b])).toHaveLength(2);
   expect(recoveryGroups([a, { ...b, sourceEventId: 'a' }])).toHaveLength(1);
 });
-it('does not mark earlier checks complete solely because HOLD mentions a later stage', () => {
-  const steps = recoverySteps(sample({ phase: 'NEW_RUN_SUBMITTED' }));
-  expect(steps[2].state).toBe('current');
-  expect(steps.filter(s => s.state === 'complete')).toHaveLength(0);
+it('shows earlier progress without marking those checks complete while on HOLD', () => {
+  expect(recoverySteps(sample({ phase: 'WAITING_FOR_STOP' })).map(s => s.state))
+    .toEqual(['previous', 'current', 'unknown', 'unknown']);
+  expect(recoverySteps(sample({ phase: 'NEW_RUN_SUBMITTED' })).map(s => s.state))
+    .toEqual(['previous', 'previous', 'current', 'unknown']);
   expect(recoverySteps(sample({ type: 'recovery.completed', phase: 'RECOVERED' })).every(s => s.state === 'complete')).toBe(true);
 });
 it('a newly reported failure after completion is not hidden by the previous recovery', () => {
