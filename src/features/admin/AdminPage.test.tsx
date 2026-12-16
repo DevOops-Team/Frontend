@@ -15,7 +15,7 @@ async function selectFilter(user: ReturnType<typeof userEvent.setup>, label: str
 
 it('loads real incidents of every origin and opens the selected job flow', async () => {
  const event = { id:'fault1',type:'fault.detected',time:'2026-12-04T01:00:00Z',jobId:'abc123',generation:1,cluster:'eks-a',node:'node-1',source:'classifier',class:'failure',origin:'platform',category:'infra',recoveryId:'r1',phase:'isolate_migrate',reason:'',message:'node lost' };
- const fetchMock = vi.fn(async (url:string) => new Response(JSON.stringify({items:url.includes('includeLifecycle')&&url.includes('jobId=abc123')?[{...event,id:'resume',type:'job.resumed',generation:2,message:'resumed from checkpoint'}]:[event],nextCursor:null})));
+ const fetchMock = vi.fn(async () => Response.json({items:[event],nextCursor:null}));
  vi.stubGlobal('fetch', fetchMock);
  render(<AdminPage view="recovery" />);
  expect((await screen.findAllByText('node lost')).length).toBeGreaterThan(0);
@@ -29,9 +29,8 @@ it('loads real incidents of every origin and opens the selected job flow', async
  const dialog=within(screen.getByRole('dialog',{name:'장애 감지 사건 상세'}));
  expect(dialog.getByText('node lost')).toBeVisible();
  expect(dialog.getByText('node-1')).toBeVisible();
- await userEvent.click(dialog.getByText('관련 사건 이력'));
- expect(await screen.findByText('resumed from checkpoint')).toBeInTheDocument();
- expect(fetchMock.mock.calls.some(([url])=>url.includes('jobId=abc123')&&url.includes('includeLifecycle=true'))).toBe(true);
+ expect(dialog.queryByText('관련 사건 이력')).not.toBeInTheDocument();
+ expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 it('shows a data error without generating a simulated recovery', async () => {
  vi.stubGlobal('fetch', vi.fn(async()=>new Response('{}',{status:502})));

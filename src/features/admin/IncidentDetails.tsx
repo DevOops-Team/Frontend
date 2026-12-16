@@ -1,15 +1,12 @@
-import { useState } from 'react';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { Layout, LayoutContent, VStack } from '@astryxdesign/core/Layout';
 import { Heading, Text } from '@astryxdesign/core/Text';
-import { IncidentFeed } from '../incidents/IncidentFeed';
 import { describeIncident } from '../incidents/presentation';
 import type { IncidentEvent } from '../incidents/types';
 import { formatDateTime } from '../training/lib/format';
 import { IncidentRawDetails } from './IncidentRawDetails';
 
 export function IncidentDetails({ event, onClose }: { event: IncidentEvent; onClose: () => void }) {
-  const [showRelated, setShowRelated] = useState(false);
   const { type, phase, reason } = describeIncident(event);
   const onOpenChange = (open: boolean) => { if (!open) onClose(); };
   const placement = event.placement?.generation === event.generation ? event.placement : undefined;
@@ -56,13 +53,6 @@ export function IncidentDetails({ event, onClose }: { event: IncidentEvent; onCl
             </details>
           </VStack>
         </section>
-        {(event.jobId || event.recoveryId) && <details className="admin-incident-raw"
-          onToggle={toggle => setShowRelated(toggle.currentTarget.open)}>
-          <summary>관련 사건 이력</summary>
-          {showRelated && <IncidentFeed admin jobId={event.jobId}
-            recoveryId={event.jobId ? undefined : event.recoveryId} includeLifecycle
-            title={event.jobId ? `${event.jobId} 작업 전체 흐름` : `${event.recoveryId} 복구 흐름`} />}
-        </details>}
       </VStack></LayoutContent>} />
   </Dialog>;
 }
