@@ -138,6 +138,9 @@ body :is(code, pre, kbd, samp) * {
   box-shadow: inset 2px 0 #9bbfff;
 }
 .training-workspace .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"]:hover { background: rgb(142 182 255 / .27); }
+.training-workspace[data-theme="light"] .admin-workspace-shell .astryx-side-nav-item { color: #f8fafc; }
+.training-workspace[data-theme="light"] .admin-workspace-shell .astryx-side-nav-item:is(:hover, :focus-visible, [data-selected="selected"]) { color: #fff; }
+.training-workspace[data-theme="light"] .admin-workspace-shell .astryx-side-nav-item :is(.astryx-icon, svg) { color: inherit; }
 .training-workspace .admin-workspace-shell .workspace-switch-button {
   border-color: rgb(255 255 255 / .24);
   background: rgb(255 255 255 / .06);
