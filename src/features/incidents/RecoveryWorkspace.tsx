@@ -21,7 +21,7 @@ interface Props extends IncidentRangeFilter {
   onSelect?: (event: IncidentEvent) => void;
 }
 
-const JOBS_PER_PAGE = 10;
+const JOBS_PER_PAGE = 6;
 
 function observeSidebarHeight(sidebar: HTMLDivElement | null) {
   if (!sidebar) return;
@@ -176,14 +176,14 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
   const matching = groups.filter(group => matchesCause(group.events, causeFilter) && group.events.some(e => matchesIncident(e, eventFilter, resultFilter, { locationFilter, timeFrom, timeTo, jobFilter })));
   const visible = matching.filter(group => view === 'all' || group.status === view);
   const filterStatus = remote ? view : 'all';
-  // The batch offset only changes when the screen advances beyond ten 10-job pages.
-  const batch = useRecoveryBatches(rangeError ? undefined : remoteQuery, filterStatus, batchOffset, onUnsupported, remoteRefresh);
+  const batch = useRecoveryBatches(rangeError ? undefined : remoteQuery, filterStatus, batchOffset,
+    (requestedPage + 1) * JOBS_PER_PAGE, onUnsupported, remoteRefresh);
   const counts = batch.counts?.data?.counts;
   const pageCount = Math.ceil((remote ? counts?.[view] ?? 0 : visible.length) / JOBS_PER_PAGE);
   const pageIndex = remote ? requestedPage : Math.max(0, Math.min(requestedPage, pageCount - 1));
   const pageStart = pageIndex * JOBS_PER_PAGE - (remote ? batchOffset : 0);
   const currentPage = remote
-    ? (batch.jobs?.data?.jobs ?? []).slice(pageStart, pageStart + JOBS_PER_PAGE)
+    ? (batch.jobs ?? []).slice(pageStart, pageStart + JOBS_PER_PAGE)
        .map(job => ({ ...classifyRecoveryEvent(job.current), ...job, events: [] as IncidentEvent[] }))
     : visible.slice(pageStart, pageStart + JOBS_PER_PAGE);
   const selected = currentPage.find(group => group.key === selectedKey) || currentPage[0];
@@ -191,9 +191,9 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
   const loadedHistory = history?.data?.items;
   const pageLabel = !remote || counts ? `${pageIndex + 1} / ${Math.max(pageCount, 1)}` : String(pageIndex + 1);
   const canAdvance = remote && !counts
-    ? (batch.jobs?.data?.jobs.length ?? 0) > pageStart + JOBS_PER_PAGE || batch.jobs?.data?.jobs.length === RECOVERY_BATCH_SIZE
+    ? (batch.jobs?.length ?? 0) > pageStart + JOBS_PER_PAGE || batch.mayHaveMore
     : pageIndex + 1 < pageCount;
-  const loadingJobs = remote && !rangeError && !batch.jobs?.data && !batch.jobs?.error;
+  const loadingJobs = remote && !rangeError && !batch.jobs && !batch.jobsError;
   const skeletonCount = counts
     ? Math.min(JOBS_PER_PAGE, Math.max(0, counts[view] - pageIndex * JOBS_PER_PAGE))
     : JOBS_PER_PAGE;
@@ -236,7 +236,7 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
       </button>)}
     </div>
     {filters}
-    {batch.jobs?.error && <p role="alert">작업 목록을 불러오지 못했습니다.</p>}
+    {batch.jobsError && <p role="alert">작업 목록을 불러오지 못했습니다.</p>}
     {batch.counts?.error && <p role="status">상태별 건수를 불러오지 못했습니다.</p>}
     {unavailable && <p className="recovery-workspace-scope">기록 조회 후 작업별 상태를 집계합니다.</p>}
     {groups.some(g => !g.jobId) && <p className="recovery-workspace-scope">작업 미연결 사건은 명시적인 연결 키로만 묶어 별도 집계합니다.</p>}
@@ -315,7 +315,7 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
         </section>}
       </section> : <RecoveryFlowSkeleton id={`${id}-flow`} />}
     </div> : <>
-      {!unavailable && !loadingJobs && !batch.jobs?.error && <p className="recovery-workspace-empty">선택한 상태와 조건에 해당하는 작업이 없습니다.</p>}
+      {!unavailable && !loadingJobs && !batch.jobsError && <p className="recovery-workspace-empty">선택한 상태와 조건에 해당하는 작업이 없습니다.</p>}
     </>}
   </div>;
 }
