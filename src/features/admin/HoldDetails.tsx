@@ -1,3 +1,4 @@
+import { IncidentTrainingLogs } from './IncidentTrainingLogs';
 import { IncidentRawDetails } from './IncidentRawDetails';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
@@ -55,6 +56,7 @@ export function HoldDetails({ event, onClose }: { event: IncidentEvent; onClose:
       </section>
      </div>
     </div>
+    <IncidentTrainingLogs key={event.id} event={event} />
     <section className="admin-hold-panel admin-hold-history" aria-label="관련 사건 이력">
      {event.recoveryId
       ?<IncidentFeed admin recoveryId={event.recoveryId} includeLifecycle title="같은 복구 ID의 사건 이력"/>
