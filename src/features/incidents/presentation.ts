@@ -53,20 +53,20 @@ const PHASES: Record<string, { label: string; tone: Tone }> = {
 };
 
 const LIFECYCLE: Record<string,{result:string;origin:string;tone:Tone}> = {
- 'job.submitted':{result:'제출',origin:'학습 작업 제출',tone:'info'},
- 'job.placed':{result:'배치',origin:'클러스터 배치',tone:'info'},
- 'job.placement':{result:'배치 확인',origin:'워커 배치',tone:'info'},
- 'job.admitted':{result:'승인',origin:'실행 승인',tone:'info'},
- 'job.started':{result:'시작',origin:'학습 실행',tone:'info'},
+ 'job.submitted':{result:'제출',origin:'학습 작업 제출',tone:'neutral'},
+ 'job.placed':{result:'배치',origin:'클러스터 배치',tone:'neutral'},
+ 'job.placement':{result:'배치 확인',origin:'워커 배치',tone:'neutral'},
+ 'job.admitted':{result:'승인',origin:'실행 승인',tone:'neutral'},
+ 'job.started':{result:'시작',origin:'학습 실행',tone:'neutral'},
  'job.resumed':{result:'재개',origin:'학습 재개',tone:'success'},
- 'job.progress':{result:'진행 중',origin:'학습 진행',tone:'info'},
+ 'job.progress':{result:'진행 중',origin:'학습 진행',tone:'neutral'},
  'job.fenced':{result:'차단',origin:'이전 실행 권한 차단',tone:'warning'},
  'job.stopped':{result:'중단',origin:'학습 중단',tone:'neutral'},
  'job.cancelled':{result:'취소',origin:'사용자 요청',tone:'neutral'},
  'job.completed':{result:'완료',origin:'학습 완료',tone:'success'},
  'job.failed':{result:'실패',origin:'학습 실패',tone:'error'},
  'job.init_failed':{result:'실패',origin:'학습 초기화 오류',tone:'error'},
- 'checkpoint.approved':{result:'승인',origin:'체크포인트 승인',tone:'success'},
+ 'checkpoint.approved':{result:'승인',origin:'체크포인트 승인',tone:'neutral'},
 };
 
 export const EVENT_FILTER_OPTIONS = [
