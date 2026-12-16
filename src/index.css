@@ -123,33 +123,40 @@ body :is(code, pre, kbd, samp) * {
 .workspace-switch-button:hover { background:light-dark(#eaf0fb,#303d50); }
 .workspace-switch-button:focus-visible { outline:2px solid light-dark(#175cd3,#a9c6ff); outline-offset:3px; }
 
+/* Keep the original gray administrator sidebar in the light theme. */
+.training-workspace[data-theme="light"] .admin-workspace-shell .astryx-app-shell-sidenav,
+.training-workspace[data-theme="light"] .admin-workspace-shell .astryx-side-nav { background: #eceef1; }
+.training-workspace[data-theme="light"] .admin-workspace-shell .astryx-side-nav-item { color: #454b55; }
+.training-workspace[data-theme="light"] .admin-workspace-shell .astryx-side-nav-item:hover { background: #e3e6ea; color: #374151; }
+.training-workspace[data-theme="light"] .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"] { background: #dce0e5; color: #374151; }
+.training-workspace[data-theme="light"] .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"]:hover { background: #d1d6dd; }
+.training-workspace[data-theme="light"] .admin-workspace-shell .workspace-switch-button { border-color: #cbd0d7; color: #374151; background: #fff; }
+.training-workspace[data-theme="light"] .admin-workspace-shell .workspace-switch-button:hover { background: #e3e6ea; }
+
 /* Use a single translucent surface for the administrator navigation. */
-.training-workspace .admin-workspace-shell .astryx-app-shell-sidenav {
+.training-workspace[data-theme="dark"] .admin-workspace-shell .astryx-app-shell-sidenav {
   background: linear-gradient(160deg, rgb(15 19 28 / .94), rgb(23 28 38 / .9));
   backdrop-filter: blur(12px);
 }
-.training-workspace .admin-workspace-shell .astryx-side-nav { background: transparent; }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item { color: #e0e6f0; }
+.training-workspace[data-theme="dark"] .admin-workspace-shell .astryx-side-nav { background: transparent; }
+.training-workspace[data-theme="dark"] .admin-workspace-shell .astryx-side-nav-item { color: #e0e6f0; }
 .training-workspace .admin-workspace-shell .astryx-side-nav-item > span { color: inherit; }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item:hover { background: rgb(255 255 255 / .09); color: #fff; }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"] {
+.training-workspace[data-theme="dark"] .admin-workspace-shell .astryx-side-nav-item:hover { background: rgb(255 255 255 / .09); color: #fff; }
+.training-workspace[data-theme="dark"] .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"] {
   background: rgb(142 182 255 / .2);
   color: #f4f8ff;
   box-shadow: inset 2px 0 #9bbfff;
 }
-.training-workspace .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"]:hover { background: rgb(142 182 255 / .27); }
-.training-workspace[data-theme="light"] .admin-workspace-shell .astryx-side-nav-item { color: #f8fafc; }
-.training-workspace[data-theme="light"] .admin-workspace-shell .astryx-side-nav-item:is(:hover, :focus-visible, [data-selected="selected"]) { color: #fff; }
-.training-workspace[data-theme="light"] .admin-workspace-shell .astryx-side-nav-item :is(.astryx-icon, svg) { color: inherit; }
-.training-workspace .admin-workspace-shell .workspace-switch-button {
+.training-workspace[data-theme="dark"] .admin-workspace-shell .astryx-side-nav-item[data-selected="selected"]:hover { background: rgb(142 182 255 / .27); }
+.training-workspace[data-theme="dark"] .admin-workspace-shell .workspace-switch-button {
   border-color: rgb(255 255 255 / .24);
   background: rgb(255 255 255 / .06);
   color: #e0e6f0;
 }
-.training-workspace .admin-workspace-shell .workspace-switch-button:hover { background: rgb(255 255 255 / .13); }
-.training-workspace .admin-workspace-shell .sidebar-theme-toggle { background: rgb(255 255 255 / .07); }
-.training-workspace .admin-workspace-shell .sidebar-theme-toggle button { color: #c6cfdd; }
-.training-workspace .admin-workspace-shell .sidebar-theme-toggle button[aria-pressed="true"] {
+.training-workspace[data-theme="dark"] .admin-workspace-shell .workspace-switch-button:hover { background: rgb(255 255 255 / .13); }
+.training-workspace[data-theme="dark"] .admin-workspace-shell .sidebar-theme-toggle { background: rgb(255 255 255 / .07); }
+.training-workspace[data-theme="dark"] .admin-workspace-shell .sidebar-theme-toggle button { color: #c6cfdd; }
+.training-workspace[data-theme="dark"] .admin-workspace-shell .sidebar-theme-toggle button[aria-pressed="true"] {
   background: rgb(255 255 255 / .14);
   color: #fff;
 }
