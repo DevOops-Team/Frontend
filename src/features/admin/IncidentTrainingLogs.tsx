@@ -19,8 +19,33 @@ interface Logs {
   lines: LogLine[];
 }
 
+async function copyLogText(text: string) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // The local HTML preview can run without Clipboard API permission.
+    }
+  }
+  const field = document.createElement('textarea');
+  const focus = document.activeElement;
+  field.value = text;
+  field.readOnly = true;
+  field.className = 'admin-visually-hidden';
+  (focus?.closest('dialog') ?? document.body).append(field);
+  field.select();
+  try {
+    if (!document.execCommand('copy')) throw new Error('Clipboard unavailable');
+  } finally {
+    field.remove();
+    if (focus instanceof HTMLElement) focus.focus();
+  }
+}
+
 export function IncidentTrainingLogs({ event }: { event: IncidentEvent }) {
   const [logs, setLogs] = useState<Logs>();
+  const [copyResult, setCopyResult] = useState<{ success: boolean }>();
   const canQuery = Boolean(event.jobId) && event.generation != null && event.generation > 0;
 
   useEffect(() => {
@@ -47,7 +72,26 @@ export function IncidentTrainingLogs({ event }: { event: IncidentEvent }) {
     return () => request.abort();
   }, [canQuery, event.id]);
 
+  useEffect(() => {
+    if (!copyResult) return;
+    const timeout = window.setTimeout(() => setCopyResult(undefined), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [copyResult]);
+
   if (!canQuery || logs?.status === 'disabled' || logs?.status === 'not_applicable') return null;
+
+  const logText = logs?.status === 'available' ? logs.lines.map(line =>
+    `${formatDateTime(line.time)} · ${line.cluster} · ${line.pod} · ${line.container}\n${line.message}`,
+  ).join('\n\n') : '';
+  async function copyLogs() {
+    try {
+      await copyLogText(logText);
+      setCopyResult({ success: true });
+    } catch {
+      setCopyResult({ success: false });
+    }
+  }
+  const copyLabel = copyResult?.success ? '복사 완료' : '로그 복사';
 
   return <section className="admin-hold-panel admin-incident-evidence" aria-label="학습 Pod 로그">
     <VStack gap={3}>
@@ -58,11 +102,22 @@ export function IncidentTrainingLogs({ event }: { event: IncidentEvent }) {
         {logs.start && logs.end && <Text color="secondary">
           {formatDateTime(logs.start)} ~ {formatDateTime(logs.end)} · 최신 100줄까지
         </Text>}
-        {logs.lines.length > 0 ? <pre className="admin-incident-log-code" aria-label="Loki 로그" tabIndex={0}>
-          <code>{logs.lines.map(line =>
-            `${formatDateTime(line.time)} · ${line.cluster} · ${line.pod} · ${line.container}\n${line.message}`,
-          ).join('\n\n')}</code>
-        </pre> : <Text color="secondary">이 시간 범위에 수집된 학습 Pod 로그가 없습니다.</Text>}
+        {logs.lines.length > 0 ? <div className="admin-incident-log-panel">
+          <div className="admin-incident-log-toolbar">
+            <span role="status" className={copyResult?.success === false ? undefined : 'admin-visually-hidden'}>
+              {copyResult?.success === true ? '로그 복사 완료' : copyResult ? '로그를 복사하지 못했습니다.' : ''}
+            </span>
+            <button type="button" className="admin-incident-log-copy" title={copyLabel} aria-label={copyLabel} onClick={() => void copyLogs()}>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {copyResult?.success ? <path d="m5 12 4 4L19 6" /> : <>
+                  <rect x="8" y="8" width="12" height="12" rx="2" />
+                  <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                </>}
+              </svg>
+            </button>
+          </div>
+          <pre className="admin-incident-log-code" aria-label="Loki 로그" tabIndex={0}><code>{logText}</code></pre>
+        </div> : <Text color="secondary">이 시간 범위에 수집된 학습 Pod 로그가 없습니다.</Text>}
       </>}
     </VStack>
   </section>;

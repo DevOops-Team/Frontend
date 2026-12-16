@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdminPage } from './AdminPage';
@@ -14,6 +14,7 @@ async function selectFilter(user: ReturnType<typeof userEvent.setup>, label: str
 }
 
 it('loads real incidents of every origin and opens the selected job flow', async () => {
+ const user = userEvent.setup();
  const event = { id:'fault1',type:'fault.detected',time:'2026-12-04T01:00:00Z',jobId:'abc123',generation:1,cluster:'eks-a',node:'node-1',source:'classifier',class:'failure',origin:'platform',category:'infra',recoveryId:'r1',phase:'isolate_migrate',reason:'',message:'node lost' };
  const fetchMock = vi.fn(async (url: string) => url === '/api/admin/incidents/fault1/logs'
   ? Response.json({status:'available',lines:[{
@@ -29,16 +30,32 @@ it('loads real incidents of every origin and opens the selected job flow', async
  const eventRow=within(screen.getByRole('list',{name:'세대 1 사건'})).getByRole('listitem');
  expect(eventRow).toHaveTextContent('eks-a');
  expect(eventRow).not.toHaveTextContent('node-1');
- await userEvent.click(detailsButton);
+ await user.click(detailsButton);
  const dialog=within(screen.getByRole('dialog',{name:'장애 감지 사건 상세'}));
  expect(dialog.getByText('node lost')).toBeVisible();
  expect(dialog.getByText('node-1')).toBeVisible();
  expect(dialog.queryByText('관련 사건 이력')).not.toBeInTheDocument();
  const logBlock = await within(dialog.getByRole('region',{name:'학습 Pod 로그'})).findByLabelText('Loki 로그');
  expect(logBlock.querySelector('code')?.textContent).toContain('job-abc123-g0001-workers-0-0 · trainer\ntrainer exited with code 1');
+ expect(dialog.getAllByRole('region').map(section => section.getAttribute('aria-label'))).toEqual([
+  '선택한 사건', '사건 상세 근거', '사건 발행 정보', '학습 Pod 로그',
+ ]);
  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
   '/api/admin/incidents?includeLifecycle=true', '/api/admin/incidents/fault1/logs',
  ]);
+ const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+ vi.useFakeTimers();
+ try {
+  await act(async () => fireEvent.click(dialog.getByRole('button', {name:'로그 복사'})));
+  expect(writeText).toHaveBeenCalledWith(logBlock.querySelector('code')?.textContent);
+  act(() => vi.advanceTimersByTime(2999));
+  expect(dialog.getByRole('button', {name:'복사 완료'})).toBeVisible();
+  act(() => vi.advanceTimersByTime(1));
+  expect(dialog.getByRole('button', {name:'로그 복사'})).toBeVisible();
+ } finally {
+  vi.useRealTimers();
+  writeText.mockRestore();
+ }
 });
 it('shows a data error without generating a simulated recovery', async () => {
  vi.stubGlobal('fetch', vi.fn(async()=>new Response('{}',{status:502})));

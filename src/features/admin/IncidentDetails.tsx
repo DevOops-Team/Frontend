@@ -47,7 +47,6 @@ export function IncidentDetails({ event, onClose }: { event: IncidentEvent; onCl
             <IncidentRawDetails event={event} />
           </VStack>
         </section>}
-        <IncidentTrainingLogs key={event.id} event={event} />
         <section className="admin-hold-panel" aria-label="사건 발행 정보">
           <VStack gap={3}>
             <Heading level={3}>사건 발행 정보</Heading>
@@ -62,6 +61,7 @@ export function IncidentDetails({ event, onClose }: { event: IncidentEvent; onCl
             </dl>
           </VStack>
         </section>
+        <IncidentTrainingLogs key={event.id} event={event} />
       </VStack></LayoutContent>} />
   </Dialog>;
 }

@@ -595,13 +595,39 @@
 
 .admin-incident-filter-layout[aria-label="장애·복구 필터"] .admin-incident-filters { justify-content:safe flex-end; }
 
-.admin-incident-log-code {
-  max-height: 24rem;
-  overflow: auto;
+.admin-incident-log-panel {
   min-width: 0;
-  padding: .875rem 1rem;
   border-radius: .5rem;
   background: #1e2430;
   color: #e2e8f0;
+}
+
+.admin-incident-log-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+  padding: .375rem .5rem;
+}
+
+.admin-incident-log-copy {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: .375rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.admin-incident-log-copy:hover { background: #394252; }
+.admin-incident-log-copy:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+
+.admin-incident-log-code {
+  max-height: 24rem;
+  overflow: auto;
+  padding: .875rem 1rem;
   font: .8125rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
 }
