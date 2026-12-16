@@ -14,10 +14,12 @@ it.each([
  ['RETRY_GROUP','학습 그룹 재시작'],
  ['QUARANTINE_AND_RETRY','문제 노드 제외 후 재배치'],
  ['FENCE_AND_EVACUATE','다른 클러스터로 대피'],
+ ['moveToOtherCluster','다른 클러스터로 이전'],
 ])('shows the controller decision %s and verified execution separately',(recoveryAction,label)=>{
  const display=summarize({...event,recoveryAction,recoveryState:'RECOVERED'});
+ expect(display.type).toBe('복구 완료');
  expect(display.origin).toBe(label);
- expect(display.reason).toBe('복원 후 학습 재개 확인 완료');
+ expect(display.reason).toBe(`${label} · 학습 재개 확인 완료`);
  expect(display.phase?.label).toBe('완료');
  expect(display.hideListReason).toBe(false);
 });
@@ -68,7 +70,7 @@ it('does not relabel unrelated IGNORED decisions as user stops',()=>{
 
 it('matches displayed event and result on the same event, including user stop outcomes',()=>{
  const completed={...event,phase:'RECOVERED'};
- expect(matchesIncident(completed,'복구 판정','완료')).toBe(true);
+ expect(matchesIncident(completed,'복구 완료','완료')).toBe(true);
  expect(matchesIncident(completed,'복구 보류','완료')).toBe(false);
  expect(matchesIncident(completed,'복구 판정','미실행')).toBe(false);
  expect(matchesIncident({...event,type:'recovery.held',phase:'RECEIVED'},'복구 보류','보류')).toBe(true);

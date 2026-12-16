@@ -100,7 +100,7 @@ it('hides checkpoint and progress telemetry from admin history while retaining p
  ];
  vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items,nextCursor:null})));
  const {rerender}=render(<IncidentFeed admin recoveryOverview includeLifecycle title="사건"/>);
- const history=await screen.findByRole('list',{name:'history-job 사건 이력'});
+ const history=await screen.findByRole('region',{name:'history-job 사건 이력'});
  expect(history).toHaveTextContent('recovery submitted');
  expect(history).toHaveTextContent('actual fault');
  expect(history).toHaveTextContent('actual stop');

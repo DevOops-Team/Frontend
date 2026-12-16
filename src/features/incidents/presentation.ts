@@ -9,7 +9,7 @@ const EVENTS: Record<string, string> = {
   'recovery.decided': '복구 판정',
   'recovery.held': '복구 보류',
   'recovery.action': '복구 조치',
-  'recovery.completed': '복구 판정',
+  'recovery.completed': '복구 완료',
   'job.submitted': '작업 제출',
   'job.placed': '클러스터 배치',
   'job.placement': '워커 배치 확인',
@@ -125,7 +125,7 @@ const REASONS: Record<string, string> = {
 };
 
 
-const RECOVERY_ACTIONS: Record<string, string> = {
+const RECOVERY_RESTART_ACTIONS: Record<string, string> = {
   RETRY_GROUP: '학습 그룹 재시작',
   QUARANTINE_AND_RETRY: '문제 노드 제외 후 재배치',
   FENCE_AND_EVACUATE: '다른 클러스터로 대피',
@@ -133,6 +133,9 @@ const RECOVERY_ACTIONS: Record<string, string> = {
   moveToSpare: '문제 노드 제외 후 재배치',
   evacuateCluster: '다른 클러스터로 대피',
   moveToOtherCluster: '다른 클러스터로 이전',
+};
+const RECOVERY_ACTIONS: Record<string, string> = {
+  ...RECOVERY_RESTART_ACTIONS,
   HOLD: '복구 보류', NEEDS_CONFIG_FIX: '설정 수정 필요', NONE: '복구 실행 안 함',
 };
 const RECOVERY_EXECUTION: Record<string, string> = {
@@ -154,9 +157,12 @@ function recoveryDecision(event: IncidentEvent) {
   const state = event.recoveryState && terminal.includes(event.recoveryState) ? event.recoveryState
     : Object.hasOwn(RECOVERY_EXECUTION, event.phase) ? event.phase
       : event.recoveryState || (event.type === 'recovery.completed' ? 'COMPLETED' : '');
+  const label = Object.hasOwn(RECOVERY_ACTIONS, action) ? RECOVERY_ACTIONS[action] : '복구 종류 미기록';
+  const resumed = (state === 'RECOVERED' || state === 'COMPLETED') && Object.hasOwn(RECOVERY_RESTART_ACTIONS, action);
   return {
-    action: Object.hasOwn(RECOVERY_ACTIONS, action) ? RECOVERY_ACTIONS[action] : '복구 종류 미기록',
-    execution: Object.hasOwn(RECOVERY_EXECUTION, state) ? RECOVERY_EXECUTION[state] : '실행 상태 미기록',
+    action: label,
+    execution: resumed ? `${label} · 학습 재개 확인 완료`
+      : Object.hasOwn(RECOVERY_EXECUTION, state) ? RECOVERY_EXECUTION[state] : '실행 상태 미기록',
   };
 }
 
@@ -201,9 +207,11 @@ export function describeIncident(event: IncidentEvent, { recoverySummary = false
   const normalized = ['fault.detected', 'fault.reclassified'].includes(event.type) && ['classifier', 'site'].includes(event.source)
     && event.category === 'site' && event.suggestedAction === 'none' && event.class === 'recovery';
   const userStop = userStopPresentation(event);
-  const type = normalized ? '정상화' : userStop?.type || (Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록');
   const resultPhase = event.type === 'recovery.held' || event.type === 'fault.held' ? 'HOLD' : (event.type === 'recovery.decided' || event.type === 'recovery.completed')
     ? event.recoveryState || event.phase : event.phase;
+  const completed = event.type === 'recovery.decided' && ['RECOVERED', 'COMPLETED'].includes(resultPhase);
+  const type = normalized ? '정상화' : userStop?.type || (completed ? '복구 완료'
+    : Object.hasOwn(EVENTS, event.type) ? EVENTS[event.type] : '사건 기록');
   const lifecycle = LIFECYCLE[event.type];
   const phase = Object.hasOwn(PHASES, resultPhase) ? PHASES[resultPhase]
     : event.type === 'recovery.held' ? PHASES.HOLD

@@ -1,12 +1,11 @@
 import { CAUSE_OPTIONS } from '../incidents/causes';
-import { IncidentRawDetails } from './IncidentRawDetails';
-import { useEffect, useId, useRef, useState } from 'react';
+import { IncidentDetails } from './IncidentDetails';
+import { useId, useState } from 'react';
 import { GPUOverview, type GPUJobSelection } from './GPUOverview';
-import { Card } from '@astryxdesign/core/Card';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { Layout, LayoutContent, VStack } from '@astryxdesign/core/Layout';
-import { Heading, Text } from '@astryxdesign/core/Text';
-import { describeIncident, EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from '../incidents/presentation';
+import { Text } from '@astryxdesign/core/Text';
+import { EVENT_FILTER_OPTIONS, RESULT_FILTER_OPTIONS } from '../incidents/presentation';
 import { IncidentFeed } from '../incidents/IncidentFeed';
 import { type IncidentEvent } from '../incidents/types';
 import { IncidentDateTimeFilter } from './IncidentDateTimeFilter';
@@ -36,7 +35,7 @@ function JobFlow({job,refreshKey}: {job:GPUJobSelection;refreshKey:number}) {
    <div className="admin-incident-filters">
     <IncidentFilter label="사건" value={eventFilter} onChange={setEventFilter} options={EVENT_FILTER_OPTIONS} />
     <IncidentFilter label="결과" value={resultFilter} onChange={setResultFilter} options={RESULT_FILTER_OPTIONS} />
-    <IncidentFilter label="위치" value={locationFilter} onChange={setLocationFilter} options={[{value:'',label:'전체'},...['eks-a','eks-b','eks-c','onprem'].map(value=>({value,label:value})),{value:'__unrecorded__',label:'클러스터 미기록'}]} />
+    <IncidentFilter label="위치" value={locationFilter} onChange={setLocationFilter} options={[{value:'',label:'전체'},...['eks-a','eks-b','eks-c','onprem'].map(value=>({value,label:value})),{value:'__unrecorded__',label:'-'}]} />
     <IncidentDateTimeFilter label="발생 시각 시작" value={timeFrom} max={timeTo} onChange={setTimeFrom} />
     <IncidentDateTimeFilter label="발생 시각 종료" value={timeTo} min={timeFrom} onChange={setTimeTo} />
    </div>
@@ -57,9 +56,6 @@ export function AdminPage({view='gpu'}:{view?:'gpu'|'recovery'}){
  const [jobId,setJobId]=useState('');
  const [selected,setSelected]=useState<IncidentEvent|null>(null);
  const [gpuJob,setGPUJob]=useState<GPUJobSelection|null>(null);
- const detail=useRef<HTMLDivElement>(null);
- useEffect(()=>{if(selected&&selected.type!=='recovery.held')detail.current?.scrollIntoView?.({block:'start'});},[selected]);
- const selectedDisplay=selected?describeIncident(selected):null;
  const clearDetail=()=>{setSelected(null);setGPUJob(null);};
  return <div className="training-overview-page admin-recovery-page">
   <header className="training-overview-header"><div className="training-overview-intro"><h1>장애복구 관리</h1><p>GPU 자원과 학습 작업의 장애·복구 상태를 확인합니다.</p></div></header>
@@ -75,7 +71,7 @@ export function AdminPage({view='gpu'}:{view?:'gpu'|'recovery'}){
      <IncidentFilter label="장애 원인" value={causeFilter} onChange={value=>{setCauseFilter(value);clearDetail();}} options={CAUSE_OPTIONS} />
      <IncidentFilter label="클러스터" value={locationFilter} onChange={value=>{setLocationFilter(value);clearDetail();}} options={[
       {value:'',label:'전체'},...['eks-a','eks-b','eks-c','onprem'].map(value=>({value,label:value})),
-      {value:'__unrecorded__',label:'클러스터 미기록'},
+      {value:'__unrecorded__',label:'-'},
      ]} />
      <IncidentDateTimeFilter label="발생 시각 시작" value={timeFrom} max={timeTo} onChange={value=>{setTimeFrom(value);clearDetail();}} />
      <IncidentDateTimeFilter label="발생 시각 종료" value={timeTo} min={timeFrom} onChange={value=>{setTimeTo(value);clearDetail();}} />
@@ -90,7 +86,7 @@ export function AdminPage({view='gpu'}:{view?:'gpu'|'recovery'}){
     </div>} />
   </section>}
   </div>
-  <div ref={detail} className="admin-details">
+  <div className="admin-details">
   {gpuJob&&<Dialog purpose="info" isOpen onOpenChange={open=>{if(!open)setGPUJob(null);}} width={1200}>
    <Layout header={<DialogHeader title={`${gpuJob.jobId} 작업 흐름 상세`} endContent={<button type="button" className="incident-refresh" aria-label={`${gpuJob.jobId} 작업 전체 흐름 새로고침`} title="새로고침" onClick={()=>setFlowRefresh(n=>n+1)}>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" /></svg>
@@ -100,23 +96,7 @@ export function AdminPage({view='gpu'}:{view?:'gpu'|'recovery'}){
    </VStack></LayoutContent>} />
   </Dialog>}
   {selected?.type==='recovery.held'&&<HoldDetails key={selected.id} event={selected} onClose={()=>setSelected(null)} />}
-  {selected&&selectedDisplay&&selected.type!=='recovery.held'&&<VStack gap={3}>
-   <Card padding={4}><VStack gap={2}>
-    <Heading level={2}>{selectedDisplay.type}{selectedDisplay.phase&&` · ${selectedDisplay.phase.label}`}</Heading>
-    <Text>{selectedDisplay.reason}</Text>
-    <IncidentRawDetails event={selected}/><details className="admin-incident-raw"><summary>원본 기록</summary>
-     <dl className="admin-hold-facts">
-      <dt>사건 ID</dt><dd><code>{selected.id}</code></dd>
-      <dt>이벤트 유형</dt><dd><code>{selected.type}</code></dd>
-      {selected.phase&&<><dt>원본 단계</dt><dd><code>{selected.phase}</code></dd></>}
-      {selected.reason&&<><dt>원본 사유</dt><dd><code>{selected.reason}</code></dd></>}
-      {selected.message&&selected.message!==selected.reason&&<><dt>원본 메시지</dt><dd>{selected.message}</dd></>}
-      {selected.recoveryId&&<><dt>복구 ID</dt><dd><code>{selected.recoveryId}</code></dd></>}
-     </dl>
-    </details>
-   </VStack></Card>
-   {selected.jobId||selected.recoveryId?<IncidentFeed key={selected.id} admin jobId={selected.jobId} recoveryId={selected.jobId?undefined:selected.recoveryId} includeLifecycle title={selected.jobId?`${selected.jobId} 작업 전체 흐름`:`${selected.recoveryId} 복구 흐름`} />:<Text>연결된 작업·복구 ID가 없어 이 사건만 표시합니다. 노드나 시각만으로 다른 작업을 연결하지 않습니다.</Text>}
-  </VStack>}
+  {selected && selected.type !== 'recovery.held' && <IncidentDetails key={selected.id} event={selected} onClose={() => setSelected(null)} />}
   </div>
  </div></main></div>;
 }

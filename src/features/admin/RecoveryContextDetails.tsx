@@ -23,15 +23,21 @@ function Reference({value}: {value:RecoveryReference}) {
  </dl>;
 }
 export function RecoveryContextDetails({context,relatedEventId}: {context?:RecoveryContext;relatedEventId?:string}) {
- return <section className="admin-hold-panel" aria-label="복구 권한과 연결된 복구">
+ return <section className="admin-hold-panel admin-recovery-context" aria-label="복구 권한과 연결된 복구">
   <h3>복구 권한과 연결된 복구</h3>
-  <p>현재 권한은 조회 시점의 정보입니다. 과거 장애 당시의 권한을 의미하지 않으며, 아래 정보만으로 HOLD를 해제하지 않습니다.</p>
-  {context?.observedAt&&<p>조회 시각 · {formatDateTime(context.observedAt)}</p>}
-  <h4>현재 권한을 가진 복구 (DynamoDB)</h4>
-  {context?.currentOwnerId && !context.currentOwner && <p>현재 복구 ID · <code>{context.currentOwnerId}</code></p>}
-  {context?.currentOwner ? <Reference value={context.currentOwner}/> : <p role="status">{STATUS[context?.currentOwnerStatus||'unavailable']||STATUS.unavailable}</p>}
-  <h4>이 사건에 연결된 복구 (명시된 연결 기록)</h4>
-  {(context?.relatedRecoveryId||relatedEventId)&&<p>연결된 복구 ID · <code>{context?.relatedRecoveryId||relatedEventId}</code></p>}
-  {context?.relatedRecovery ? <Reference value={context.relatedRecovery}/> : <p role="status">{STATUS[context?.relatedStatus||'not_recorded']||STATUS.unavailable}</p>}
+  <div className="admin-recovery-context-group">
+   <p>현재 권한은 조회 시점의 정보입니다. 과거 장애 당시의 권한을 의미하지 않으며, 아래 정보만으로 HOLD를 해제하지 않습니다.</p>
+   {context?.observedAt&&<p>조회 시각 · {formatDateTime(context.observedAt)}</p>}
+  </div>
+  <div className="admin-recovery-context-group">
+   <h4>현재 권한을 가진 복구 (DynamoDB)</h4>
+   {context?.currentOwnerId && !context.currentOwner && <p>현재 복구 ID · <code>{context.currentOwnerId}</code></p>}
+   {context?.currentOwner ? <Reference value={context.currentOwner}/> : <p role="status">{STATUS[context?.currentOwnerStatus||'unavailable']||STATUS.unavailable}</p>}
+  </div>
+  <div className="admin-recovery-context-group">
+   <h4>이 사건에 연결된 복구 (명시된 연결 기록)</h4>
+   {(context?.relatedRecoveryId||relatedEventId)&&<p>연결된 복구 ID · <code>{context?.relatedRecoveryId||relatedEventId}</code></p>}
+   {context?.relatedRecovery ? <Reference value={context.relatedRecovery}/> : <p role="status">{STATUS[context?.relatedStatus||'not_recorded']||STATUS.unavailable}</p>}
+  </div>
  </section>;
 }

@@ -20,7 +20,16 @@ it('loads real incidents of every origin and opens the selected job flow', async
  render(<AdminPage view="recovery" />);
  expect((await screen.findAllByText('node lost')).length).toBeGreaterThan(0);
  expect(screen.queryByText('목업')).not.toBeInTheDocument();
- await userEvent.click(screen.getByRole('button',{name:'abc123 자세히 보기'}));
+ expect(screen.queryByRole('button',{name:'abc123 자세히 보기'})).not.toBeInTheDocument();
+ const detailsButton=screen.getByRole('button',{name:'fault1 자세히 보기'});
+ const eventRow=within(screen.getByRole('list',{name:'세대 1 사건'})).getByRole('listitem');
+ expect(eventRow).toHaveTextContent('eks-a');
+ expect(eventRow).not.toHaveTextContent('node-1');
+ await userEvent.click(detailsButton);
+ const dialog=within(screen.getByRole('dialog',{name:'장애 감지 사건 상세'}));
+ expect(dialog.getByText('node lost')).toBeVisible();
+ expect(dialog.getByText('node-1')).toBeVisible();
+ await userEvent.click(dialog.getByText('관련 사건 이력'));
  expect(await screen.findByText('resumed from checkpoint')).toBeInTheDocument();
  expect(fetchMock.mock.calls.some(([url])=>url.includes('jobId=abc123')&&url.includes('includeLifecycle=true'))).toBe(true);
 });
@@ -38,7 +47,7 @@ it('opens the current EKS GPU Pod job flow inside Admin without going to Trainin
  await userEvent.click(await screen.findByRole('button',{name:'학습·복구 이력 보기'}));
  expect(await screen.findByRole('heading',{name:'abc123 작업 흐름 상세'})).toBeInTheDocument();
  expect(screen.queryByRole('heading',{name:'abc123 작업 전체 흐름'})).not.toBeInTheDocument();
- expect(await within(await screen.findByRole('dialog')).findByText('복구 완료')).toBeInTheDocument();
+ expect(await within(await screen.findByRole('dialog')).findByRole('cell',{name:'복구 완료'})).toBeInTheDocument();
  expect(screen.getByRole('dialog')).toBeInTheDocument();
  const flow=within(screen.getByRole('dialog'));
  expect(flow.getByRole('combobox',{name:'사건'})).toBeInTheDocument();
@@ -46,9 +55,9 @@ it('opens the current EKS GPU Pod job flow inside Admin without going to Trainin
  expect(flow.getByRole('combobox',{name:'위치'})).toBeInTheDocument();
  expect(flow.getByRole('textbox',{name:'작업 ID 필터'})).toBeInTheDocument();
  await userEvent.selectOptions(flow.getByRole('combobox',{name:'결과'}),'보류');
- expect(flow.queryByText('복구 완료')).not.toBeInTheDocument();
+ expect(flow.queryByRole('cell',{name:'복구 완료'})).not.toBeInTheDocument();
  await userEvent.selectOptions(flow.getByRole('combobox',{name:'결과'}),'');
- expect(flow.getByText('복구 완료')).toBeInTheDocument();
+ expect(flow.getByRole('cell',{name:'복구 완료'})).toBeInTheDocument();
  expect(screen.getByText(/eks-a.*세대 2/)).toBeInTheDocument();
  expect(mock.mock.calls.some(([url])=>url.includes('/api/admin/incidents?jobId=abc123&includeLifecycle=true'))).toBe(true);
  expect(screen.queryByRole('link',{name:'abc123'})).not.toBeInTheDocument();
@@ -84,7 +93,10 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
 
  expect(await screen.findByText('abc123')).toBeInTheDocument();
 
- await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
+ const jobs = screen.getByRole('navigation', { name: '작업별 복구 목록' });
+ const loadMore = within(jobs.parentElement!).getByRole('button', { name: '이전 기록 더 보기' });
+ expect(jobs).not.toContainElement(loadMore);
+ await user.click(loadMore);
  expect((await screen.findAllByText('새 JobSet 제출 단계의 복구 확인 정보 부족으로 인해 복구 작업 보류')).length).toBeGreaterThan(0);
  await user.click(screen.getByRole('button',{name:'abc123 상세 조치'}));
 
@@ -109,19 +121,50 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
  ));
  render(<AdminPage view="recovery" />);
  await screen.findByRole('heading',{name:'878e7ffa 작업 복구 흐름'});
- const timeline=screen.getByRole('list',{name:'878e7ffa 사건 이력'});
+ const timeline=screen.getByRole('region',{name:'878e7ffa 사건 이력'});
  expect(timeline).toHaveTextContent('사용자 취소');
- expect(timeline).toHaveTextContent('배치 전 취소');
- expect(screen.getByRole('button',{name:'자동 복구 안 함 1'})).toBeInTheDocument();
- await userEvent.click(screen.getByRole('button',{name:'878e7ffa 자세히 보기'}));
- await userEvent.click(screen.getByText('원본 기록'));
- const raw=within(screen.getByText('원본 기록').closest('details')!);
+ expect(timeline).not.toHaveTextContent('배치 전 취소');
+ expect(screen.getByRole('button',{name:'복구 미실행 1'})).toBeInTheDocument();
+ await userEvent.click(within(timeline).getByRole('button',{name:'cancel-result 자세히 보기'}));
+ const dialog=within(screen.getByRole('dialog'));
+ expect(dialog.getByLabelText('선택한 사건')).toHaveTextContent('배치 전 취소');
+ await userEvent.click(dialog.getByText('원본 기록'));
+ const raw=within(dialog.getByText('원본 기록').closest('details')!);
  expect(raw.getByText('IGNORED')).toBeVisible();
  expect(raw.getByText('user_cancelled_before_placement')).toBeVisible();
  expect(screen.queryByRole('button',{name:/상세 조치/})).not.toBeInTheDocument();
 });
 
-it('shows an unrecorded action and verified execution for a legacy recovery result', async () => {
+it('opens only the selected row in a dialog and exposes its linked original log', async () => {
+ const common = {jobId:'sample-job',node:'',source:'job-watcher',class:'recovery',origin:'platform',topic:'job.lifecycle',
+  suggestedAction:'',category:'',reason:'',recoveryId:'preview-recovery',phase:''};
+ const events = [
+  {...common,id:'submitted-row',type:'job.submitted',generation:1,cluster:'',time:'2026-12-16T02:00:35Z',message:'submission metadata'},
+  {...common,id:'resumed-row',type:'job.resumed',generation:2,cluster:'eks-b',time:'2026-12-16T02:03:10Z',
+   message:'restored checkpoint step 100',raw:{log_line:'trainer resumed in generation 2'},rawSourceEventId:'resumed-row'},
+  {...common,id:'decision-row',type:'recovery.decided',generation:2,cluster:'eks-b',time:'2026-12-16T02:04:32Z',phase:'RECOVERED',message:''},
+ ];
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({items:events,nextCursor:null})));
+ const user=userEvent.setup();
+ render(<AdminPage view="recovery"/>);
+
+ await user.click(await screen.findByRole('button',{name:'resumed-row 자세히 보기'}));
+ const resumed=within(screen.getByRole('dialog',{name:'학습 재개 사건 상세'}));
+ expect(resumed.getByLabelText('선택한 사건')).toHaveTextContent('세대2');
+ expect(resumed.getByLabelText('선택한 사건')).toHaveTextContent('eks-b');
+ expect(resumed.queryByText('submission metadata')).not.toBeInTheDocument();
+ await user.click(resumed.getByText('원본 raw · init 오류 상세'));
+ expect(resumed.getByText(/trainer resumed in generation 2/)).toBeVisible();
+ await user.keyboard('{Escape}');
+
+ await user.click(screen.getByRole('button',{name:'submitted-row 자세히 보기'}));
+ const submitted=within(screen.getByRole('dialog',{name:'작업 제출 사건 상세'}));
+ expect(submitted.getByLabelText('선택한 사건')).toHaveTextContent('세대1');
+ expect(submitted.getByText('submission metadata')).toBeVisible();
+ expect(submitted.queryByText(/trainer resumed in generation 2/)).not.toBeInTheDocument();
+});
+
+it('shows an unknown cause and verified execution for a legacy recovery result', async () => {
  const event = {
   id:'recovered-result',type:'recovery.decided',time:'2026-12-07T06:58:39Z',jobId:'0b24fea4',generation:2,
   cluster:'eks-a',node:'',source:'recovery-controller',class:'recovery',origin:'unknown',topic:'recovery.decisions',
@@ -134,9 +177,9 @@ it('shows an unrecorded action and verified execution for a legacy recovery resu
  render(<AdminPage view="recovery" />);
  await screen.findByRole('heading',{name:'0b24fea4 작업 복구 흐름'});
  const flow=screen.getByRole('region',{name:'0b24fea4 복구 흐름'});
- expect(flow).toHaveTextContent('복구 종류 미기록');
+ expect(flow).toHaveTextContent('미확정');
  expect(flow).toHaveTextContent('복원 후 학습 재개 확인 완료');
- await userEvent.click(screen.getByRole('button',{name:'0b24fea4 자세히 보기'}));
+ await userEvent.click(screen.getByRole('button',{name:'recovered-result 자세히 보기'}));
  expect(await screen.findByText('배치·체크포인트 복원·첫 완료 step 확인')).toBeInTheDocument();
 });
 
@@ -162,10 +205,9 @@ it('groups the same job across generations and lists its events chronologically 
 
  await screen.findByRole('heading',{name:'f3c5825a 작업 복구 흐름'});
  await user.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'oldest');
- const history=screen.getByRole('list',{name:'f3c5825a 사건 이력'});
+ const history=screen.getByRole('region',{name:'f3c5825a 사건 이력'});
  expect(within(history).getAllByRole('listitem')).toHaveLength(2);
- expect(within(history).getAllByRole('listitem')[0]).toHaveTextContent(/세대 1/);
- expect(within(history).getAllByRole('listitem')[1]).toHaveTextContent(/세대 2/);
+ expect(within(history).getAllByRole('list').map(list => list.getAttribute('aria-label'))).toEqual(['세대 1 사건', '세대 2 사건']);
  expect(screen.getByRole('button',{name:'복구 완료 1'})).toBeInTheDocument();
  await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
  await screen.findByText('jobset failed');
