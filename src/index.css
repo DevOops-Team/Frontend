@@ -175,4 +175,5 @@ body :is(code, pre, kbd, samp) * {
  .admin-workspace-shell .workspace-page-footer { padding-inline:16px; }
 }
 
-.admin-workspace-shell .admin-recovery-nav-tab { margin-block-start: 12px; }
+/* Space the nested GPU overview and recovery navigation items. */
+.admin-workspace-shell .workspace-menu-items [role="group"] > div > div + div { margin-block-start:8px; }
