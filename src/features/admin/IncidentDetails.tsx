@@ -42,9 +42,9 @@ export function IncidentDetails({ event, onClose }: { event: IncidentEvent; onCl
               <Text color="secondary">기록된 메시지나 원본 로그가 없습니다.</Text>}
           </VStack>
         </section>
-        <section className="admin-hold-panel" aria-label="원본 기록">
+        <section className="admin-hold-panel" aria-label="사건 발행 정보">
           <VStack gap={3}>
-            <Heading level={3}>원본 기록</Heading>
+            <Heading level={3}>사건 발행 정보</Heading>
             <dl className="admin-hold-facts">
               <dt>사건 ID</dt><dd><code>{event.id}</code></dd>
               <dt>이벤트 유형</dt><dd><code>{event.type}</code></dd>

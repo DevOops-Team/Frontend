@@ -128,9 +128,9 @@ it('shows pre-placement cancellation as a readable recovery decision and keeps r
  await userEvent.click(within(timeline).getByRole('button',{name:'cancel-result 자세히 보기'}));
  const dialog=within(screen.getByRole('dialog'));
  expect(dialog.getByLabelText('선택한 사건')).toHaveTextContent('배치 전 취소');
- const raw=within(dialog.getByRole('region',{name:'원본 기록'}));
- expect(raw.getByRole('heading',{name:'원본 기록'})).toBeVisible();
- expect(dialog.getByRole('region',{name:'사건 메시지와 로그'})).not.toContainElement(raw.getByRole('heading',{name:'원본 기록'}));
+ const raw=within(dialog.getByRole('region',{name:'사건 발행 정보'}));
+ expect(raw.getByRole('heading',{name:'사건 발행 정보'})).toBeVisible();
+ expect(dialog.getByRole('region',{name:'사건 메시지와 로그'})).not.toContainElement(raw.getByRole('heading',{name:'사건 발행 정보'}));
  expect(raw.getByText('IGNORED')).toBeVisible();
  expect(raw.getByText('user_cancelled_before_placement')).toBeVisible();
  expect(screen.queryByRole('button',{name:/상세 조치/})).not.toBeInTheDocument();
