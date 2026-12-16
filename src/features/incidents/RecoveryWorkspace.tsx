@@ -23,6 +23,18 @@ interface Props extends IncidentRangeFilter {
 
 const JOBS_PER_PAGE = 10;
 
+function observeSidebarHeight(sidebar: HTMLDivElement | null) {
+  if (!sidebar) return;
+  const updateHeight = () => {
+    sidebar.style.setProperty('--recovery-sidebar-height', `${sidebar.offsetHeight}px`);
+  };
+  updateHeight();
+  if (typeof ResizeObserver === 'undefined') return;
+  const observer = new ResizeObserver(updateHeight);
+  observer.observe(sidebar);
+  return () => observer.disconnect();
+}
+
 function RecoveryHistorySkeleton() {
   return <div className="recovery-history-skeleton" role="status" aria-label="선택한 작업의 이력을 불러오는 중입니다.">
     <div aria-hidden="true">
@@ -229,7 +241,7 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
     {unavailable && <p className="recovery-workspace-scope">기록 조회 후 작업별 상태를 집계합니다.</p>}
     {groups.some(g => !g.jobId) && <p className="recovery-workspace-scope">작업 미연결 사건은 명시적인 연결 키로만 묶어 별도 집계합니다.</p>}
     {(hasFlow || loadingJobs) ? <div className="recovery-workspace-split">
-      <div className="recovery-job-sidebar">
+      <div ref={observeSidebarHeight} className="recovery-job-sidebar">
        <nav className="recovery-job-list" aria-label="작업별 복구 목록" aria-busy={loadingJobs}>
         {loadingJobs && <div className="recovery-job-skeletons" role="status" aria-label="작업 목록을 불러오는 중입니다.">
           {Array.from({ length: skeletonCount }, (_, index) =>

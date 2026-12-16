@@ -9,6 +9,12 @@
 .recovery-workspace-scope { font-size:.75rem; color:light-dark(#606d80,#b1bdcf); margin:.75rem 0 1rem; }
 .recovery-workspace-split { display:grid; grid-template-columns:minmax(13rem,17rem) minmax(0,1fr); align-items:start; gap:1rem; min-inline-size:0; }
 .recovery-job-sidebar,.recovery-flow-panel { min-inline-size:0; border:1px solid light-dark(#dfe4ed,#3b4657); border-radius:.75rem; background:light-dark(#fff,#20242b); }
+@media (min-width:741px) {
+  .recovery-job-sidebar {
+    position:sticky;
+    inset-block-start:min(1rem, calc(100dvh - var(--recovery-sidebar-height, 0px) - 1rem));
+  }
+}
 .recovery-job-list {
   min-inline-size: 0;
   padding: .625rem;
