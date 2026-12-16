@@ -153,8 +153,9 @@
 }
 
 .admin-gpu-ring {
+  --gpu-ring-bronze: #d4a373;
   --gpu-ring-width: clamp(.875rem, 1.4vw, 1.125rem);
-  --gpu-ring-color: light-dark(#ea580c, #fb923c);
+  --gpu-ring-color: #ccd5ae;
   position: relative;
   display: grid;
   place-items: center;
@@ -164,15 +165,15 @@
 }
 
 .admin-gpu-ring[data-tone="allocatable"] {
-  --gpu-ring-color: light-dark(#16a34a, #4ade80);
+  --gpu-ring-color: #fefae0;
 }
 
 .admin-gpu-ring[data-tone="requested"] {
-  --gpu-ring-color: light-dark(#db2777, #f472b6);
+  --gpu-ring-color: #faedcd;
 }
 
 .admin-gpu-ring[data-tone="unallocated"] {
-  --gpu-ring-color: light-dark(#eab308, #facc15);
+  --gpu-ring-color: var(--gpu-ring-bronze);
 }
 
 .admin-gpu-ring::before {
@@ -180,9 +181,9 @@
   inset: 0;
   border-radius: 50%;
   background: conic-gradient(
-    var(--gpu-ring-color),
-    color-mix(in srgb, var(--gpu-ring-color) 82%, #fff) var(--gpu-ring-fill),
-    color-mix(in srgb, var(--gpu-ring-color) 15%, transparent) var(--gpu-ring-fill)
+    color-mix(in srgb, var(--gpu-ring-color) 68%, var(--gpu-ring-bronze)),
+    color-mix(in srgb, color-mix(in srgb, var(--gpu-ring-color) 83%, var(--gpu-ring-bronze)) 84%, transparent) var(--gpu-ring-fill),
+    color-mix(in srgb, var(--gpu-ring-bronze) 17%, transparent) var(--gpu-ring-fill)
   );
   mask-image: radial-gradient(farthest-side, transparent calc(100% - var(--gpu-ring-width)), #000 calc(100% - var(--gpu-ring-width) + 1px));
   pointer-events: none;
@@ -403,11 +404,11 @@
 }
 
 .incident-event-result { font-weight: 650; }
-.incident-event-result[data-tone="neutral"] { background: light-dark(#f0f2f5, #303945); color: light-dark(#445064, #d3dbe8); }
-.incident-event-result[data-tone="success"] { background: light-dark(#e9f6ef, #253b32); color: light-dark(#176740, #acdcbf); }
-.incident-event-result[data-tone="info"] { background: light-dark(#eaf2ff, #27384e); color: light-dark(#24549a, #bed5fb); }
-.incident-event-result[data-tone="warning"] { background: light-dark(#fff4de, #423720); color: light-dark(#77510c, #f1d49b); }
-.incident-event-result[data-tone="error"] { background: light-dark(#fcecef, #432d36); color: light-dark(#a02c45, #f4b7c3); }
+.incident-event-result[data-tone="neutral"] { background: light-dark(#e5e9ef, #374354); color: light-dark(#445064, #d3dbe8); }
+.incident-event-result[data-tone="success"] { background: light-dark(#dcf0e5, #2b463a); color: light-dark(#176740, #acdcbf); }
+.incident-event-result[data-tone="info"] { background: light-dark(#ddeaff, #304461); color: light-dark(#24549a, #bed5fb); }
+.incident-event-result[data-tone="warning"] { background: light-dark(#ffebc2, #4c3e24); color: light-dark(#77510c, #f1d49b); }
+.incident-event-result[data-tone="error"] { background: light-dark(#f8dfe5, #50343e); color: light-dark(#a02c45, #f4b7c3); }
 
 .incident-event-time {
   display: inline-grid;

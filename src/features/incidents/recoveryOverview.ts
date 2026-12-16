@@ -68,11 +68,14 @@ function isUserCancellation(event: IncidentEvent) {
   return event.type === 'job.cancelled' || event.reason === 'user_cancelled_before_placement';
 }
 
+export function isUserStop(event: IncidentEvent) {
+  return isUserCancellation(event) || event.type === 'job.stopped' || event.reason?.startsWith('user_stop') === true;
+}
+
 function classify(event: IncidentEvent): Pick<RecoveryGroup, 'status' | 'hint' | 'statusLabel'> {
   const state = recoveryState(event);
   if (isUserCancellation(event)) return { status: 'inactive', hint: '사용자 취소', statusLabel: '사용자 취소' };
-  if (['job.cancelled', 'job.stopped', 'job.completed'].includes(event.type)
-      || event.reason?.startsWith('user_stop') || event.reason === 'user_cancelled_before_placement') {
+  if (isUserStop(event) || event.type === 'job.completed') {
     return { status: 'inactive', hint: event.type === 'job.completed' ? '학습 완료' : '사용자 취소·중단' };
   }
   if (event.type.startsWith('recovery.') && ['RECOVERED', 'COMPLETED'].includes(state)) {

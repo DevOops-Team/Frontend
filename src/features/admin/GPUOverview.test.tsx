@@ -53,5 +53,5 @@ it('keeps unknown readiness out of usable capacity without declaring the node te
  const stats=(await screen.findByText('Ready GPU')).closest('dl')!;
  expect(stats.querySelectorAll('dd')[0]).toHaveTextContent('0개');
  expect(stats.querySelectorAll('dd')[1]).toHaveTextContent('0개');
- expect(screen.getByText('상태 미확인')).toBeInTheDocument();
+ expect(screen.getByText('미확인')).toBeInTheDocument();
 });

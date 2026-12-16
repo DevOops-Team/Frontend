@@ -121,9 +121,9 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
      <div className="admin-gpu-panel">
       <Heading level={3}>노드 상태</Heading>
       <div className="admin-node-summary">
-       <Badge variant="success" label={`Ready ${ready} / ${snapshot.nodes.length}`} />
-       <Badge variant={snapshot.nodes.length>ready?'warning':'neutral'} label={`NotReady·미확인 ${snapshot.nodes.length-ready}`} />
-       <Badge variant={blocked>0?'warning':'neutral'} label={`배치 중지 ${blocked}`} />
+       <Badge variant="success" label={`가용 ${ready} / ${snapshot.nodes.length}`} />
+       <Badge variant="neutral" label={`비가용/미확인 ${snapshot.nodes.length-ready}`} />
+       <Badge variant={blocked>0?'error':'neutral'} label={`배치 중지 ${blocked}`} />
       </div>
      </div>
     </div>
@@ -138,8 +138,8 @@ function GPUClusterPanel({cluster,onCluster,onOpenJob}: {cluster:string;onCluste
       <tbody>{snapshot.nodes.map(node=><tr key={node.name}>
        <th scope="row">{node.name}</th>
        <td><div className="admin-node-badges">
-        <Badge variant={node.readyKnown===false?'neutral':node.ready?'success':'error'} label={node.readyKnown===false?'상태 미확인':node.ready?'Ready':'NotReady'} />
-        {node.unschedulable&&<Badge variant="warning" label="배치 중지" />}
+        <Badge variant={node.readyKnown!==false&&node.ready?'success':'neutral'} label={node.readyKnown===false?'미확인':node.ready?'가용':'비가용'} />
+        {node.unschedulable&&<Badge variant="error" label="배치 중지" />}
        </div></td>
        <td>{node.registered?(node.product||'모델 미확인'):'GPU 미등록'}</td>
        <td className="admin-numeric gpu-count-cell">{node.capacity} / {node.allocatable}</td><td className="admin-numeric gpu-count-cell">{node.requestsKnown===false?'미확인':`${node.requested} / ${node.unallocated}`}</td>
