@@ -50,8 +50,7 @@ export function recoveryResultCluster(event: IncidentEvent, history: IncidentEve
 }
 
 export function isReference(event: IncidentEvent) {
-  if (['job.cancelled', 'job.stopped', 'job.completed'].includes(event.type)
-      || event.reason?.startsWith('user_stop') || event.reason === 'user_cancelled_before_placement') return false;
+  if (event.type === 'job.completed' || isUserStop(event)) return false;
   return REFERENCE.has(recoveryState(event)) || (event.suggestedAction === 'none' && event.category === 'site');
 }
 
@@ -69,7 +68,10 @@ function isUserCancellation(event: IncidentEvent) {
 }
 
 export function isUserStop(event: IncidentEvent) {
-  return isUserCancellation(event) || event.type === 'job.stopped' || event.reason?.startsWith('user_stop') === true;
+  const reason = event.reason || event.message;
+  return isUserCancellation(event) || event.type === 'job.stopped' || (event.type === 'recovery.decided'
+    && (reason?.startsWith('user_stop') || ['stop_execution_identity_mismatch', 'stop_recovery_identity_changed',
+      'stop_requires_worker_cluster', 'stop_intent_or_identity_unverified'].includes(reason)));
 }
 
 function classify(event: IncidentEvent): Pick<RecoveryGroup, 'status' | 'hint' | 'statusLabel'> {

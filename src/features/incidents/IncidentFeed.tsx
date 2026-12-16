@@ -23,6 +23,24 @@ async function readPage(url: string, signal: AbortSignal): Promise<Page> {
  return {items:page.items,nextCursor:page.nextCursor ?? null};
 }
 
+function cursorURL(url: string, cursor: string) {
+ return `${url}${url.includes('?')?'&':'?'}cursor=${encodeURIComponent(cursor)}`;
+}
+
+async function readHistory(url: string, firstCursor: string | null, signal: AbortSignal) {
+ const items: IncidentEvent[] = [];
+ const seen = new Set<string>();
+ for (let cursor = firstCursor; cursor !== null;) {
+  if (seen.has(cursor)) throw new Error('이전 기록을 계속 조회할 수 없습니다.');
+  seen.add(cursor);
+  const page = await readPage(cursorURL(url, cursor), signal);
+  items.push(...page.items);
+  cursor = page.nextCursor;
+ }
+ return items;
+}
+
+
 export function IncidentFeed(props: Props) {
  const [reload,setReload]=useState(0);
  const params = new URLSearchParams();
@@ -53,27 +71,48 @@ function Feed({admin,recoveryOverview,causeFilter,eventFilter,resultFilter,locat
  const [error,setError] = useState('');
  const [busy,setBusy] = useState(true);
  const [refresh,setRefresh] = useState(0);
- const [viewingHistory,setViewingHistory] = useState(false);
  const expanded = useRef(false);
  const controller = useRef<AbortController | null>(null);
  useEffect(()=>{
   expanded.current=false;
   const abort = new AbortController(); controller.current=abort;
+  let loading = false;
+  let history: { cursor: string | null; items: IncidentEvent[] } | undefined;
   const load = async()=>{
-   try { const result=await readPage(url,abort.signal); if(!abort.signal.aborted&&!expanded.current){setPage({...result,url});setViewingHistory(false);setError('');} }
-   catch(e){if(!abort.signal.aborted)setError(e instanceof Error?e.message:'기록을 불러오지 못했습니다.');}
-   finally{if(!abort.signal.aborted&&!expanded.current)setBusy(false);}
+   if (loading) return;
+   loading = true;
+   try {
+    const result = await readPage(url, abort.signal);
+    if (admin && recoveryOverview) {
+     // A stable first-page boundary lets polling update the latest records
+     // without fetching the complete history every ten seconds.
+     if (!history || history.cursor !== result.nextCursor) {
+      history = { cursor: result.nextCursor, items: await readHistory(url, result.nextCursor, abort.signal) };
+     }
+     result.items = [...new Map([...history.items, ...result.items].map(item => [item.id, item])).values()];
+     result.nextCursor = null;
+    }
+    if (!abort.signal.aborted && !expanded.current) {
+     setPage({...result,url});
+     setError('');
+    }
+   } catch(e) {
+    if(!abort.signal.aborted)setError(e instanceof Error?e.message:'기록을 불러오지 못했습니다.');
+   } finally {
+    loading = false;
+    if(!abort.signal.aborted&&!expanded.current)setBusy(false);
+   }
   };
   void load();
   const timer=setInterval(()=>{if(!document.hidden&&!expanded.current)void load();},10000);
   return ()=>{abort.abort();clearInterval(timer);};
- },[url,refresh]);
+ },[url,refresh,admin,recoveryOverview]);
  async function more(){
   if(busy || !page?.nextCursor || !controller.current)return;
-  expanded.current=true;setViewingHistory(true);setBusy(true);
+  expanded.current=true;setBusy(true);
   const signal=controller.current.signal;
   try{
-   const result=await readPage(`${url}${url.includes('?')?'&':'?'}cursor=${encodeURIComponent(page.nextCursor)}`,signal);
+   const result=await readPage(cursorURL(url,page.nextCursor),signal);
    if(!signal.aborted){setPage(previous=>({url,items:[...new Map([...(previous?.url===url?previous.items:[]),...result.items].map(item=>[item.id,item])).values()],nextCursor:result.nextCursor}));setError('');}
   }catch(e){if(!signal.aborted)setError(e instanceof Error?e.message:'기록을 불러오지 못했습니다.');}
   finally{if(!signal.aborted)setBusy(false);}
@@ -90,7 +129,7 @@ function Feed({admin,recoveryOverview,causeFilter,eventFilter,resultFilter,locat
  const content = <VStack gap={3}>
   {!filters&&<HStack vAlign="center" gap={3}><StackItem size="fill">{!hideTitle&&<Heading level={2}>{title}</Heading>}</StackItem>
    <button type="button" className="incident-refresh" aria-label={`${title} 새로고침`} title="새로고침"
-    onClick={()=>{controller.current?.abort();expanded.current=false;setViewingHistory(false);setBusy(true);setRefresh(n=>n+1);}}>
+    onClick={()=>{controller.current?.abort();expanded.current=false;setBusy(true);setRefresh(n=>n+1);}}>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
      <path d="M20 11a8 8 0 1 0-2.3 6" /><path d="M20 4v7h-7" />
     </svg>
@@ -99,8 +138,8 @@ function Feed({admin,recoveryOverview,causeFilter,eventFilter,resultFilter,locat
   {error&&<Banner status="error" role="alert" title="기록을 불러오지 못했습니다" description={error} />}
   {!page&&!error&&<Text color="secondary">기록을 불러오는 중입니다.</Text>}
   {rangeError&&<p role="alert">{rangeError}</p>}
-  {admin&&recoveryOverview&&<RecoveryWorkspace causeFilter={causeFilter} events={items} filters={filters} pagination={pagination} rangeError={rangeError} unavailable={!page}
-    eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} jobFilter={jobFilter} onSelect={onSelect} />}
+  {admin&&recoveryOverview&&<RecoveryWorkspace causeFilter={causeFilter} events={items} filters={filters} rangeError={rangeError} unavailable={!page}
+    eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} jobFilter={jobFilter ?? jobId} onSelect={onSelect} />}
   {admin&&!recoveryOverview&&!rangeError&&ordered.length>0&&<IncidentTable events={ordered} title={title}
     includeLifecycle={includeLifecycle} eventFilter={eventFilter} resultFilter={resultFilter} locationFilter={locationFilter} timeFrom={timeFrom} timeTo={timeTo} jobFilter={jobFilter} onSelect={onSelect} />}
   {page&&!recoveryOverview&&!rangeError&&matchingItems.length===0&&<Text color="secondary">{admin
@@ -108,8 +147,7 @@ function Feed({admin,recoveryOverview,causeFilter,eventFilter,resultFilter,locat
       : eventFilter||resultFilter||locationFilter||timeFrom||timeTo ? '선택한 조건과 일치하는 사건이 없습니다.' : '해당하는 장애·복구 기록이 없습니다.'
     : '분류기가 app/refuse로 판정한 사용자 오류가 없습니다.'}</Text>}
   {!admin&&ordered.length>0&&<ol className="incident-refusals">{ordered.map(e=><li key={e.id}><strong>{e.message}</strong><p>세대 {e.generation??'-'} · <time dateTime={e.time}>{formatDateTime(e.time)}</time></p>{e.reason&&e.reason!==e.message&&<code>{e.reason}</code>}</li>)}</ol>}
-  {!(admin && recoveryOverview) && pagination}
-  {page&&viewingHistory&&<Text type="supporting">이전 기록을 보는 동안 자동 갱신을 멈춥니다. 새로고침하면 최신 기록으로 돌아갑니다.</Text>}
+  {pagination}
  </VStack>;
  return filters || hideTitle ? content : admin ? <div className="incident-feed">{content}</div> : <Card padding={5}>{content}</Card>;
 }

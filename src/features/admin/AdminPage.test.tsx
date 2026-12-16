@@ -73,7 +73,7 @@ it('keeps the incident filter focused while the request changes', async () => {
  expect(filter).toHaveValue('abc123');
 });
 
-it('filters HOLD history, keeps pagination usable, and opens the matching recovery details', async () => {
+it('loads older HOLD history automatically and opens the matching recovery details', async () => {
  const event = {
   id:'held-1',type:'recovery.held',time:'2026-12-04T01:02:03Z',jobId:'abc123',generation:1,
   cluster:'eks-a',node:'node-1',source:'recovery-controller',class:'recovery',origin:'unknown',
@@ -94,9 +94,10 @@ it('filters HOLD history, keeps pagination usable, and opens the matching recove
  expect(await screen.findByText('abc123')).toBeInTheDocument();
 
  const jobs = screen.getByRole('navigation', { name: '작업별 복구 목록' });
- const loadMore = within(jobs.parentElement!).getByRole('button', { name: '이전 기록 더 보기' });
- expect(jobs).not.toContainElement(loadMore);
- await user.click(loadMore);
+ const pagination = within(jobs.parentElement!).getByRole('navigation', { name: '복구 작업 목록 페이지' });
+ expect(jobs).not.toContainElement(pagination);
+ expect(within(pagination).getByRole('status')).toHaveTextContent('1 / 1');
+ expect(fetchMock.mock.calls.some(([url]) => url.includes('cursor=older'))).toBe(true);
  expect((await screen.findAllByText('새 JobSet 제출 단계의 복구 확인 정보 부족으로 인해 복구 작업 보류')).length).toBeGreaterThan(0);
  await user.click(screen.getByRole('button',{name:'abc123 상세 조치'}));
 
@@ -183,7 +184,7 @@ it('shows an unknown cause and verified execution for a legacy recovery result',
  expect(await screen.findByText('배치·체크포인트 복원·첫 완료 step 확인')).toBeInTheDocument();
 });
 
-it('groups the same job across generations and lists its events chronologically after expansion', async () => {
+it('groups the same job across generations and lists the newest events after loading its history', async () => {
  const common = {
   jobId:'f3c5825a',cluster:'eks-a',node:'node-a',source:'recovery-controller',class:'recovery',
   origin:'unknown',topic:'recovery.decisions',suggestedAction:'',category:'',reason:'',recoveryId:'recovery-1',
@@ -200,20 +201,53 @@ it('groups the same job across generations and lists its events chronologically 
   return Response.json({items:[newest,detected],nextCursor:'older'});
  });
  vi.stubGlobal('fetch',fetchMock);
- const user = userEvent.setup();
  render(<AdminPage view="recovery" />);
 
  await screen.findByRole('heading',{name:'f3c5825a 작업 복구 흐름'});
- await user.selectOptions(screen.getByRole('combobox',{name:'사건 흐름 정렬'}),'oldest');
  const history=screen.getByRole('region',{name:'f3c5825a 사건 이력'});
- expect(within(history).getAllByRole('listitem')).toHaveLength(2);
- expect(within(history).getAllByRole('list').map(list => list.getAttribute('aria-label'))).toEqual(['세대 1 사건', '세대 2 사건']);
+ expect(within(history).getAllByRole('list').map(list => list.getAttribute('aria-label'))).toEqual(['세대 2 사건', '세대 1 사건']);
  expect(screen.getByRole('button',{name:'복구 완료 1'})).toBeInTheDocument();
- await user.click(screen.getByRole('button',{name:'이전 기록 더 보기'}));
- await screen.findByText('jobset failed');
+ expect(fetchMock.mock.calls.some(([url]) => url.includes('cursor=older'))).toBe(true);
  expect(within(history).getAllByRole('listitem')).toHaveLength(3);
- expect(within(history).getAllByRole('listitem')[0]).toHaveTextContent('학습 실패');
+ expect(within(history).getAllByRole('listitem').at(-1)).toHaveTextContent('학습 실패');
  expect(screen.getByRole('button',{name:'전체 1'})).toBeInTheDocument();
+});
+
+it('uses all cursor pages for counts and shows ten jobs per page', async () => {
+ const events = Array.from({length: 12}, (_, index) => ({
+  id: `event-${index}`, jobId: `job-${index}`, type: 'fault.detected', generation: 1,
+  time: new Date(Date.UTC(2026, 11, 7, 1, 0, 12 - index)).toISOString(),
+  origin: 'platform', category: index === 0 ? 'gpu' : 'infra', cluster: 'eks-a',
+  recoveryId: '', phase: '', reason: '', message: '',
+ }));
+ const fetchMock = vi.fn(async (url: string) => url.includes('cursor=older')
+  ? Response.json({items: [events[6], ...events.slice(7)], nextCursor: null})
+  : Response.json({items: events.slice(0, 7), nextCursor: 'older'}));
+ vi.stubGlobal('fetch', fetchMock);
+ const user = userEvent.setup();
+ render(<AdminPage view="recovery" />);
+
+ const jobs = within(await screen.findByRole('navigation', {name: '작업별 복구 목록'}));
+ const pages = within(screen.getByRole('navigation', {name: '복구 작업 목록 페이지'}));
+ expect(jobs.getAllByRole('button')).toHaveLength(10);
+ expect(pages.getByRole('status')).toHaveTextContent('1 / 2');
+ expect(pages.getByRole('button', {name: '이전 페이지'})).toBeDisabled();
+ expect(screen.getByRole('button', {name: '전체 12'})).toBeInTheDocument();
+
+ await user.click(pages.getByRole('button', {name: '다음 페이지'}));
+ expect(jobs.getAllByRole('button')).toHaveLength(2);
+ expect(pages.getByRole('status')).toHaveTextContent('2 / 2');
+ expect(pages.getByRole('button', {name: '다음 페이지'})).toBeDisabled();
+ expect(screen.getByRole('heading', {name: 'job-10 작업 복구 흐름'})).toBeInTheDocument();
+ await user.click(pages.getByRole('button', {name: '이전 페이지'}));
+ expect(pages.getByRole('status')).toHaveTextContent('1 / 2');
+ expect(jobs.getAllByRole('button')).toHaveLength(10);
+ expect(fetchMock).toHaveBeenCalledTimes(2);
+
+ await user.click(pages.getByRole('button', {name: '다음 페이지'}));
+ await selectFilter(user, '장애 원인', 'gpu');
+ expect(pages.getByRole('status')).toHaveTextContent('1 / 1');
+ expect(jobs.getAllByRole('button')).toHaveLength(1);
 });
 
 it('shows only cause, cluster, time and job filters on the recovery overview',()=>{
