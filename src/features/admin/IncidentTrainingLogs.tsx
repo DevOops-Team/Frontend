@@ -58,12 +58,11 @@ export function IncidentTrainingLogs({ event }: { event: IncidentEvent }) {
         {logs.start && logs.end && <Text color="secondary">
           {formatDateTime(logs.start)} ~ {formatDateTime(logs.end)} · 최신 100줄까지
         </Text>}
-        {logs.lines.length > 0 ? <ol className="admin-incident-log-list" aria-label="Loki 로그">
-          {logs.lines.map((line, index) => <li key={index}>
-            <Text color="secondary">{formatDateTime(line.time)} · {line.cluster} · {line.pod} · {line.container}</Text>
-            <pre>{line.message}</pre>
-          </li>)}
-        </ol> : <Text color="secondary">이 시간 범위에 수집된 학습 Pod 로그가 없습니다.</Text>}
+        {logs.lines.length > 0 ? <pre className="admin-incident-log-code" aria-label="Loki 로그" tabIndex={0}>
+          <code>{logs.lines.map(line =>
+            `${formatDateTime(line.time)} · ${line.cluster} · ${line.pod} · ${line.container}\n${line.message}`,
+          ).join('\n\n')}</code>
+        </pre> : <Text color="secondary">이 시간 범위에 수집된 학습 Pod 로그가 없습니다.</Text>}
       </>}
     </VStack>
   </section>;

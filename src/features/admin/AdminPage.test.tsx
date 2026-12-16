@@ -34,8 +34,8 @@ it('loads real incidents of every origin and opens the selected job flow', async
  expect(dialog.getByText('node lost')).toBeVisible();
  expect(dialog.getByText('node-1')).toBeVisible();
  expect(dialog.queryByText('관련 사건 이력')).not.toBeInTheDocument();
- expect(await dialog.findByText('trainer exited with code 1')).toBeVisible();
- expect(dialog.getByRole('region',{name:'학습 Pod 로그'})).toHaveTextContent('job-abc123-g0001-workers-0-0');
+ const logBlock = await within(dialog.getByRole('region',{name:'학습 Pod 로그'})).findByLabelText('Loki 로그');
+ expect(logBlock.querySelector('code')?.textContent).toContain('job-abc123-g0001-workers-0-0 · trainer\ntrainer exited with code 1');
  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
   '/api/admin/incidents?includeLifecycle=true', '/api/admin/incidents/fault1/logs',
  ]);

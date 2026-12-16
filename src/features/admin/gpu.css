@@ -595,19 +595,13 @@
 
 .admin-incident-filter-layout[aria-label="장애·복구 필터"] .admin-incident-filters { justify-content:safe flex-end; }
 
-.admin-incident-log-list {
-  display: grid;
-  gap: .75rem;
+.admin-incident-log-code {
   max-height: 24rem;
   overflow: auto;
-  padding: .25rem;
-  margin: 0;
-  list-style: none;
-}
-
-.admin-incident-log-list > li {
-  display: grid;
-  gap: .25rem;
   min-width: 0;
-  overflow-wrap: anywhere;
+  padding: .875rem 1rem;
+  border-radius: .5rem;
+  background: #1e2430;
+  color: #e2e8f0;
+  font: .8125rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
 }
