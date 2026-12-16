@@ -33,14 +33,25 @@ function EventRow({ event, cluster, onSelect }: { event: IncidentEvent; cluster:
   </li>;
 }
 
-function GenerationEvents({ events, sortOrder, onSelect }: {
+function decisionGeneration(event: IncidentEvent, eventsById: ReadonlyMap<string, IncidentEvent>) {
+  if (event.type === 'recovery.decided' && !isUserStop(event)) {
+    const sourceId = event.sourceEventId || event.faultEventId || event.recoveryId;
+    const source = sourceId ? eventsById.get(sourceId) : undefined;
+    if (source?.generation != null && source.jobId === event.jobId) return source.generation;
+  }
+  return event.generation ?? null;
+}
+
+function GenerationEvents({ events, history, eventsById, sortOrder, onSelect }: {
   events: IncidentEvent[];
+  history: IncidentEvent[];
+  eventsById: ReadonlyMap<string, IncidentEvent>;
   sortOrder: 'newest' | 'oldest';
   onSelect?: Props['onSelect'];
 }) {
   const groups = new Map<number | null, IncidentEvent[]>();
   for (const event of events) {
-    const generation = event.generation ?? null;
+    const generation = decisionGeneration(event, eventsById);
     const entries = groups.get(generation);
     if (entries) entries.push(event);
     else groups.set(generation, [event]);
@@ -56,7 +67,7 @@ function GenerationEvents({ events, sortOrder, onSelect }: {
       <h5>{label}</h5>
       <ol className="recovery-flow-timeline" aria-label={`${label} 사건`}>
         {entries.map(event => <EventRow key={event.id} event={event}
-          cluster={recoveryResultCluster(event, entries)} onSelect={onSelect} />)}
+          cluster={recoveryResultCluster(event, history)} onSelect={onSelect} />)}
       </ol>
     </section>;
   });
@@ -79,6 +90,7 @@ export function RecoveryWorkspace({ events, causeFilter, filters, pagination, ra
   const stalledSeconds = current ? /train_current_step:\s*no progress for (\d+)s while trainer is running/i.exec([current.reason, current.message].filter(Boolean).join(' '))?.[1] : undefined;
   const eventsForJob = selected?.events ?? [];
   const summaryCause = current && !isUserStop(current) ? causeLabels(eventsForJob).join(', ') : '';
+  const eventsById = new Map(eventsForJob.map(event => [event.id, event]));
   const sorted = sortOrder === 'newest' ? [...eventsForJob].reverse() : eventsForJob;
   const activeEvents = sorted.filter(e => !isReference(e));
   const references = sorted.filter(isReference);
@@ -146,11 +158,11 @@ export function RecoveryWorkspace({ events, causeFilter, filters, pagination, ra
           <select className="recovery-history-sort" aria-label="사건 흐름 정렬" value={sortOrder} onChange={e=>setSortOrder(e.target.value as 'newest'|'oldest')}><option value="newest">최신순</option><option value="oldest">오래된 순</option></select>
         </div>
         <div className="recovery-generations" role="region" aria-label={`${label} 사건 이력`}>
-          <GenerationEvents key={selected.key} events={activeEvents} sortOrder={sortOrder} onSelect={onSelect} />
+          <GenerationEvents key={selected.key} history={eventsForJob} eventsById={eventsById} events={activeEvents} sortOrder={sortOrder} onSelect={onSelect} />
         </div>
         {references.length > 0 && <details className="recovery-reference-events"><summary>연결·이전 세대·관찰 사건 {references.length}건</summary>
           <div className="recovery-generations">
-            <GenerationEvents key={selected.key} events={references} sortOrder={sortOrder} onSelect={onSelect} />
+            <GenerationEvents key={selected.key} history={eventsForJob} eventsById={eventsById} events={references} sortOrder={sortOrder} onSelect={onSelect} />
           </div>
         </details>}
       </section>

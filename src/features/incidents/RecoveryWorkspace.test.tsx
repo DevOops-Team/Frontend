@@ -82,6 +82,23 @@ it.each(['job.cancelled', 'job.stopped'])('does not show a previous fault as the
   expect(within(flow).getByRole('region', { name: 'job 사건 이력' })).toHaveTextContent('장애 감지');
 });
 
+it('groups a recovery decision by the original fault while keeping the resumed run in its own generation', () => {
+  const decision = sample({ id: 'fault:result', type: 'recovery.decided', generation: 2,
+    phase: 'RECOVERED', sourceEventId: 'fault', recoveryId: 'fault' });
+  render(<RecoveryWorkspace events={[
+    sample({ id: 'fault', type: 'fault.detected', generation: 1 }),
+    decision,
+    sample({ id: 'resumed', type: 'job.resumed', generation: 2, cluster: 'eks-a', recoveryId: 'fault' }),
+  ]} />);
+
+  const first = within(screen.getByRole('list', { name: '세대 1 사건' }));
+  const second = within(screen.getByRole('list', { name: '세대 2 사건' }));
+  const row = first.getByText('복구 완료').closest('li');
+  expect(row?.querySelector('.recovery-flow-context')).toHaveTextContent(/^eks-a$/);
+  expect(second.getByText('학습 재개')).toBeInTheDocument();
+  expect(second.queryByText('복구 완료')).not.toBeInTheDocument();
+});
+
 it('shows the verified destination alone for a late recovery completion row', () => {
   render(<RecoveryWorkspace events={[
     sample({ id: 'placed', type: 'job.placed', generation: 2, cluster: 'eks-a', recoveryId: 'rr1' }),
