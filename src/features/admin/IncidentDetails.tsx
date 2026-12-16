@@ -4,7 +4,8 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { describeIncident } from '../incidents/presentation';
 import type { IncidentEvent } from '../incidents/types';
 import { formatDateTime } from '../training/lib/format';
-import { hasIncidentRawDetails, IncidentRawDetails } from './IncidentRawDetails';
+import { hasIncidentRawDetails } from './incidentRawEvidence';
+import { IncidentRawDetails } from './IncidentRawDetails';
 
 export function IncidentDetails({ event, onClose }: { event: IncidentEvent; onClose: () => void }) {
   const { type, phase } = describeIncident(event);
