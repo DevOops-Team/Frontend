@@ -23,7 +23,7 @@
 .recovery-job-list::-webkit-scrollbar { display: none; }
 .recovery-job-list:focus-visible { outline: 2px solid light-dark(#245ec0,#93b6f8); outline-offset: -2px; }
 .recovery-job-list > .recovery-job-choice { flex-shrink: 0; }
-.recovery-job-pagination { display: grid; padding: 0 .625rem .625rem; }
+.recovery-job-pagination { display: grid; margin-block-start: .75rem; padding: 0 .625rem .625rem; }
 .recovery-job-choice { inline-size:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding:1rem .875rem; text-align:start; border:1px solid transparent; border-radius:.5rem; background:transparent; color:inherit; font:inherit; cursor:pointer; overflow-wrap:anywhere; }
 .recovery-job-choice:hover { background:light-dark(#f5f7fa,#2b3340); }
 .recovery-job-choice[aria-pressed=true] { background:light-dark(#edf3ff,#263650); border-color:light-dark(#ccdcf6,#42638e); }
