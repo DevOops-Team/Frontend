@@ -1,21 +1,23 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { formatDateTime } from '../training/lib/format';
 import {
-  BASELINE, changeOf, effective, expiry, shares, summary, validCriteria,
+  BASELINE, changeOf, effective, expiry, shares, validCriteria,
   type AdminCriteria, type AdminCriterion, type Audience, type Draft, type Tab,
 } from './recoveryCriteria';
 import './recoveryCriteriaAdmin.css';
 
-// GPU-438 · GPU-439 · ADR-55: 복구 컨트롤러의 장애 판단 기준을 Unleash 화면 대신 여기서 조작한다.
-// 위 탭으로 대상(장애 테스트 · 실제 배포)을 고르고, 플래그마다 기준 상자를 골라(1/n) 상세설정에서 비율을 정한 뒤
-// 「적용」을 누르면 바뀐 플래그가 한 번에 반영된다.
+// GPU-438 · GPU-439 · GPU-441 · ADR-55: 복구 컨트롤러의 장애 판단 기준을 Unleash 화면 대신 여기서 조작한다.
+// 처음에는 보기 모드다. 탭 줄 아래 「수정」을 누르면 기준 상자(1/n) · 상세설정을 바꿀 수 있고,
+// 「적용」 → 확인 창에서 「확인」을 눌러야 바뀐 플래그가 한 번에 반영된다.
 
 const TEST_NAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const ROLLOUT_STEPS = [0, 10, 50, 100];
 
-const TABS: { id: Tab; label: string; note: string }[] = [
-  { id: 'test', label: '장애 테스트', note: '시험 이름이 붙은 작업(잡 투입기 --ff-test)에 쓸 기준입니다. 비율 밖의 시험 작업은 실제 배포 설정을 따릅니다.' },
-  { id: 'production', label: '실제 배포', note: '시험 이름이 없는 일반 작업에 쓸 기준입니다. 비율 밖의 작업은 기존 기준입니다.' },
+// 장애 테스트 = 「시험 라벨」 전략(--ff-test 작업), 실제 배포 = 「운영 비율」 전략(그 밖의 작업)
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'test', label: '장애 테스트' },
+  { id: 'production', label: '실제 배포' },
 ];
 
 const EVENT_LABEL: Record<string, string> = {
@@ -43,17 +45,18 @@ async function call(url: string, init?: RequestInit) {
 const shareText = (n: number) => `${Math.round(n * 10) / 10}%`;
 
 interface RowProps {
-  server: AdminCriterion; draft?: Draft; tab: Tab; now: number; busy: boolean;
+  server: AdminCriterion; draft?: Draft; tab: Tab; now: number; editing: boolean; busy: boolean;
   onDraft: (key: string, d: Draft) => void;
 }
 
-function FlagRow({ server, draft, tab, now, busy, onDraft }: RowProps) {
+function FlagRow({ server, draft, tab, now, editing, busy, onDraft }: RowProps) {
   const [open, setOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [nameError, setNameError] = useState('');
   const c = effective(server, draft);
   const a = c[tab];
   const editable = server.state === 'ok';
+  const locked = !editing || busy; // 보기 모드에서는 값만 보인다
   const changed = changeOf(server, draft) !== null;
   const exp = expiry(c.expiresAt, now);
   const share = new Map(shares(a, tab).map((s) => [s.name, s.share]));
@@ -89,7 +92,7 @@ function FlagRow({ server, draft, tab, now, busy, onDraft }: RowProps) {
         {c.options.map((o, i) => {
           const on = a.selected.includes(o.name);
           return <li key={o.name}>
-            <button type="button" className="flag-option" aria-pressed={on} disabled={!editable || busy || !c.enabled} title={o.text}
+            <button type="button" className="flag-option" aria-pressed={on} disabled={!editable || locked || !c.enabled} title={o.text}
               aria-label={`기준 ${i + 1} ${o.label}`} onClick={() => toggle(o.name)}>
               <span className="flag-option-index">기준 {i + 1}{o.name === BASELINE ? ' · 기본' : ''}</span>
               <strong>{o.label}</strong>
@@ -100,29 +103,28 @@ function FlagRow({ server, draft, tab, now, busy, onDraft }: RowProps) {
       </ol>
       <button type="button" className="flag-detail-toggle" aria-expanded={open} disabled={!editable} onClick={() => setOpen(!open)}>상세설정</button>
     </div>
-    {editable && <p className="flag-summary" aria-live="polite">{summary(c, tab)}{n === 0 && c.enabled ? ' (고른 기준이 없어 기존 기준만 남습니다)' : ''}</p>}
 
     {open && editable && <div className="flag-detail">
       <div className="criterion-block">
-        <h3>롤아웃 <span>{tab === 'test' ? '시험 작업' : '일반 작업'} 중 고른 기준을 받는 비율. 작업마다 고정(jobId)</span></h3>
+        <h3>롤아웃</h3>
         <div className="criterion-row">
-          <input type="range" min={0} max={100} step={1} aria-label="롤아웃 (%)" value={a.rollout} disabled={busy} onChange={(e) => set({ rollout: Number(e.target.value) })} />
+          <input type="range" min={0} max={100} step={1} aria-label="롤아웃 (%)" value={a.rollout} disabled={locked} onChange={(e) => set({ rollout: Number(e.target.value) })} />
           <output aria-label="선택한 롤아웃">{a.rollout}%</output>
-          {ROLLOUT_STEPS.map((p) => <button key={p} type="button" className="criterion-chip" aria-pressed={a.rollout === p} disabled={busy} onClick={() => set({ rollout: p })}>{p}%</button>)}
+          {ROLLOUT_STEPS.map((p) => <button key={p} type="button" className="criterion-chip" aria-pressed={a.rollout === p} disabled={locked} onClick={() => set({ rollout: p })}>{p}%</button>)}
         </div>
       </div>
 
       {tab === 'test' && <div className="criterion-block">
-        <h3>시험 이름 <span>잡 투입기 --ff-test 값</span></h3>
+        <h3>시험 이름</h3>
         <ul className="criterion-names" aria-label="시험 이름 목록">
           {names.length === 0 && <li className="criterion-empty">없음</li>}
           {names.map((x) => <li key={x}><code>{x}</code>
-            <button type="button" aria-label={`${x} 빼기`} disabled={busy} onClick={() => set({ testNames: names.filter((y) => y !== x) })}>×</button></li>)}
+            <button type="button" aria-label={`${x} 빼기`} disabled={locked} onClick={() => set({ testNames: names.filter((y) => y !== x) })}>×</button></li>)}
         </ul>
-        <form className="criterion-row" onSubmit={addName}>
-          <input aria-label="추가할 시험 이름" placeholder="예: straggler-v3" value={newName} disabled={busy} onChange={(e) => setNewName(e.target.value)} />
+        {editing && <form className="criterion-row" onSubmit={addName}>
+          <input aria-label="추가할 시험 이름" placeholder="straggler-v3" value={newName} disabled={busy} onChange={(e) => setNewName(e.target.value)} />
           <button type="submit" className="criterion-button" disabled={busy || !newName.trim()}>시험 이름 추가</button>
-        </form>
+        </form>}
         {nameError && <p className="criterion-error" role="alert">{nameError}</p>}
       </div>}
 
@@ -132,8 +134,8 @@ function FlagRow({ server, draft, tab, now, busy, onDraft }: RowProps) {
       </div>
 
       <label className="criterion-row criterion-switch">
-        <input type="checkbox" checked={c.enabled} disabled={busy} onChange={(e) => onDraft(server.key, { ...draft, enabled: e.target.checked })} />
-        <span>플래그 켜짐 (끄면 두 탭 모두 모든 작업이 기존 기준 · 되돌리기)</span>
+        <input type="checkbox" checked={c.enabled} disabled={locked} onChange={(e) => onDraft(server.key, { ...draft, enabled: e.target.checked })} />
+        <span>플래그 켜짐</span>
       </label>
 
       <footer className="criterion-foot">
@@ -152,9 +154,10 @@ export function RecoveryCriteriaPage() {
   const [data, setData] = useState<AdminCriteria | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('test');
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
   const [now] = useState(() => Date.now());
 
   useEffect(() => {
@@ -170,39 +173,26 @@ export function RecoveryCriteriaPage() {
   const changes = criteria.map((c) => changeOf(c, drafts[c.key])).filter((x) => x !== null);
   const tabChanges = (t: Tab) => changes.filter((ch) => ch[t] || ch.enabled !== undefined).length;
 
+  function cancel() { setDrafts({}); setEditing(false); setError(''); }
+
   async function apply() {
     if (changes.length === 0) return;
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true); setError('');
     try {
       const got: unknown = await call('/api/admin/recovery-criteria/apply', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ changes }) });
       if (!validCriteria(got)) throw new Error('적용은 됐지만 응답 형식을 확인할 수 없습니다. 새로고침해 주세요.');
-      setData(got); setDrafts({});
-      setNotice(`플래그 ${changes.length}개를 적용했습니다. 15초 안에 복구 컨트롤러에 반영되고, 새로 판단하는 장애부터 씁니다.`);
+      setData(got); setDrafts({}); setEditing(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-    setBusy(false);
+    setBusy(false); setConfirming(false);
   }
 
-  const applyButton = (where: string) => <button type="button" className="criterion-button primary" disabled={busy || changes.length === 0}
-    aria-label={`적용 (${where})`} onClick={() => void apply()}>{busy ? '적용 중…' : `적용${changes.length ? ` (${changes.length})` : ''}`}</button>;
-
   return <div className="training-overview-page recovery-criteria-admin">
-    <header className="criteria-top">
-      <div className="training-overview-intro">
-        <h1>복구 판단 기준</h1>
-        <p>판단마다 기준을 여러 개 두고(위에서부터 기준 1 · 2 · 3), 장애 테스트와 실제 배포에 따로 골라 비교한 뒤 되돌리거나 고정합니다 (ADR-55).
-          여러 기준을 고르면 트래픽을 1/n씩 나눕니다.</p>
-      </div>
-      {data?.status === 'available' && <div className="criteria-actions">
-        {changes.length > 0 && <button type="button" className="criterion-button" disabled={busy} onClick={() => { setDrafts({}); setNotice(''); }}>변경 취소</button>}
-        {applyButton('위')}
-      </div>}
-    </header>
+    <header className="criteria-top"><h1>복구 판단 기준</h1></header>
     <main className="training-overview-content">
       {error && <p className="criterion-error" role="alert">{error}</p>}
-      {notice && <p className="criterion-notice" role="status">{notice}</p>}
       {!data && !error && <p className="criterion-empty">불러오는 중입니다.</p>}
       {data?.status === 'disabled' && <p className="criterion-problem" role="note">Backend에 Unleash 관리 토큰이 설정되지 않아 이 페이지를 쓸 수 없습니다.</p>}
       {data?.status === 'available' && <>
@@ -212,20 +202,34 @@ export function RecoveryCriteriaPage() {
             {t.label}{tabChanges(t.id) > 0 && <span className="criteria-tab-count" aria-label={`적용 전 ${tabChanges(t.id)}건`}>{tabChanges(t.id)}</span>}
           </button>)}
         </div>
+        <div className="criteria-toolbar">
+          {editing
+            ? <>
+              <button type="button" className="criterion-button" disabled={busy} onClick={cancel}>취소</button>
+              <button type="button" className="criterion-button primary" disabled={busy || changes.length === 0} onClick={() => setConfirming(true)}>
+                적용{changes.length ? ` (${changes.length})` : ''}</button>
+            </>
+            : <button type="button" className="criterion-button" disabled={criteria.every((c) => c.state !== 'ok')} onClick={() => setEditing(true)}>수정</button>}
+        </div>
         <section id="criteria-panel" role="tabpanel" aria-labelledby={`criteria-tab-${tab}`} className="criteria-panel">
-          <p className="criterion-hint">{TABS.find((t) => t.id === tab)?.note}</p>
           {criteria.length === 0 && <p className="criterion-empty">등록된 복구 판단 기준이 없습니다.</p>}
           <div className="criterion-list">
-            {criteria.map((c) => <FlagRow key={c.key} server={c} draft={drafts[c.key]} tab={tab} now={now} busy={busy}
-              onDraft={(key, d) => { setNotice(''); setDrafts((all) => ({ ...all, [key]: d })); }} />)}
+            {criteria.map((c) => <FlagRow key={c.key} server={c} draft={drafts[c.key]} tab={tab} now={now} editing={editing} busy={busy}
+              onDraft={(key, d) => setDrafts((all) => ({ ...all, [key]: d }))} />)}
           </div>
         </section>
-        <footer className="criteria-bottom">
-          <span className="criterion-hint">{changes.length ? `적용하지 않은 플래그 ${changes.length}개 · 두 탭의 변경을 한 번에 적용합니다` : '바꾼 것이 없습니다'}</span>
-          {applyButton('아래')}
-        </footer>
-        {data.unleashUrl && <p className="criterion-hint">새 플래그 · 새 기준 만들기, 설정 확인이 필요한 플래그 정리는 <a href={data.unleashUrl} target="_blank" rel="noreferrer">Unleash 화면</a>(내부망)과 설정에서 합니다.</p>}
+        {data.unleashUrl && <p className="criterion-hint"><a href={data.unleashUrl} target="_blank" rel="noreferrer">Unleash 화면</a></p>}
       </>}
     </main>
+    <AlertDialog
+      isOpen={confirming}
+      onOpenChange={(open) => { if (!busy) setConfirming(open); }}
+      title="적용하시겠습니까?"
+      description=""
+      cancelLabel="취소"
+      actionLabel="확인"
+      isActionLoading={busy}
+      onAction={() => { void apply(); }}
+    />
   </div>;
 }
