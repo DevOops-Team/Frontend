@@ -216,11 +216,13 @@ export interface TimelineEntry {
 }
 
 // 복구 판단 기준 (ADR-55): Unleash 플래그 recovery.<기준>이 작업마다 기존(baseline) · 신규(candidate)를 고른다.
-export type Criterion = 'baseline' | 'candidate';
+// 기준 이름: baseline(기존) · candidate · 그 밖의 variant 이름 (GPU-439)
+export type Criterion = string;
 export interface CriterionAssignment {
   key: string;
   assigned: Criterion;
   title?: string;
+  options?: { name: string; label: string; text: string }[]; // 기준 목록, 화면 순서
   baseline?: string; // 기존 기준 한 줄
   candidate?: string; // 신규 기준 한 줄
 }
