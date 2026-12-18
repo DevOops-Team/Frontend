@@ -1,4 +1,4 @@
-import type { CheckpointList, CreatedJob, FilePreview, Job, JobEvent, JobFile, JobStatus, LossHistory, SubmitSpec, TimelineEntry, TrainedModel, TrainingOptions, UploadTicket } from './types';
+import type { CheckpointList, CreatedJob, FilePreview, Job, JobEvent, JobFile, JobStatus, LossHistory, RecoveryCriteria, SubmitSpec, TimelineEntry, TrainedModel, TrainingOptions, UploadTicket } from './types';
 import { hashFile, type FileHash } from './lib/sha256';
 import { forgetHeldProgress, holdProgress } from './lib/progress';
 
@@ -63,6 +63,8 @@ export const jobEvents = (id: string) => request<JobEvent[]>(`/api/jobs/${seg(id
 export const jobFiles = (id: string) => request<JobFile[]>(`/api/jobs/${seg(id)}/files`);
 export const jobLoss = (id: string) => request<LossHistory>(`/api/jobs/${seg(id)}/loss`);
 export const jobTimeline = (id: string) => request<TimelineEntry[]>(`/api/jobs/${seg(id)}/timeline`);
+// ADR-55: 이 작업에 배정된 복구 판단 기준과 마지막 복구에 실제 쓴 기준
+export const jobRecoveryCriteria = (id: string) => request<RecoveryCriteria>(`/api/jobs/${seg(id)}/recovery-criteria`);
 export const jobFile = (id: string, kind: string, name: string) => preview(`/api/jobs/${seg(id)}/files/${seg(kind)}/${seg(name)}`);
 
 // 학습 완료 모델. 학습 중이면 409 NOT_FINISHED, 승인 체크포인트가 없으면 404.
