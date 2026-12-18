@@ -1,0 +1,39 @@
+.recovery-criteria-admin h1,.recovery-criteria-admin h2,.recovery-criteria-admin h3 { margin:0; font-weight:600; }
+.recovery-criteria-admin h1 { font-size:1.5rem; }
+.criterion-list { display:grid; gap:1.25rem; }
+.criterion-card { display:flex; flex-direction:column; gap:1rem; padding:1.5rem; border:1px solid light-dark(#dfe5ee,#3b4555); border-radius:.875rem; background:light-dark(#fff,#20242b); min-inline-size:0; }
+.criterion-head { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; }
+.criterion-head h2 { font-size:1.125rem; }
+.criterion-head code { font-size:.8125rem; color:light-dark(#657186,#b0bdd0); }
+.criterion-badge { padding:.25rem .625rem; border-radius:999px; font-size:.8125rem; font-weight:600; white-space:nowrap; }
+.criterion-badge.on { background:light-dark(#e3f2ff,#1f3b5c); color:light-dark(#1d4f91,#bcd8ff); }
+.criterion-badge.off { background:light-dark(#f0f2f5,#2f3540); color:light-dark(#4b5565,#c3cad6); }
+.criterion-badge.problem { background:light-dark(#fff1e6,#4a2f1a); color:light-dark(#8a4b10,#ffd2a8); }
+.criterion-rules { display:grid; grid-template-columns:max-content 1fr; gap:.375rem 1rem; margin:0; font-size:.875rem; }
+.criterion-rules dt { color:light-dark(#657186,#b0bdd0); }.criterion-rules dd { margin:0; }
+.criterion-applies { margin:0; padding:.75rem 1rem; border-radius:.5rem; background:light-dark(#f4f7fb,#272e3a); font-size:.875rem; }
+.criterion-applies strong { margin-inline-end:.5rem; }
+.criterion-block { display:flex; flex-direction:column; gap:.625rem; }
+.criterion-block h3 { font-size:.9375rem; }.criterion-block h3 span { margin-inline-start:.5rem; font-weight:400; font-size:.8125rem; color:light-dark(#657186,#b0bdd0); }
+.criterion-names { display:flex; flex-wrap:wrap; gap:.5rem; margin:0; padding:0; list-style:none; }
+.criterion-names li { display:flex; align-items:center; gap:.25rem; padding:.25rem .25rem .25rem .625rem; border:1px solid light-dark(#d3dae5,#576276); border-radius:999px; font-size:.8125rem; }
+.criterion-names li.criterion-empty { padding:.25rem .625rem; border-style:dashed; }
+.criterion-names button { border:0; background:transparent; color:inherit; cursor:pointer; padding:0 .375rem; font-size:1rem; line-height:1; }
+.criterion-row { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.criterion-row input:not([type=range]) { padding:.5rem .625rem; border:1px solid light-dark(#d4dce7,#586579); border-radius:.375rem; background:light-dark(#fff,#252e3b); color:inherit; font:inherit; min-inline-size:12rem; }
+.criterion-row input[type=range] { inline-size:min(16rem,100%); }
+.criterion-row output { min-inline-size:3rem; font-variant-numeric:tabular-nums; font-weight:600; }
+.criterion-button,.criterion-chip { background:transparent; border:1px solid light-dark(#d3dae5,#576276); border-radius:.5rem; padding:.5rem .75rem; color:inherit; font:inherit; font-size:.8125rem; cursor:pointer; }
+.criterion-chip { padding:.375rem .625rem; }.criterion-chip[aria-pressed=true] { border-color:light-dark(#285aa7,#a9c6ff); background:light-dark(#eef4ff,#283a57); }
+.criterion-button:disabled,.criterion-chip:disabled { opacity:.5; cursor:default; }
+.criterion-button.primary { background:light-dark(#285aa7,#a9c6ff); border-color:transparent; color:light-dark(#fff,#152644); }
+.criterion-button.danger { border-color:light-dark(#d8a19c,#8c4a44); color:light-dark(#a62923,#ffb2a9); }
+.criterion-switch { padding-block-start:.25rem; border-block-start:1px solid light-dark(#e4e8ef,#394557); padding-top:1rem; }
+.criterion-switch span { font-size:.8125rem; }
+.criterion-hint,.criterion-empty { margin:0; font-size:.8125rem; color:light-dark(#657186,#b0bdd0); }
+.criterion-problem { margin:0; padding:.75rem 1rem; border-radius:.5rem; background:light-dark(#fff6ec,#3b2a1c); font-size:.875rem; }
+.criterion-error { margin:0; color:light-dark(#a62923,#ffb2a9); font-size:.875rem; }
+.criterion-foot { display:flex; flex-wrap:wrap; gap:1rem; font-size:.8125rem; color:light-dark(#657186,#b0bdd0); }
+.criterion-expiry.soon { color:light-dark(#8a4b10,#ffd2a8); font-weight:600; }.criterion-expiry.expired { color:light-dark(#a62923,#ffb2a9); font-weight:600; }
+.criterion-events { font-size:.8125rem; }.criterion-events summary { cursor:pointer; }.criterion-events ul { margin:.5rem 0 0; padding-inline-start:1.25rem; }
+@media(max-width:680px) { .criterion-card { padding:1rem; } }
