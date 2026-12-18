@@ -21,7 +21,7 @@
 .flag-row-body { display:flex; align-items:stretch; gap:.75rem; flex-wrap:wrap; }
 .flag-options { display:flex; flex-wrap:wrap; gap:.625rem; margin:0; padding:0; list-style:none; flex:1 1 auto; }
 .flag-option { display:flex; flex-direction:column; align-items:flex-start; gap:.125rem; min-inline-size:8.5rem; padding:.625rem .875rem; border:2px solid light-dark(#d3dae5,#576276); border-radius:.625rem; background:transparent; color:inherit; font:inherit; text-align:start; cursor:pointer; }
-.flag-option[aria-pressed=true] { border-color:light-dark(#2f9e44,#69db7c); background:light-dark(#ebfbee,#1d3a24); }
+.flag-option[aria-pressed=true],.flag-option[aria-checked=true] { border-color:light-dark(#2f9e44,#69db7c); background:light-dark(#ebfbee,#1d3a24); }
 .flag-option:disabled { cursor:default; opacity:.6; }
 .flag-option-index,.flag-option-share { font-size:.75rem; color:light-dark(#657186,#b0bdd0); font-variant-numeric:tabular-nums; }
 .flag-option strong { font-size:.9375rem; }
