@@ -40,11 +40,25 @@ function useRecoveryRequest<T>(url: string, onUnsupported?: () => void, refreshK
   return state?.url === url ? state : undefined;
 }
 
-export function useRecoveryBatches(query: string | undefined, view: RecoveryView, offset: number, onUnsupported?: () => void, refreshKey?: number) {
+export function useRecoveryBatches(query: string | undefined, view: RecoveryView, offset: number, pageEnd: number, onUnsupported?: () => void, refreshKey?: number) {
   const base = query === undefined ? '' : `/api/admin/recovery-jobs?${query ? query + '&' : ''}`;
-  const jobs = useRecoveryRequest<{jobs: JobSummary[]}>(base && `${base}view=jobs&status=${view}&offset=${offset}`, onUnsupported, refreshKey);
   const counts = useRecoveryRequest<{counts: Counts}>(base && `${base}view=counts`, undefined, refreshKey);
-  return { jobs, counts };
+  const batchURL = (batchOffset: number) => base && `${base}view=jobs&status=${view}&offset=${batchOffset}`;
+  const nextOffset = offset + RECOVERY_BATCH_SIZE;
+  const crossesBoundary = Math.min(pageEnd, counts?.data?.counts?.[view] ?? pageEnd) > nextOffset;
+  // Keep a batch in the same request slot when it becomes the first batch on the following page.
+  const startsOnEvenBatch = offset % (2 * RECOVERY_BATCH_SIZE) === 0;
+  const even = useRecoveryRequest<{jobs: JobSummary[]}>(startsOnEvenBatch ? batchURL(offset)
+    : crossesBoundary ? batchURL(nextOffset) : '', onUnsupported, refreshKey);
+  const odd = useRecoveryRequest<{jobs: JobSummary[]}>(!startsOnEvenBatch ? batchURL(offset)
+    : crossesBoundary ? batchURL(nextOffset) : '', onUnsupported, refreshKey);
+  const first = startsOnEvenBatch ? even : odd;
+  const next = crossesBoundary ? (startsOnEvenBatch ? odd : even) : undefined;
+  const firstJobs = first?.data?.jobs;
+  const nextJobs = next?.data?.jobs;
+  const jobs = firstJobs && (!crossesBoundary || nextJobs) ? [...firstJobs, ...(nextJobs ?? [])] : undefined;
+  return { jobs, counts, jobsError: first?.error || next?.error,
+    mayHaveMore: (nextJobs ?? firstJobs)?.length === RECOVERY_BATCH_SIZE };
 }
 
 export function useRecoveryHistory(key: string, refreshKey?: number) {

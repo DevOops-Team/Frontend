@@ -253,8 +253,8 @@ it('groups the same job across generations and lists the newest events after loa
  expect(screen.getByRole('button',{name:'전체 1'})).toBeInTheDocument();
 });
 
-it('loads counts separately, shows ten jobs at a time and fetches the next batch at page eleven', async () => {
- const jobs = Array.from({length: 101}, (_, index) => {
+it('shows six jobs per page without losing rows across the 100-job batch boundary', async () => {
+ const jobs = Array.from({length: 112}, (_, index) => {
   const jobId = `job-${index}`;
   return {key:`job:${jobId}`,jobId,status:'attention',current:{
    id:`event-${index}`,jobId,type:'fault.detected',generation:1,
@@ -263,7 +263,7 @@ it('loads counts separately, shows ten jobs at a time and fetches the next batch
  });
  const fetchMock = vi.fn(async (url: string) => {
   const query = new URL(url, 'https://preview.invalid').searchParams;
-  if (query.get('view') === 'counts') return Response.json({counts:{all:101,attention:101,running:0,recovered:0,inactive:0}});
+  if (query.get('view') === 'counts') return Response.json({counts:{all:112,attention:112,running:0,recovered:0,inactive:0}});
   if (query.get('view') === 'history') {
    const selected = jobs.find(job => job.key === query.get('key'));
    return Response.json({items:selected ? [selected.current] : []});
@@ -277,18 +277,24 @@ it('loads counts separately, shows ten jobs at a time and fetches the next batch
  const page = () => within(screen.getByRole('navigation',{name:'복구 작업 목록 페이지'}));
  const visibleJobs = () => within(screen.getByRole('navigation',{name:'작업별 복구 목록'})).getAllByRole('button');
  const matchingCalls = (view: string) => fetchMock.mock.calls.filter(([url]) => url.includes(`view=${view}`));
- await screen.findByRole('button',{name:'전체 101'});
- expect(page().getByRole('status')).toHaveTextContent('1 / 11');
- expect(visibleJobs()).toHaveLength(10);
- for (let index=0; index<9; index++) {
+ await screen.findByRole('button',{name:'전체 112'});
+ expect(page().getByRole('status')).toHaveTextContent('1 / 19');
+ expect(visibleJobs()).toHaveLength(6);
+ for (let index=0; index<15; index++) {
   await user.click(page().getByRole('button',{name:'다음 페이지'}));
  }
- expect(page().getByRole('status')).toHaveTextContent('10 / 11');
+ expect(page().getByRole('status')).toHaveTextContent('16 / 19');
  expect(matchingCalls('jobs')).toHaveLength(1);
  await user.click(page().getByRole('button',{name:'다음 페이지'}));
- await screen.findByRole('heading',{name:'job-100 작업 복구 흐름'});
- expect(page().getByRole('status')).toHaveTextContent('11 / 11');
- expect(visibleJobs()).toHaveLength(1);
+ await screen.findByRole('heading',{name:'job-96 작업 복구 흐름'});
+ expect(page().getByRole('status')).toHaveTextContent('17 / 19');
+ expect(visibleJobs().map(button => button.querySelector('code')?.textContent)).toEqual(
+  ['job-96','job-97','job-98','job-99','job-100','job-101'],
+ );
+ await user.click(page().getByRole('button', {name: '다음 페이지'}));
+ expect(screen.getByRole('heading',{name:'job-102 작업 복구 흐름'})).toBeVisible();
+ await user.click(page().getByRole('button', {name: '다음 페이지'}));
+ expect(visibleJobs()).toHaveLength(4);
  expect(page().getByRole('button',{name:'다음 페이지'})).toBeDisabled();
  expect(matchingCalls('jobs').map(([url]) => new URL(url, 'https://preview.invalid').searchParams.get('offset'))).toEqual(['0','100']);
  expect(matchingCalls('counts')).toHaveLength(1);

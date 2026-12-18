@@ -1,5 +1,6 @@
 import { causeLabel, matchesCause } from './causes';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { describeIncident, matchesIncident, type IncidentRangeFilter } from './presentation';
 import { formatDateTime } from '../training/lib/format';
 import { RECOVERY_VIEWS, classifyRecoveryEvent, isReference, isUserStop, recoveryGroups, recoveryResultCluster, recoveryState, recoverySteps, type RecoveryView } from './recoveryOverview';
@@ -20,7 +21,50 @@ interface Props extends IncidentRangeFilter {
   onSelect?: (event: IncidentEvent) => void;
 }
 
-const JOBS_PER_PAGE = 10;
+const JOBS_PER_PAGE = 6;
+
+function observeSidebarHeight(sidebar: HTMLDivElement | null) {
+  if (!sidebar) return;
+  const updateHeight = () => {
+    sidebar.style.setProperty('--recovery-sidebar-height', `${sidebar.offsetHeight}px`);
+  };
+  updateHeight();
+  if (typeof ResizeObserver === 'undefined') return;
+  const observer = new ResizeObserver(updateHeight);
+  observer.observe(sidebar);
+  return () => observer.disconnect();
+}
+
+function RecoveryHistorySkeleton() {
+  return <div className="recovery-history-skeleton" role="status" aria-label="선택한 작업의 이력을 불러오는 중입니다.">
+    <div aria-hidden="true">
+      {Array.from({ length: 3 }, (_, index) => <div className="recovery-skeleton-lines" key={index}>
+        <Skeleton width="8rem" height={12} />
+        <Skeleton width="55%" height={15} />
+      </div>)}
+    </div>
+  </div>;
+}
+
+function RecoveryFlowSkeleton({ id }: { id: string }) {
+  return <section className="recovery-flow-panel" id={id} aria-label="작업 복구 흐름 불러오는 중" aria-busy="true">
+    <header className="recovery-flow-header" aria-hidden="true">
+      <Skeleton width="10rem" height={20} />
+      <Skeleton width="4rem" height={20} />
+    </header>
+    <div className="recovery-current-summary" aria-hidden="true">
+      <div className="recovery-summary-copy recovery-skeleton-lines">
+        <Skeleton width="45%" height={16} />
+        <Skeleton width="70%" height={14} />
+        <Skeleton width="25%" height={12} />
+      </div>
+    </div>
+    <div className="recovery-flow-steps" aria-hidden="true">
+      {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} height={26} />)}
+    </div>
+    <div className="recovery-history-section"><RecoveryHistorySkeleton /></div>
+  </section>;
+}
 
 function referenceReason(event: IncidentEvent, latestExecution: number, original?: IncidentEvent) {
   const state = recoveryState(event);
@@ -109,7 +153,6 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
   const [view, setView] = useState<RecoveryView>('all');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const id = useId();
-  const jobList = useRef<HTMLElement>(null);
   const filterKey = JSON.stringify([view, remoteQuery, causeFilter, eventFilter, resultFilter, locationFilter, timeFrom, timeTo, jobFilter]);
   const [page, setPage] = useState({ filterKey, index: 0 });
   if (page.filterKey !== filterKey) {
@@ -133,14 +176,14 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
   const matching = groups.filter(group => matchesCause(group.events, causeFilter) && group.events.some(e => matchesIncident(e, eventFilter, resultFilter, { locationFilter, timeFrom, timeTo, jobFilter })));
   const visible = matching.filter(group => view === 'all' || group.status === view);
   const filterStatus = remote ? view : 'all';
-  // The batch offset only changes when the screen advances beyond ten 10-job pages.
-  const batch = useRecoveryBatches(rangeError ? undefined : remoteQuery, filterStatus, batchOffset, onUnsupported, remoteRefresh);
+  const batch = useRecoveryBatches(rangeError ? undefined : remoteQuery, filterStatus, batchOffset,
+    (requestedPage + 1) * JOBS_PER_PAGE, onUnsupported, remoteRefresh);
   const counts = batch.counts?.data?.counts;
   const pageCount = Math.ceil((remote ? counts?.[view] ?? 0 : visible.length) / JOBS_PER_PAGE);
   const pageIndex = remote ? requestedPage : Math.max(0, Math.min(requestedPage, pageCount - 1));
   const pageStart = pageIndex * JOBS_PER_PAGE - (remote ? batchOffset : 0);
   const currentPage = remote
-    ? (batch.jobs?.data?.jobs ?? []).slice(pageStart, pageStart + JOBS_PER_PAGE)
+    ? (batch.jobs ?? []).slice(pageStart, pageStart + JOBS_PER_PAGE)
        .map(job => ({ ...classifyRecoveryEvent(job.current), ...job, events: [] as IncidentEvent[] }))
     : visible.slice(pageStart, pageStart + JOBS_PER_PAGE);
   const selected = currentPage.find(group => group.key === selectedKey) || currentPage[0];
@@ -148,13 +191,15 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
   const loadedHistory = history?.data?.items;
   const pageLabel = !remote || counts ? `${pageIndex + 1} / ${Math.max(pageCount, 1)}` : String(pageIndex + 1);
   const canAdvance = remote && !counts
-    ? (batch.jobs?.data?.jobs.length ?? 0) > pageStart + JOBS_PER_PAGE || batch.jobs?.data?.jobs.length === RECOVERY_BATCH_SIZE
+    ? (batch.jobs?.length ?? 0) > pageStart + JOBS_PER_PAGE || batch.mayHaveMore
     : pageIndex + 1 < pageCount;
-  const loadingJobs = remote && !batch.jobs?.data && !batch.jobs?.error;
+  const loadingJobs = remote && !rangeError && !batch.jobs && !batch.jobsError;
+  const skeletonCount = counts
+    ? Math.min(JOBS_PER_PAGE, Math.max(0, counts[view] - pageIndex * JOBS_PER_PAGE))
+    : JOBS_PER_PAGE;
   function navigatePage(index: number) {
     setSelectedKey(null);
     setPage({ filterKey, index });
-    if (jobList.current) jobList.current.scrollTop = 0;
   }
   const current = selected?.current;
   const stalledSeconds = current ? /train_current_step:\s*no progress for (\d+)s while trainer is running/i.exec([current.reason, current.message].filter(Boolean).join(' '))?.[1] : undefined;
@@ -191,15 +236,23 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
       </button>)}
     </div>
     {filters}
-    {loadingJobs && <p role="status">작업 목록을 불러오는 중입니다.</p>}
-    {batch.jobs?.error && <p role="alert">작업 목록을 불러오지 못했습니다.</p>}
+    {batch.jobsError && <p role="alert">작업 목록을 불러오지 못했습니다.</p>}
     {batch.counts?.error && <p role="status">상태별 건수를 불러오지 못했습니다.</p>}
     {unavailable && <p className="recovery-workspace-scope">기록 조회 후 작업별 상태를 집계합니다.</p>}
     {groups.some(g => !g.jobId) && <p className="recovery-workspace-scope">작업 미연결 사건은 명시적인 연결 키로만 묶어 별도 집계합니다.</p>}
-    {hasFlow ? <div className="recovery-workspace-split">
-      <div className="recovery-job-sidebar">
-       <nav ref={jobList} className="recovery-job-list" aria-label="작업별 복구 목록" tabIndex={0}>
-        {currentPage.map(group => <button type="button" key={group.key} aria-pressed={selected.key === group.key}
+    {(hasFlow || loadingJobs) ? <div className="recovery-workspace-split">
+      <div ref={observeSidebarHeight} className="recovery-job-sidebar">
+       <nav className="recovery-job-list" aria-label="작업별 복구 목록" aria-busy={loadingJobs}>
+        {loadingJobs && <div className="recovery-job-skeletons" role="status" aria-label="작업 목록을 불러오는 중입니다.">
+          {Array.from({ length: skeletonCount }, (_, index) =>
+            <div aria-hidden="true" className="recovery-job-choice recovery-skeleton-lines" key={index}>
+              <Skeleton width="45%" height={14} />
+              <Skeleton width="65%" height={12} />
+              <Skeleton width="55%" height={12} />
+              <Skeleton width="80%" height={12} />
+            </div>)}
+        </div>}
+        {currentPage.map(group => <button type="button" key={group.key} aria-pressed={selected?.key === group.key}
           aria-controls={`${id}-flow`} className="recovery-job-choice" data-status={group.status} onClick={() => setSelectedKey(group.key)}>
           <code>{group.jobId || '작업 미연결'}</code>
           <span className="recovery-overview-badge" data-status={group.status}>{group.statusLabel ?? RECOVERY_VIEWS.find(v => v.key === group.status)?.label}</span>
@@ -211,16 +264,16 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
         </button>)}
        </nav>
        <nav className="recovery-job-pagination" aria-label="복구 작업 목록 페이지">
-        <button type="button" aria-label="이전 페이지" disabled={pageIndex === 0} onClick={() => navigatePage(pageIndex - 1)}>
+        <button type="button" aria-label="이전 페이지" disabled={loadingJobs || pageIndex === 0} onClick={() => navigatePage(pageIndex - 1)}>
          <span aria-hidden="true">‹</span>
         </button>
         <span role="status" aria-label={`${pageLabel} 페이지`}>{pageLabel}</span>
-        <button type="button" aria-label="다음 페이지" disabled={!canAdvance} onClick={() => navigatePage(pageIndex + 1)}>
+        <button type="button" aria-label="다음 페이지" disabled={loadingJobs || !canAdvance} onClick={() => navigatePage(pageIndex + 1)}>
          <span aria-hidden="true">›</span>
         </button>
        </nav>
       </div>
-      <section className="recovery-flow-panel" id={`${id}-flow`} aria-label={`${label} 복구 흐름`}>
+      {hasFlow ? <section className="recovery-flow-panel" id={`${id}-flow`} aria-label={`${label} 복구 흐름`}>
         <header className="recovery-flow-header"><h3>{label} 작업 복구 흐름</h3>
           <span className="recovery-overview-badge" data-status={selected.status}>{statusLabel}</span>
         </header>
@@ -246,7 +299,7 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
         </ol>
         <section className="recovery-history-section" aria-label={`${label} 사건 이력`}>
           <h4>복구 흐름</h4>
-          {historyLoading && <p role="status">선택한 작업의 이력을 불러오는 중입니다.</p>}
+          {historyLoading && <RecoveryHistorySkeleton />}
           {history?.error && <p role="alert">선택한 작업의 이력을 불러오지 못했습니다.</p>}
           <div className="recovery-generations">
             <GenerationEvents key={selected.key} history={eventsForJob} eventsById={eventsById} events={activeEvents} onSelect={onSelect} />
@@ -260,9 +313,9 @@ export function RecoveryWorkspace({ events, remoteQuery, onUnsupported, causeFil
               onSelect={onSelect} />
           </div>
         </section>}
-      </section>
+      </section> : <RecoveryFlowSkeleton id={`${id}-flow`} />}
     </div> : <>
-      {!unavailable && !loadingJobs && !batch.jobs?.error && <p className="recovery-workspace-empty">선택한 상태와 조건에 해당하는 작업이 없습니다.</p>}
+      {!unavailable && !loadingJobs && !batch.jobsError && <p className="recovery-workspace-empty">선택한 상태와 조건에 해당하는 작업이 없습니다.</p>}
     </>}
   </div>;
 }
