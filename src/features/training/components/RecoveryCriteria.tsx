@@ -10,7 +10,7 @@ import './recoveryCriteria.css';
 // 비율 · 라벨을 바꾸면 다음 판단부터 달라지므로 학습 중에는 30초마다 다시 읽는다.
 export const CRITERIA_POLL_MS = 30_000;
 
-const NAME: Record<Criterion, string> = { baseline: '기존 기준', candidate: '신규 기준' };
+const NAME: Record<string, string> = { baseline: '기존 기준', candidate: '신규 기준' };
 
 const FLAG_NOTE: Record<Criteria['flagStatus'], string> = {
   available: '',
@@ -26,8 +26,13 @@ const LAST_NOTE: Record<Criteria['lastRecoveryStatus'], string> = {
   identity_mismatch: '복구 기록이 이 작업과 맞지 않아 표시하지 않습니다.',
 };
 
+// 기준 이름 → 화면 이름 · 한 줄 설명. 설정의 기준 목록이 먼저, 없으면 GPU-439 이전 필드.
+function label(f: CriterionAssignment, c: Criterion) {
+  const o = f.options?.find((x) => x.name === c);
+  return o ? (c === 'baseline' ? o.label : `${o.label} (기준 ${(f.options?.indexOf(o) ?? 0) + 1})`) : NAME[c] ?? c;
+}
 function rule(f: CriterionAssignment, c: Criterion) {
-  return c === 'candidate' ? f.candidate : f.baseline;
+  return f.options?.find((x) => x.name === c)?.text ?? (c === 'candidate' ? f.candidate : c === 'baseline' ? f.baseline : undefined);
 }
 
 // 학습 화면 「복구 판단 기준」 (ADR-55): 장애가 나면 어떤 기준으로 복구를 판단하는지와,
@@ -74,15 +79,15 @@ export function RecoveryCriteria({ jobId, live }: { jobId: string; live: boolean
               <Text><strong>{f.title || f.key}</strong></Text>
               <div className="recovery-criteria-row">
                 <Text type="supporting">배정된 기준</Text>
-                <Badge variant={f.assigned === 'candidate' ? 'info' : 'neutral'} label={NAME[f.assigned]} />
+                <Badge variant={f.assigned === 'baseline' ? 'neutral' : 'info'} label={label(f, f.assigned)} />
               </div>
               {rule(f, f.assigned) && <Text type="supporting" display="block">{rule(f, f.assigned)}</Text>}
               {actual && <div className="recovery-criteria-row">
                 <Text type="supporting">마지막 복구에 쓴 기준</Text>
-                <Badge variant={actual === 'candidate' ? 'info' : 'neutral'} label={NAME[actual]} />
+                <Badge variant={actual === 'baseline' ? 'neutral' : 'info'} label={label(f, actual)} />
               </div>}
               {actual && actual !== f.assigned && <Text type="supporting" display="block">
-                배정이 바뀌기 전에 판단한 복구입니다. 실제 복구는 {NAME[actual]}으로 이뤄졌습니다.
+                배정이 바뀌기 전에 판단한 복구입니다. 실제 복구에 쓴 기준은 「{label(f, actual)}」입니다.
               </Text>}
             </li>;
           })}
