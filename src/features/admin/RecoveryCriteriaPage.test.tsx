@@ -62,42 +62,64 @@ describe('shares · summary · changeOf (GPU-439)', () => {
   });
 });
 
-describe('RecoveryCriteriaPage (GPU-439)', () => {
-  it('selects criteria per tab, sets the rollout in 상세설정 and applies both tabs at once', async () => {
+describe('RecoveryCriteriaPage (GPU-441)', () => {
+  it('is read-only until 수정, and applies only after the confirmation', async () => {
     const bodies: { changes: unknown[] }[] = [];
-    serve(base, (body) => { bodies.push(body); return { ...base, production: { rollout: 40, selected: ['candidate', 'fast'] }, test: { ...base.test, selected: ['candidate', 'fast'] } }; });
+    serve(base, (body) => { bodies.push(body); return { ...base, production: { rollout: 50, selected: ['candidate', 'fast'] }, test: { ...base.test, selected: ['candidate', 'fast'] } }; });
     render(<RecoveryCriteriaPage />);
     const row = await screen.findByRole('region', { name: '스트래글러 자동 이전' });
-    const top = screen.getByRole('button', { name: '적용 (위)' });
-    expect(top).toBeDisabled();
     expect(screen.getByRole('tab', { name: '장애 테스트' })).toHaveAttribute('aria-selected', 'true');
-    expect(within(row).getByRole('button', { name: '기준 2 120초' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(row).getByRole('button', { name: '기준 3 60초' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /적용/ })).toBeNull();
+    await userEvent.click(within(row).getByRole('button', { name: '상세설정' }));
+    expect(within(row).getByRole('slider', { name: '롤아웃 (%)' })).toBeDisabled();
+    expect(within(row).queryByRole('textbox', { name: '추가할 시험 이름' })).toBeNull();
 
+    await userEvent.click(screen.getByRole('button', { name: '수정' }));
+    expect(screen.getByRole('button', { name: '적용' })).toBeDisabled();
     await userEvent.click(within(row).getByRole('button', { name: '기준 3 60초' }));
-    expect(row).toHaveTextContent('시험 작업(straggler-v2): 120초 50% · 60초 50%');
     expect(row).toHaveTextContent('1/2 · 50%');
     expect(row).toHaveTextContent('적용 전');
 
     await userEvent.click(screen.getByRole('tab', { name: /실제 배포/ }));
     const prod = screen.getByRole('region', { name: '스트래글러 자동 이전' });
     await userEvent.click(within(prod).getByRole('button', { name: '기준 3 60초' }));
-    await userEvent.click(within(prod).getByRole('button', { name: '상세설정' }));
+    expect(within(prod).getByRole('button', { name: '상세설정' })).toHaveAttribute('aria-expanded', 'true'); // 탭을 바꿔도 열린 채
     await userEvent.click(within(prod).getByRole('button', { name: '50%' }));
-    expect(prod).toHaveTextContent('일반 작업: 180초 (기존) 50% · 120초 25% · 60초 25%');
     expect(screen.getByRole('tab', { name: /장애 테스트/ })).toHaveTextContent('1');
 
-    await userEvent.click(screen.getByRole('button', { name: '적용 (아래)' }));
+    await userEvent.click(screen.getByRole('button', { name: '적용 (1)' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('적용하시겠습니까?');
+    expect(bodies).toHaveLength(0);
+    await userEvent.click(within(dialog).getByRole('button', { name: '확인' }));
     expect(bodies).toEqual([{ changes: [{ key: base.key,
       test: { selected: ['candidate', 'fast'] }, production: { rollout: 50, selected: ['candidate', 'fast'] } }] }]);
-    expect(await screen.findByText(/플래그 1개를 적용했습니다/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '적용 (위)' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: '수정' })).toBeEnabled();
+    expect(within(screen.getByRole('region', { name: '스트래글러 자동 이전' })).getByRole('button', { name: '기준 3 60초' })).toBeDisabled();
   });
 
-  it('edits test names in 상세설정 and turning the flag off is a draft too', async () => {
+  it('the dialog cancel keeps editing; 취소 drops the changes', async () => {
+    const fetch = serve(base, () => base);
+    render(<RecoveryCriteriaPage />);
+    const row = await screen.findByRole('region', { name: '스트래글러 자동 이전' });
+    await userEvent.click(screen.getByRole('button', { name: '수정' }));
+    await userEvent.click(within(row).getByRole('button', { name: '기준 1 180초 (기존)' }));
+    await userEvent.click(screen.getByRole('button', { name: '적용 (1)' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '취소' }));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(row).toHaveTextContent('적용 전');
+    await userEvent.click(screen.getByRole('button', { name: '취소' }));
+    expect(row).not.toHaveTextContent('적용 전');
+    expect(screen.getByRole('button', { name: '수정' })).toBeInTheDocument();
+  });
+
+  it('edits test names and the flag switch in 상세설정', async () => {
     const bodies: { changes: unknown[] }[] = [];
     serve(base, (body) => { bodies.push(body); return { ...base, enabled: false }; });
     render(<RecoveryCriteriaPage />);
     const row = await screen.findByRole('region', { name: '스트래글러 자동 이전' });
+    await userEvent.click(screen.getByRole('button', { name: '수정' }));
     await userEvent.click(within(row).getByRole('button', { name: '상세설정' }));
     await userEvent.type(within(row).getByRole('textbox', { name: '추가할 시험 이름' }), 'Bad Name');
     await userEvent.click(within(row).getByRole('button', { name: '시험 이름 추가' }));
@@ -106,23 +128,30 @@ describe('RecoveryCriteriaPage (GPU-439)', () => {
     await userEvent.type(within(row).getByRole('textbox', { name: '추가할 시험 이름' }), 'straggler-v3');
     await userEvent.click(within(row).getByRole('button', { name: '시험 이름 추가' }));
     await userEvent.click(within(row).getByRole('button', { name: 'straggler-v2 빼기' }));
-    await userEvent.click(within(row).getByRole('checkbox', { name: /플래그 켜짐/ }));
-    expect(row).toHaveTextContent('꺼짐: 모든 작업이 기존 기준입니다.');
-    expect(bodies).toHaveLength(0);
-    await userEvent.click(screen.getByRole('button', { name: '적용 (위)' }));
+    await userEvent.click(within(row).getByRole('checkbox', { name: '플래그 켜짐' }));
+    await userEvent.click(screen.getByRole('button', { name: '적용 (1)' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '확인' }));
     expect(bodies).toEqual([{ changes: [{ key: base.key, enabled: false, test: { testNames: ['straggler-v3'] } }] }]);
   });
 
-  it('keeps the drafts when applying fails and can discard them', async () => {
+  it('keeps editing when applying fails', async () => {
     serve(base, () => Response.json({ error: 'x' }, { status: 403 }));
     render(<RecoveryCriteriaPage />);
     const row = await screen.findByRole('region', { name: '스트래글러 자동 이전' });
+    await userEvent.click(screen.getByRole('button', { name: '수정' }));
     await userEvent.click(within(row).getByRole('button', { name: '기준 1 180초 (기존)' }));
-    await userEvent.click(screen.getByRole('button', { name: '적용 (위)' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('write 권한');
+    await userEvent.click(screen.getByRole('button', { name: '적용 (1)' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '확인' }));
+    expect(await screen.findByText(/write 권한/)).toBeInTheDocument();
     expect(row).toHaveTextContent('적용 전');
-    await userEvent.click(screen.getByRole('button', { name: '변경 취소' }));
-    expect(row).not.toHaveTextContent('적용 전');
+    expect(screen.getByRole('button', { name: '적용 (1)' })).toBeInTheDocument();
+  });
+
+  it('has no explanatory copy', async () => {
+    serve(base);
+    render(<RecoveryCriteriaPage />);
+    await screen.findByRole('region', { name: '스트래글러 자동 이전' });
+    expect(document.body).not.toHaveTextContent(/ADR-55|검증|1\/n씩|반영되고|실제 배포 설정을 따릅니다/);
   });
 
   it('does not offer controls for a misconfigured flag', async () => {
@@ -130,9 +159,8 @@ describe('RecoveryCriteriaPage (GPU-439)', () => {
     render(<RecoveryCriteriaPage />);
     const row = await screen.findByRole('region', { name: '스트래글러 자동 이전' });
     expect(row).toHaveTextContent('설정 확인 필요');
-    expect(within(row).getByRole('button', { name: '기준 2 120초' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '수정' })).toBeDisabled();
     expect(within(row).getByRole('button', { name: '상세설정' })).toBeDisabled();
-    expect(screen.getByRole('link', { name: 'Unleash 화면' })).toHaveAttribute('href', 'http://172.30.0.21:30881');
   });
 
   it('says when the backend has no Unleash admin token', async () => {

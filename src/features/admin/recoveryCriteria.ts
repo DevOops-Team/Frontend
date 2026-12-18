@@ -96,6 +96,6 @@ export function expiry(expiresAt: string | undefined, now: number) {
   if (!expiresAt) return null;
   const left = Math.ceil((Date.parse(expiresAt) - now) / DAY);
   const tone = left <= 0 ? 'expired' : left <= 7 ? 'soon' : 'ok';
-  const text = left <= 0 ? `만료 ${-left}일 지남 · 7일 안에 폐기 (ADR-55 6절)` : `만료까지 ${left}일`;
+  const text = left <= 0 ? `만료 ${-left}일 지남` : `만료까지 ${left}일`;
   return { tone, text };
 }
