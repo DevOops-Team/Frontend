@@ -63,7 +63,10 @@ function FlagRow({ server, draft, tab, now, editing, busy, onDraft }: RowProps) 
   const n = a.selected.length;
 
   const set = (patch: Partial<Audience>) => onDraft(server.key, { ...draft, [tab]: { ...draft?.[tab], ...patch } });
-  const toggle = (name: string) => set({ selected: a.selected.includes(name) ? a.selected.filter((x) => x !== name) : [...a.selected, name] });
+  // 장애 테스트는 기준 하나만 시험한다(GPU-442): 고르면 그 기준 하나, 롤아웃 100%. 실제 배포는 여러 기준 1/n.
+  const single = tab === 'test';
+  const toggle = (name: string) => set(single ? { selected: [name], rollout: 100 }
+    : { selected: a.selected.includes(name) ? a.selected.filter((x) => x !== name) : [...a.selected, name] });
   const names = a.testNames ?? [];
   function addName(e: FormEvent) {
     e.preventDefault();
@@ -88,15 +91,16 @@ function FlagRow({ server, draft, tab, now, editing, busy, onDraft }: RowProps) 
     {server.problem && <p className="criterion-problem" role="note">{server.problem}</p>}
 
     <div className="flag-row-body">
-      <ol className="flag-options" aria-label={`${title} 기준`}>
+      <ol className="flag-options" aria-label={`${title} 기준`} role={single ? 'radiogroup' : undefined}>
         {c.options.map((o, i) => {
-          const on = a.selected.includes(o.name);
+          const on = single ? a.selected.length === 1 && a.selected[0] === o.name : a.selected.includes(o.name);
           return <li key={o.name}>
-            <button type="button" className="flag-option" aria-pressed={on} disabled={!editable || locked || !c.enabled} title={o.text}
+            <button type="button" className="flag-option" role={single ? 'radio' : undefined} aria-checked={single ? on : undefined}
+              aria-pressed={single ? undefined : on} disabled={!editable || locked || !c.enabled} title={o.text}
               aria-label={`기준 ${i + 1} ${o.label}`} onClick={() => toggle(o.name)}>
               <span className="flag-option-index">기준 {i + 1}{o.name === BASELINE ? ' · 기본' : ''}</span>
               <strong>{o.label}</strong>
-              <span className="flag-option-share">{on ? `1/${n} · ${shareText(share.get(o.name) ?? 0)}` : share.has(o.name) ? `나머지 ${shareText(share.get(o.name) ?? 0)}` : '\u00a0'}</span>
+              {!single && <span className="flag-option-share">{on ? `1/${n} · ${shareText(share.get(o.name) ?? 0)}` : share.has(o.name) ? `나머지 ${shareText(share.get(o.name) ?? 0)}` : '\u00a0'}</span>}
             </button>
           </li>;
         })}
@@ -105,14 +109,14 @@ function FlagRow({ server, draft, tab, now, editing, busy, onDraft }: RowProps) 
     </div>
 
     {open && editable && <div className="flag-detail">
-      <div className="criterion-block">
+      {!single && <div className="criterion-block">
         <h3>롤아웃</h3>
         <div className="criterion-row">
           <input type="range" min={0} max={100} step={1} aria-label="롤아웃 (%)" value={a.rollout} disabled={locked} onChange={(e) => set({ rollout: Number(e.target.value) })} />
           <output aria-label="선택한 롤아웃">{a.rollout}%</output>
           {ROLLOUT_STEPS.map((p) => <button key={p} type="button" className="criterion-chip" aria-pressed={a.rollout === p} disabled={locked} onClick={() => set({ rollout: p })}>{p}%</button>)}
         </div>
-      </div>
+      </div>}
 
       {tab === 'test' && <div className="criterion-block">
         <h3>시험 이름</h3>
