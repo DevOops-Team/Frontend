@@ -24,7 +24,6 @@ import { RestartJobButton } from './RestartJob';
 import { StopJobButton } from './StopJob';
 import { TrainedModelPanel } from './TrainedModel';
 import { JobTimeline } from './JobTimeline';
-import { RecoveryCriteria } from './RecoveryCriteria';
 
 export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files: JobFile[]; onBack: () => void; onChanged?: () => void }) {
   const progress = runProgress(job);
@@ -42,8 +41,7 @@ export function RunOverview({ job, files, onBack, onChanged }: { job: Job; files
   const twoColumns = useMediaQuery('(min-width: 900px)');
   const live = job.status !== 'SUCCEEDED' && job.status !== 'CANCELLED' && job.status !== 'FAILED';
   // 오른쪽 타임라인: 시작 · 사용자 중단 · 다시 시작 요청 · 재개 · 완료 · 학습 실패 (GPU-368)
-  // 그 아래: 이 작업의 복구 판단 기준 (ADR-55, 배정된 기준 · 마지막 복구에 쓴 기준)
-  const history = <VStack gap={5}><JobTimeline jobId={job.id} live={live} /><RecoveryCriteria jobId={job.id} live={live} /></VStack>;
+  const history = <JobTimeline jobId={job.id} live={live} />;
   // 중간 체크포인트 (GPU-369): 그래프 눈금과 목록 어느 쪽에서 골라도 같은 체크포인트가 선택된다.
   const loss = useLossHistory(job.id, live);
   const ckpts = useCheckpoints(job.id, live);

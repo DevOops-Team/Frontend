@@ -215,24 +215,4 @@ export interface TimelineEntry {
   message?: string; // failed: 거절 사유
 }
 
-// 복구 판단 기준 (ADR-55): Unleash 플래그 recovery.<기준>이 작업마다 기존(baseline) · 신규(candidate)를 고른다.
-// 기준 이름: baseline(기존) · candidate · 그 밖의 variant 이름 (GPU-439)
-export type Criterion = string;
-export interface CriterionAssignment {
-  key: string;
-  assigned: Criterion;
-  title?: string;
-  options?: { name: string; label: string; text: string }[]; // 기준 목록, 화면 순서
-  baseline?: string; // 기존 기준 한 줄
-  candidate?: string; // 신규 기준 한 줄
-}
-export interface RecoveryCriteria {
-  jobId: string;
-  testName?: string; // 시험 라벨 devoops/ff-test
-  flagStatus: 'available' | 'unavailable' | 'disabled';
-  flags: CriterionAssignment[];
-  lastRecoveryStatus: 'available' | 'not_recorded' | 'no_recovery' | 'unavailable' | 'identity_mismatch';
-  lastRecovery?: { recoveryId: string; criteria: Record<string, Criterion> };
-}
-
 export interface LossHistory { source: 'step_average' | 'time_average' | 'none'; points: LossPoint[] }
